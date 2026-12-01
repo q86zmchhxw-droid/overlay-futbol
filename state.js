@@ -6,16 +6,18 @@ const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
 const DEFAULT_STATE = {
-  team1: { name: 'ANFA QUILLOTA', abbr: 'QUI', score: 0 },
-  team2: { name: 'AFLP', abbr: 'AFLP', score: 0 },
+  team1: { name: 'ANFA QUILLOTA', abbr: 'QUI', score: 0, yellow: 0, red: 0 },
+  team2: { name: 'AFLP', abbr: 'AFLP', score: 0, yellow: 0, red: 0 },
   subtitle: 'FINAL REGIONAL DE SELECCIONES · SUB 17',
   introTitle: 'FINAL REGIONAL DE SELECCIONES',
   introSub: 'SUB 17',
   resultTitle: 'RESULTADO FINAL',
+  halfTitle: 'ENTRETIEMPO',
+  added: 0,
   period: '1T',
   colors: { main: '#0E4F22', dark: '#082812', accent: '#F9DF19' },
   clock: { running: false, startedAt: 0, baseMs: 0 },
-  show: { bug: true, intro: false, result: false },
+  show: { bug: true, intro: false, result: false, half: false },
   goal: { team: 0, id: 0 }
 };
 const DEFAULT_LOGOS = { team1: 'logos/quillota.png', team2: 'logos/aflp.png', league: 'logos/arfa.png' };

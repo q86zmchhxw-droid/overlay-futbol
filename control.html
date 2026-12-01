@@ -42,6 +42,12 @@
   .link { display:flex; gap:8px; margin-bottom:8px; }
   .link input { flex:1; font-size:13px; }
   @media (max-width:700px) { .pvsec { order:8 } .lnksec { order:9 } main { padding:8px; } }
+  .cardrow { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:8px; }
+  .cardrow button { padding:6px 12px; }
+  .cardrow b { min-width:22px; text-align:center; font-size:20px; }
+  .ci { width:18px; height:25px; border-radius:3px; display:inline-block; }
+  .ci.y { background:#FFD400; } .ci.r { background:#E3202A; }
+  #addOff.on { background:var(--red); color:#fff; }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
 </head>
@@ -72,6 +78,7 @@
     <div class="row">
       <button id="tBug" class="grow">Marcador</button>
       <button id="tIntro" class="grow">Presentación</button>
+      <button id="tHalf" class="grow">Entretiempo</button>
       <button id="tResult" class="grow">Resultado</button>
     </div>
     <div class="hint">Verde = visible. Cada botón muestra u oculta la pieza con su animación.</div>
@@ -85,6 +92,8 @@
         <div class="big" id="s1">0</div>
         <div class="row" style="justify-content:center"><button data-sc="1,-1">−</button><button data-sc="1,1">+</button></div>
         <button class="yel" style="width:100%" data-goal="1">⚽ ¡GOL!</button>
+        <div class="cardrow"><span class="ci y"></span><button data-card="1,yellow,-1">−</button><b id="y1">0</b><button data-card="1,yellow,1">+</button></div>
+        <div class="cardrow"><span class="ci r"></span><button data-card="1,red,-1">−</button><b id="r1">0</b><button data-card="1,red,1">+</button></div>
       </div>
       <div class="vs">–</div>
       <div class="team">
@@ -92,9 +101,11 @@
         <div class="big" id="s2">0</div>
         <div class="row" style="justify-content:center"><button data-sc="2,-1">−</button><button data-sc="2,1">+</button></div>
         <button class="yel" style="width:100%" data-goal="2">⚽ ¡GOL!</button>
+        <div class="cardrow"><span class="ci y"></span><button data-card="2,yellow,-1">−</button><b id="y2">0</b><button data-card="2,yellow,1">+</button></div>
+        <div class="cardrow"><span class="ci r"></span><button data-card="2,red,-1">−</button><b id="r2">0</b><button data-card="2,red,1">+</button></div>
       </div>
     </div>
-    <div class="hint">"¡GOL!" suma 1 y lanza la animación. Con + y − corriges sin animación.</div>
+    <div class="hint">"¡GOL!" suma 1 y lanza la animación. Con + y − corriges sin animación. Las tarjetas aparecen junto a la abreviatura del equipo.</div>
   </section>
 
   <section>
@@ -111,6 +122,12 @@
     <div class="row">
       <input type="text" id="setTime" placeholder="mm:ss (ej. 40:00)" style="flex:1">
       <button id="setBtn">Fijar</button>
+    </div>
+    <label>Tiempo agregado (cuadro bajo el reloj)</label>
+    <div class="row">
+      <button data-add="1">+1</button><button data-add="2">+2</button><button data-add="3">+3</button><button data-add="4">+4</button><button data-add="5">+5</button>
+      <input type="text" id="addIn" placeholder="min" style="width:64px"><button id="addBtn">OK</button>
+      <button id="addOff" class="off">Quitar</button>
     </div>
     <label>Periodo</label>
     <div class="row">
@@ -148,6 +165,7 @@
     <label>Presentación – título</label><input type="text" data-f="introTitle">
     <label>Presentación – subtítulo (categoría)</label><input type="text" data-f="introSub">
     <label>Título del resultado</label><input type="text" data-f="resultTitle">
+    <label>Título del entretiempo</label><input type="text" data-f="halfTitle">
     <label>Logo del torneo / asociación</label><input type="file" accept="image/*" data-up="league">
   </section>
 
@@ -236,7 +254,10 @@
     $('s1').textContent = S.team1.score; $('s2').textContent = S.team2.score;
     $('startStop').textContent = S.clock.running ? '⏸ Pausar' : '▶ Iniciar';
     $('startStop').className = (S.clock.running ? 'warn' : 'go') + ' grow';
-    [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result']].forEach(([id, k]) => $(id).className = 'grow ' + (S.show[k] ? 'on' : 'off'));
+    [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result'], ['tHalf', 'half']].forEach(([id, k]) => $(id).className = 'grow ' + (S.show[k] ? 'on' : 'off'));
+    ['1', '2'].forEach(n => { $('y' + n).textContent = S['team' + n].yellow; $('r' + n).textContent = S['team' + n].red; });
+    document.querySelectorAll('[data-add]').forEach(b => b.className = Number(b.dataset.add) === S.added ? 'on' : '');
+    $('addOff').className = S.added > 0 ? 'on' : 'off';
     document.querySelectorAll('[data-f]').forEach(i => { if (document.activeElement !== i) i.value = get(S, i.dataset.f); });
     document.querySelectorAll('[data-c]').forEach(i => { if (document.activeElement !== i) i.value = S.colors[i.dataset.c]; });
     if (document.activeElement !== $('period')) $('period').value = S.period;
@@ -255,7 +276,23 @@
   document.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => {
     const t = Number(b.dataset.goal); S['team' + t].score++; S.goal = { team: t, id: Date.now() }; commit();
   });
-  [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result']].forEach(([id, k]) => $(id).onclick = () => { S.show[k] = !S.show[k]; commit(); });
+  [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result'], ['tHalf', 'half']].forEach(([id, k]) => $(id).onclick = () => {
+    S.show[k] = !S.show[k];
+    if (S.show[k] && k === 'half') S.show.result = false;   // entretiempo y resultado usan la misma tarjeta
+    if (S.show[k] && k === 'result') S.show.half = false;
+    commit();
+  });
+  document.querySelectorAll('[data-card]').forEach(b => b.onclick = () => {
+    const [n, c, d] = b.dataset.card.split(','); const t = S['team' + n];
+    t[c] = Math.max(0, (t[c] || 0) + Number(d)); commit();
+  });
+  document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { S.added = Number(b.dataset.add); commit(); });
+  $('addBtn').onclick = () => {
+    const v = parseInt($('addIn').value, 10);
+    if (!(v >= 0 && v <= 30)) return toast('Escribe los minutos agregados (0 a 30)');
+    S.added = v; $('addIn').value = ''; commit();
+  };
+  $('addOff').onclick = () => { S.added = 0; commit(); };
 
   // ---- cronómetro ----
   const now = () => Date.now() - clockSkew;

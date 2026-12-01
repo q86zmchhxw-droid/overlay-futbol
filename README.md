@@ -28,7 +28,9 @@ Mientras uses el mismo código de sala, no tienes que volver a configurar OBS.
 - **▶ Iniciar / ⏸ Pausar** el cronómetro (o barra espaciadora en el PC).
 - **¡GOL!** suma un gol y lanza la animación. **+ / −** corrigen sin animación.
 - **Fijar** pone el reloj en un tiempo exacto (ej. `40:00` al empezar el 2T).
-- **Marcador / Presentación / Resultado** muestran u ocultan cada pieza.
+- **Marcador / Presentación / Entretiempo / Resultado** muestran u ocultan cada pieza.
+- **Tarjetas** amarillas y rojas por equipo (aparecen junto a la abreviatura en el marcador).
+- **Tiempo agregado**: +1 a +5 o un número a elección; aparece en un cuadro bajo el reloj. "Quitar" lo oculta.
 - Nombres, abreviaturas, logos, textos y colores se cambian en vivo.
 
 ## Notas
