@@ -1,12 +1,13 @@
-// Estado compartido entre el panel (control.html) y el overlay (overlay.html).
-// Se guarda en localStorage: funciona cuando ambos se abren en el mismo navegador/perfil
-// (por ejemplo: overlay como "Fuente de navegador" y panel como "Dock de navegador" en OBS).
-const KEY = 'overlayFutbol_v1';
+// Sincronización en tiempo real entre el panel (control.html) y el overlay (overlay.html)
+// a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
+// todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
+
+const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
+const TOPIC_BASE = 'overlayfutbol/v1/';
 
 const DEFAULT_STATE = {
-  team1: { name: 'ANFA QUILLOTA', abbr: 'QUI', score: 0, logo: 'logos/quillota.png' },
-  team2: { name: 'AFLP', abbr: 'AFLP', score: 0, logo: 'logos/aflp.png' },
-  leagueLogo: 'logos/arfa.png',
+  team1: { name: 'ANFA QUILLOTA', abbr: 'QUI', score: 0 },
+  team2: { name: 'AFLP', abbr: 'AFLP', score: 0 },
   subtitle: 'FINAL REGIONAL DE SELECCIONES · SUB 17',
   introTitle: 'FINAL REGIONAL DE SELECCIONES',
   introSub: 'SUB 17',
@@ -17,16 +18,21 @@ const DEFAULT_STATE = {
   show: { bug: true, intro: false, result: false },
   goal: { team: 0, id: 0 }
 };
+const DEFAULT_LOGOS = { team1: 'logos/quillota.png', team2: 'logos/aflp.png', league: 'logos/arfa.png' };
 
-function loadState() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    if (s) return deepMerge(structuredClone(DEFAULT_STATE), s);
-  } catch (e) {}
-  return structuredClone(DEFAULT_STATE);
+function randomRoom() {
+  const a = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let s = '';
+  for (const b of crypto.getRandomValues(new Uint8Array(8))) s += a[b % a.length];
+  return s;
 }
-function saveState(s) {
-  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { console.warn('No se pudo guardar', e); }
+function roomFromUrl() {
+  const r = new URLSearchParams(location.search).get('sala');
+  return r && /^[a-z0-9-]{4,40}$/i.test(r) ? r.toLowerCase() : null;
+}
+function fmtClock(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
 }
 function deepMerge(a, b) {
   for (const k in b) {
@@ -35,16 +41,51 @@ function deepMerge(a, b) {
   }
   return a;
 }
+function withDefaults(s) { return deepMerge(structuredClone(DEFAULT_STATE), s || {}); }
+
+// Diferencia de reloj entre este equipo y el que envía los datos, para que el cronómetro
+// coincida aunque los relojes de los dispositivos no estén exactamente iguales.
+let clockSkew = 0;
+function noteSkew(sentAt) {
+  if (!sentAt) return;
+  const d = Date.now() - sentAt;
+  if (Math.abs(d) < 10 * 60 * 1000) clockSkew = d;
+}
 function clockMs(c) {
-  return c.baseMs + (c.running ? Date.now() - c.startedAt : 0);
+  return c.baseMs + (c.running ? (Date.now() - clockSkew) - c.startedAt : 0);
 }
-function fmtClock(ms) {
-  const t = Math.max(0, Math.floor(ms / 1000));
-  return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
-}
-// Avisa cuando otro panel cambia el estado
-function onStateChange(cb) {
-  let last = localStorage.getItem(KEY);
-  window.addEventListener('storage', e => { if (e.key === KEY) { last = e.newValue; cb(loadState()); } });
-  setInterval(() => { const now = localStorage.getItem(KEY); if (now !== last) { last = now; cb(loadState()); } }, 300);
+
+// Conecta a la sala. Callbacks: onState(state, retained), onLogos(logos), onStatus(texto, ok)
+function connectRoom(room, cb) {
+  const base = TOPIC_BASE + room;
+  const status = (t, ok) => cb.onStatus && cb.onStatus(t, ok);
+  if (typeof mqtt === 'undefined') { status('No se pudo cargar la librería MQTT', false); return null; }
+  const client = mqtt.connect(BROKER_URL, {
+    clientId: 'ofb_' + Math.random().toString(16).slice(2, 10),
+    keepalive: 30, reconnectPeriod: 2000, connectTimeout: 10000, clean: true
+  });
+  status('Conectando…', false);
+  client.on('connect', () => {
+    status('Conectado', true);
+    client.subscribe([base + '/state', base + '/logos', base + '/tick'], { qos: 1 });
+  });
+  client.on('reconnect', () => status('Reconectando…', false));
+  client.on('offline', () => status('Sin conexión', false));
+  client.on('error', () => status('Error de conexión', false));
+  client.on('message', (topic, payload, packet) => {
+    let data;
+    try { data = JSON.parse(payload.toString()); } catch (e) { return; }
+    const retained = !!(packet && packet.retain);
+    if (!retained) noteSkew(data.sentAt);
+    if (topic.endsWith('/state')) cb.onState && cb.onState(withDefaults(data.state), retained);
+    else if (topic.endsWith('/logos')) cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos));
+  });
+  const pub = (sub, obj, retain) =>
+    client.publish(base + sub, JSON.stringify(Object.assign({ sentAt: Date.now() }, obj)), { qos: 1, retain });
+  return {
+    client,
+    publishState: s => pub('/state', { state: s }, true),
+    publishLogos: l => pub('/logos', { logos: l }, true),
+    tick: () => pub('/tick', {}, false)
+  };
 }

@@ -99,10 +99,10 @@
   <!-- 1. Marcador -->
   <div id="bug" class="hidden">
     <div class="row">
-      <div class="league"><img data-k="leagueLogo" alt=""></div>
-      <div class="team"><img data-k="team1.logo" alt=""><span class="abbr" data-t="team1.abbr"></span></div>
+      <div class="league"><img data-l="league" alt=""></div>
+      <div class="team"><img data-l="team1" alt=""><span class="abbr" data-t="team1.abbr"></span></div>
       <div class="score"><span id="s1"></span><span>-</span><span id="s2"></span></div>
-      <div class="team"><span class="abbr" data-t="team2.abbr"></span><img data-k="team2.logo" alt=""></div>
+      <div class="team"><span class="abbr" data-t="team2.abbr"></span><img data-l="team2" alt=""></div>
       <div class="clock"><b id="clock">00:00</b><small data-t="period"></small></div>
     </div>
     <div class="sub" data-t="subtitle"></div>
@@ -119,13 +119,13 @@
 
   <!-- 3. Presentación -->
   <div id="intro" class="hidden">
-    <img class="league" data-k="leagueLogo" alt="">
+    <img class="league" data-l="league" alt="">
     <h1 data-t="introTitle"></h1>
     <h2 data-t="introSub"></h2>
     <div class="teams">
-      <div class="t t1"><img data-k="team1.logo" alt=""><div data-t="team1.name"></div></div>
+      <div class="t t1"><img data-l="team1" alt=""><div data-t="team1.name"></div></div>
       <div class="vs">VS</div>
-      <div class="t t2"><img data-k="team2.logo" alt=""><div data-t="team2.name"></div></div>
+      <div class="t t2"><img data-l="team2" alt=""><div data-t="team2.name"></div></div>
     </div>
   </div>
 
@@ -133,18 +133,22 @@
   <div id="result" class="hidden">
     <div class="head" data-t="resultTitle"></div>
     <div class="body">
-      <div class="t t1"><img data-k="team1.logo" alt=""><div data-t="team1.name"></div></div>
+      <div class="t t1"><img data-l="team1" alt=""><div data-t="team1.name"></div></div>
       <div class="mid"><div class="sc"><span class="r1"></span> - <span class="r2"></span></div><div data-t="introSub"></div></div>
-      <div class="t t2"><img data-k="team2.logo" alt=""><div data-t="team2.name"></div></div>
+      <div class="t t2"><img data-l="team2" alt=""><div data-t="team2.name"></div></div>
     </div>
   </div>
 
+<div id="nosala" class="hidden" style="position:absolute;left:40px;top:40px;background:#c0392b;padding:16px 22px;border-radius:10px;font-size:26px;font-weight:700">Falta el código de sala en la dirección. Copia el link del overlay desde el panel de control.</div>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
 <script src="state.js"></script>
 <script>
+{
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
   const get = (o, path) => path.split('.').reduce((x, k) => x && x[k], o);
-  let S = loadState(), prev = null;
-  const firstLoad = Date.now();
+  let S = null, L = Object.assign({}, DEFAULT_LOGOS), prev = null;
+  const $ = id => document.getElementById(id);
 
   function toggle(el, on, wasOn) {
     if (on && !wasOn) { el.classList.remove('hidden', 'out'); void el.offsetWidth; el.classList.add('in'); }
@@ -152,41 +156,48 @@
   }
   function bump(el, v) { if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
 
-  function render() {
+  function paintLogos() {
+    document.querySelectorAll('[data-l]').forEach(e => { const v = L[e.dataset.l]; if (v && e.getAttribute('src') !== v) e.src = v; });
+  }
+  function render(fresh) {
     const r = document.documentElement.style;
     r.setProperty('--main', S.colors.main); r.setProperty('--dark', S.colors.dark); r.setProperty('--accent', S.colors.accent);
     document.querySelectorAll('[data-t]').forEach(e => e.textContent = get(S, e.dataset.t) ?? '');
-    document.querySelectorAll('[data-k]').forEach(e => { const v = get(S, e.dataset.k); if (e.getAttribute('src') !== v) e.src = v; });
-    if (prev) { bump(document.getElementById('s1'), S.team1.score); bump(document.getElementById('s2'), S.team2.score); }
-    else { s1.textContent = S.team1.score; s2.textContent = S.team2.score; }
+    if (prev) { bump($('s1'), S.team1.score); bump($('s2'), S.team2.score); }
+    else { $('s1').textContent = S.team1.score; $('s2').textContent = S.team2.score; }
     document.querySelectorAll('.r1').forEach(e => e.textContent = S.team1.score);
     document.querySelectorAll('.r2').forEach(e => e.textContent = S.team2.score);
-
-    toggle(document.getElementById('bug'), S.show.bug, prev ? prev.show.bug : false);
-    toggle(document.getElementById('intro'), S.show.intro, prev ? prev.show.intro : false);
-    toggle(document.getElementById('result'), S.show.result, prev ? prev.show.result : false);
-
-    // Gol: se reproduce cuando cambia el id (y no es un gol viejo al recargar)
-    if (S.goal.id && (!prev || S.goal.id !== prev.goal.id) && (prev || S.goal.id > firstLoad - 3000)) playGoal(S.goal.team);
+    toggle($('bug'), S.show.bug, prev ? prev.show.bug : false);
+    toggle($('intro'), S.show.intro, prev ? prev.show.intro : false);
+    toggle($('result'), S.show.result, prev ? prev.show.result : false);
+    // El gol se reproduce solo con mensajes nuevos (no al cargar o recargar el overlay)
+    if (fresh && prev && S.goal.id && S.goal.id !== prev.goal.id) playGoal(S.goal.team);
     prev = structuredClone(S);
   }
 
   let goalTimer;
   function playGoal(team) {
-    const t = team === 2 ? S.team2 : S.team1, g = document.getElementById('goal');
-    document.getElementById('goalLogo').src = t.logo;
-    document.getElementById('goalName').textContent = t.name;
+    const t = team === 2 ? S.team2 : S.team1, g = $('goal');
+    $('goalLogo').src = team === 2 ? L.team2 : L.team1;
+    $('goalName').textContent = t.name;
     g.classList.remove('hidden', 'play'); void g.offsetWidth; g.classList.add('play');
     clearTimeout(goalTimer); goalTimer = setTimeout(() => { g.classList.add('hidden'); g.classList.remove('play'); }, 5800);
   }
-
   function tick() {
-    let ms = clockMs(S.clock);
-    document.getElementById('clock').textContent = fmtClock(ms);
+    if (S) $('clock').textContent = fmtClock(clockMs(S.clock));
     requestAnimationFrame(tick);
   }
-  render(); tick();
-  onStateChange(s => { S = s; render(); });
+
+  const room = roomFromUrl();
+  paintLogos();
+  if (!room) $('nosala').classList.remove('hidden');
+  else connectRoom(room, {
+    onState: (s, retained) => { S = s; render(!retained); },
+    onLogos: l => { L = l; paintLogos(); },
+    onStatus: (t, ok) => { if (new URLSearchParams(location.search).has('debug')) console.log('MQTT:', t); }
+  });
+  tick();
+}
 </script>
 </body>
 </html>

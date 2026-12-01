@@ -1,37 +1,39 @@
 # Overlay de fútbol – Marcador en vivo
 
 Marcador con cronómetro, animación de gol, presentación y resultado final, con fondo transparente para OBS.
+El panel se puede manejar **desde cualquier navegador o dispositivo** (PC, celular, tablet): todos se sincronizan en tiempo real.
 
-- `control.html` – panel de control (marcador, cronómetro, textos, logos, colores)
+- `control.html` – panel de control
 - `overlay.html` – lo que sale en la transmisión (1920×1080, fondo transparente)
-- `logos/` – logos de ANFA Quillota, AFLP y ARFA
+- `logos/` – logos predeterminados (ANFA Quillota, AFLP, ARFA)
 
-## 1. Subir a GitHub Pages
+## Cómo funciona
 
-1. Repositorio: `q86zmchhxw-droid/overlay-futbol` (público).
-2. En el repositorio: **Add file → Upload files** y arrastra **todo el contenido** de esta carpeta (incluida la carpeta `logos`). Presiona **Commit changes**.
-3. Ve a **Settings → Pages**. En *Branch* elige `main` y `/ (root)` y presiona **Save**.
-4. Espera 1–2 minutos. Tu sitio queda en: `https://q86zmchhxw-droid.github.io/overlay-futbol/`
+Cada partido usa un **código de sala** (por ejemplo `k7m2xq9a`). El panel y el overlay que tienen el mismo código
+están conectados entre sí a través de un servidor público de mensajería en tiempo real (MQTT, `broker.emqx.io`).
 
-## 2. Configurar OBS
+## Uso
 
-**Overlay (lo que se ve en la transmisión)**
-1. En tu escena: **+ → Navegador (Browser)**.
-2. URL: `https://q86zmchhxw-droid.github.io/overlay-futbol/overlay.html`
-3. Ancho `1920`, alto `1080`. Ponla encima de la cámara.
+1. Abre el panel: https://q86zmchhxw-droid.github.io/overlay-futbol/control.html
+   Se crea una sala automáticamente y la dirección cambia a `control.html?sala=XXXX`.
+2. En la sección **Sala y links**, copia el **link del overlay** y pégalo en OBS:
+   **+ → Navegador**, ancho `1920`, alto `1080`.
+3. Copia el **link del panel** y ábrelo donde quieras manejar el marcador: otro navegador, el celular o el computador de un ayudante.
+   Guárdalo en favoritos para usar la misma sala en cada partido.
 
-**Panel de control (dentro de OBS)**
-1. Menú **Docks → Docks de navegador personalizados…**
-2. Nombre: `Marcador` – URL: `https://q86zmchhxw-droid.github.io/overlay-futbol/control.html`
-3. Aparece una ventana con el panel. Puedes acoplarla donde quieras.
+Mientras uses el mismo código de sala, no tienes que volver a configurar OBS.
 
-> Importante: el panel y el overlay se comunican a través del navegador interno de OBS.
-> Por eso el panel **debe abrirse como Dock dentro de OBS**, no en Chrome aparte.
+## Durante el partido
 
-## 3. Durante el partido
-
-- **▶ Iniciar / ⏸ Pausar** el cronómetro (o barra espaciadora).
+- **▶ Iniciar / ⏸ Pausar** el cronómetro (o barra espaciadora en el PC).
 - **¡GOL!** suma un gol y lanza la animación. **+ / −** corrigen sin animación.
 - **Fijar** pone el reloj en un tiempo exacto (ej. `40:00` al empezar el 2T).
-- **Marcador / Presentación / Resultado** muestran u ocultan cada pieza con su animación.
-- Nombres, abreviaturas, logos, textos y colores se cambian en vivo desde el panel.
+- **Marcador / Presentación / Resultado** muestran u ocultan cada pieza.
+- Nombres, abreviaturas, logos, textos y colores se cambian en vivo.
+
+## Notas
+
+- El indicador arriba a la derecha del panel muestra si está **Conectado**.
+- Cualquiera que tenga el link del panel puede cambiar el marcador: no lo publiques.
+- El servidor MQTT es público y gratuito. Si algún día falla, se puede usar otro agregando
+  `&broker=wss://broker.hivemq.com:8884/mqtt` al final de **ambos** links (panel y overlay).
