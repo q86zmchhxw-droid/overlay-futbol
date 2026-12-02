@@ -51,6 +51,8 @@ Pega la nómina en el cuadro de texto. Debajo aparece cada jugador con un casill
 
 "Guardar en biblioteca" guarda plantel, once y suplentes con el nombre del equipo.
 
+**Hinchas animados:** con el botón "🙌 Hinchas animados" encendido, al mostrar la formación de un equipo aparecen 6 hinchas de ese equipo (3 a cada lado de la tarjeta), con la camiseta elegida en "Camiseta de los hinchas". Se van al ocultar la formación.
+
 **Vista en pantalla:** *Lista* (N°, nombre y posición, de arquero a delanteros) o *Cancha* (cada jugador en su puesto, con número y nombre; los puestos vacíos se ven como círculo punteado). Con `&fondo=verde` la cancha sale azul para el chroma key.
 
 ## Holograma (camino a la final)

@@ -2,13 +2,13 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261202-8';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261202-9';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
 const DEFAULT_STATE = {
-  team1: { logo: 'team1', formation: '4-3-3', name: 'ANFA QUILLOTA', abbr: 'QUI', score: 0, yellow: 0, red: 0, goals: [], roster: '', holo: { path: [{ round: 'OCTAVOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'CUARTOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'SEMIFINAL', rival: '', gf: '', gc: '', pen: '' }], scorers: [], staff: [] } },
-  team2: { logo: 'team2', formation: '4-3-3', name: 'AFLP', abbr: 'AFLP', score: 0, yellow: 0, red: 0, goals: [], roster: '', holo: { path: [{ round: 'OCTAVOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'CUARTOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'SEMIFINAL', rival: '', gf: '', gc: '', pen: '' }], scorers: [], staff: [] } },
+  team1: { logo: 'team1', kit: 'qui', formation: '4-3-3', name: 'ANFA QUILLOTA', abbr: 'QUI', score: 0, yellow: 0, red: 0, goals: [], roster: '', holo: { path: [{ round: 'OCTAVOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'CUARTOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'SEMIFINAL', rival: '', gf: '', gc: '', pen: '' }], scorers: [], staff: [] } },
+  team2: { logo: 'team2', kit: 'aflp', formation: '4-3-3', name: 'AFLP', abbr: 'AFLP', score: 0, yellow: 0, red: 0, goals: [], roster: '', holo: { path: [{ round: 'OCTAVOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'CUARTOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'SEMIFINAL', rival: '', gf: '', gc: '', pen: '' }], scorers: [], staff: [] } },
   subtitle: 'FINAL REGIONAL DE SELECCIONES · SUB 17',
   introTitle: 'FINAL REGIONAL DE SELECCIONES',
   introSub: 'SUB 17',
@@ -20,6 +20,7 @@ const DEFAULT_STATE = {
   colors: { main: '#0E4F22', dark: '#082812', accent: '#F9DF19' },
   clock: { running: false, startedAt: 0, baseMs: 0 },
   show: { bug: true, intro: false, result: false, half: false, pens: false, lineup: 0, holo: 0 },
+  lineupFans: true,     // hinchas animados junto a la formación
   lineupMode: 'list',   // 'list' = lista con posición · 'pitch' = cancha con esquema
   holoPos: 'left',      // 'left' | 'center' | 'right' (deja espacio para una persona al costado)
   holoStyle: 'glass',   // 'glass' = translúcido (OBS) · 'solid' = sólido (chroma key)

@@ -102,7 +102,7 @@
     .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr select { flex: 1 1 100% !important; width: auto !important; }
     .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
   }
-  #tHg1.on, #tHg2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on, [data-lumode].on, [data-form].on { background:var(--green); }
+  #tHg1.on, #tHg2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on { background:var(--green); }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
 </head>
@@ -218,6 +218,7 @@
       <span>Vista en pantalla:</span>
       <button data-lumode="list">☰ Lista (N°, nombre, posición)</button>
       <button data-lumode="pitch">⚽ Cancha (line up)</button>
+      <button id="fansTg">🙌 Hinchas animados</button>
     </div>
     <div class="two">
       <div>
@@ -226,6 +227,7 @@
         <textarea id="ro1" rows="10" placeholder="1 Juan Pérez - Arquero&#10;2 Diego Soto - Defensa&#10;8 Luis Vera - Mediocampo&#10;10 Matías Rojas (C) - Delantero&#10;12 Pedro Díaz - Arquero"></textarea>
         <div class="row"><span class="hint" id="rc1" style="margin:0"></span></div>
         <div class="plist" id="plst1"></div>
+        <div class="row"><span>Camiseta de los hinchas:</span><select data-kit="1"><option value="qui">ANFA Quillota (azul y amarillo)</option><option value="aflp">Los Placeres (amarillo y verde)</option></select></div>
         <div class="step">2 · Once titular</div>
         <div class="row"><span>Esquema:</span><button data-form="1,4-3-3">4-3-3</button><button data-form="1,4-4-2">4-4-2</button></div>
         <div class="xi" id="xi1"></div>
@@ -240,6 +242,7 @@
         <textarea id="ro2" rows="10" placeholder="1 Juan Pérez - Arquero&#10;2 Diego Soto - Defensa&#10;8 Luis Vera - Mediocampo&#10;10 Matías Rojas (C) - Delantero&#10;12 Pedro Díaz - Arquero"></textarea>
         <div class="row"><span class="hint" id="rc2" style="margin:0"></span></div>
         <div class="plist" id="plst2"></div>
+        <div class="row"><span>Camiseta de los hinchas:</span><select data-kit="2"><option value="qui">ANFA Quillota (azul y amarillo)</option><option value="aflp">Los Placeres (amarillo y verde)</option></select></div>
         <div class="step">2 · Once titular</div>
         <div class="row"><span>Esquema:</span><button data-form="2,4-3-3">4-3-3</button><button data-form="2,4-4-2">4-4-2</button></div>
         <div class="xi" id="xi2"></div>
@@ -249,7 +252,7 @@
         <div class="row" style="margin-top:12px"><button data-lsave="2">💾 Guardar en biblioteca</button><select data-llib="2"></select><button data-lload="2">Cargar</button></div>
       </div>
     </div>
-    <div class="hint"><b>1 · Plantel:</b> pega la nómina, un jugador por línea con número, nombre y (opcional) posición, por ejemplo "10 Juan Pérez - Delantero" (sirve copiar desde WhatsApp o Excel). Esta lista es solo para cargar los datos: no decide quién juega. <b>2 · Once titular:</b> elige el esquema y llena cada puesto eligiendo al jugador del plantel; el número y el nombre se completan solos y los puedes corregir. La posición la da el puesto. <b>3 · Suplentes:</b> agrégalos a mano desde el plantel. "Guardar en biblioteca" guarda el plantel, el once y los suplentes con el nombre del equipo para reutilizarlos en otro partido o dispositivo.</div>
+    <div class="hint"><b>1 · Plantel:</b> pega la nómina, un jugador por línea con número, nombre y (opcional) posición, por ejemplo "10 Juan Pérez - Delantero" (sirve copiar desde WhatsApp o Excel). Esta lista es solo para cargar los datos: no decide quién juega. <b>2 · Once titular:</b> elige el esquema y llena cada puesto eligiendo al jugador del plantel; el número y el nombre se completan solos y los puedes corregir. La posición la da el puesto. <b>Hinchas:</b> con "🙌 Hinchas animados" activo, al mostrar la formación aparecen 6 hinchas del equipo a los costados, con la camiseta elegida. <b>3 · Suplentes:</b> agrégalos a mano desde el plantel. "Guardar en biblioteca" guarda el plantel, el once y los suplentes con el nombre del equipo para reutilizarlos en otro partido o dispositivo.</div>
   </section>
 
   <section class="wide">
@@ -362,7 +365,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261202-8"></script>
+<script src="state.js?v=20261202-9"></script>
 <script>
 {
   const PRESETS = [
@@ -371,7 +374,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-8') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-9') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -465,6 +468,8 @@
     $('penShow').className = 'grow ' + (S.show.pens ? 'on' : '');
     $('tHg1').className = 'grow ' + (S.show.holo === 1 ? 'on' : 'off'); $('tHg2').className = 'grow ' + (S.show.holo === 2 ? 'on' : 'off');
     $('hgGlass').className = S.holoStyle !== 'solid' ? 'on' : ''; $('hgSolid').className = S.holoStyle === 'solid' ? 'on' : '';
+    $('fansTg').className = S.lineupFans !== false ? 'on' : '';
+    document.querySelectorAll('[data-kit]').forEach(x => { if (document.activeElement !== x) x.value = S['team' + x.dataset.kit].kit || 'qui'; });
     document.querySelectorAll('[data-lumode]').forEach(b => b.className = (S.lineupMode || 'list') === b.dataset.lumode ? 'on' : '');
     document.querySelectorAll('[data-form]').forEach(b => { const [n, f] = b.dataset.form.split(','); b.className = (S['team' + n].formation || '4-3-3') === f ? 'on' : ''; });
     document.querySelectorAll('[data-hgpos]').forEach(b => b.className = (S.holoPos || 'left') === b.dataset.hgpos ? 'on' : '');
@@ -740,6 +745,8 @@
   [1, 2].forEach(n => $('tHg' + n).onclick = () => { S.show.holo = S.show.holo === n ? 0 : n; commit(); });
   $('hgGlass').onclick = () => { S.holoStyle = 'glass'; commit(); };
   $('hgSolid').onclick = () => { S.holoStyle = 'solid'; commit(); };
+  $('fansTg').onclick = () => { S.lineupFans = S.lineupFans === false; commit(); };
+  document.querySelectorAll('[data-kit]').forEach(x => x.onchange = () => { S['team' + x.dataset.kit].kit = x.value; commit(); });
   document.querySelectorAll('[data-lumode]').forEach(b => b.onclick = () => { S.lineupMode = b.dataset.lumode; commit(); });
   document.querySelectorAll('[data-form]').forEach(b => b.onclick = () => { const [n, f] = b.dataset.form.split(','); setFormation(S['team' + n], f); commit(); paintXI(+n, true); });
   document.querySelectorAll('[data-hgpos]').forEach(b => b.onclick = () => { S.holoPos = b.dataset.hgpos; commit(); });
