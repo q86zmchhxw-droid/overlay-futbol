@@ -59,6 +59,10 @@
   .pens .pcnt { font-size:28px; font-weight:700; min-width:40px; text-align:center; color:var(--yel); }
   #tPens.on, #penShow.on { background:var(--green); }
   textarea { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:#0f1519; color:var(--txt); font:14px/1.5 'Poppins', Arial, sans-serif; margin:6px 0; resize:vertical; }
+  .ghead { display:flex; gap:6px; margin:10px 0 -2px; font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+  .ghead .gmin { width:70px; flex:none; padding-left:4px; }
+  .ghead .gname { flex:1; padding-left:4px; }
+  .ghead .gdel { width:38px; flex:none; }
   .glist { display:flex; flex-direction:column; gap:6px; margin:8px 0; }
   .glist .gr { display:flex; gap:6px; align-items:center; }
   .glist .gr input:first-child { width:70px; flex:none; }
@@ -162,8 +166,8 @@
   <section class="wide">
     <h2>Goleadores (se muestran en Resultado y Entretiempo)</h2>
     <div class="two">
-      <div><b id="gn1"></b><div id="gList1" class="glist"></div><button data-gadd="1">+ Agregar gol</button></div>
-      <div><b id="gn2"></b><div id="gList2" class="glist"></div><button data-gadd="2">+ Agregar gol</button></div>
+      <div><b id="gn1"></b><div class="ghead"><span class="gmin">Minuto</span><span class="gname">Jugador</span><span class="gdel"></span></div><div id="gList1" class="glist"></div><button data-gadd="1">+ Agregar gol</button></div>
+      <div><b id="gn2"></b><div class="ghead"><span class="gmin">Minuto</span><span class="gname">Jugador</span><span class="gdel"></span></div><div id="gList2" class="glist"></div><button data-gadd="2">+ Agregar gol</button></div>
     </div>
     <div class="hint">Al presionar "¡GOL!" se agrega solo con el minuto del cronómetro; después elige o escribe el jugador. La lista de jugadores sale de la formación cargada.</div>
     <datalist id="dl1"></datalist><datalist id="dl2"></datalist>
