@@ -12,7 +12,20 @@
   header { padding:12px 16px; background:#0b1013; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; }
   header h1 { font-size:17px; margin:0; flex:1; }
   header a { color:var(--yel); font-size:13px; }
-  main { padding:14px; display:grid; gap:14px; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); max-width:1400px; margin:auto; }
+  main { padding:14px; max-width:1400px; margin:auto; }
+  .catbody { display:grid; gap:14px; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); margin:0 0 18px; }
+  .cat.collapsed .catbody { display:none; }
+  .cathead { width:100%; display:flex; align-items:center; gap:10px; text-align:left; background:#141c21; border:1px solid var(--line); border-radius:10px; padding:11px 14px; margin:0 0 10px; font-size:15px; }
+  .cathead .ct { flex:1; } .cathead .cc { font-size:12px; color:var(--muted); font-weight:600; }
+  .cat.collapsed .cathead { margin-bottom:10px; }
+  .chev { display:inline-block; width:14px; color:var(--muted); }
+  .uibar { display:flex; gap:8px; justify-content:flex-end; margin:0 0 10px; }
+  .uibar button { padding:7px 12px; font-size:13px; }
+  section h2.sh { cursor:pointer; display:flex; align-items:center; gap:8px; user-select:none; }
+  section h2.sh .stt { flex:0 1 auto; min-width:0; }
+  section h2.sh .sum { flex:1; min-width:0; text-align:right; text-transform:none; letter-spacing:0; font-size:13px; font-weight:600; color:var(--txt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:none; }
+  section.collapsed h2.sh { margin:0; } section.collapsed .sbody { display:none; } section.collapsed h2.sh .sum { display:block; }
+  section h2.sh:hover .chev, .cathead:hover .chev { color:var(--txt); }
   section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
   section h2 { font-size:13px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin:0 0 12px; }
   .wide { grid-column:1 / -1; }
@@ -41,7 +54,7 @@
   .st.ok { background:#16502b; color:#9ff0b9; }
   .link { display:flex; gap:8px; margin-bottom:8px; }
   .link input { flex:1; font-size:13px; }
-  @media (max-width:700px) { .pvsec { order:8 } .lnksec { order:9 } main { padding:8px; } }
+  @media (max-width:700px) { main { padding:8px; } }
   .cardrow { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:8px; }
   .cardrow button { padding:6px 12px; }
   .cardrow b { min-width:22px; text-align:center; font-size:20px; }
@@ -112,24 +125,13 @@
   <span id="status" class="st">Conectando…</span>
 </header>
 <main>
-  <section class="wide pvsec">
-    <h2>Vista previa en vivo</h2>
-    <div class="preview" id="pv"><iframe id="pvf" title="preview"></iframe></div>
-  </section>
-
-  <section class="wide lnksec">
-    <h2>Sala y links</h2>
-    <div class="row"><span>Código de sala:</span><span class="room" id="roomCode"></span></div>
-    <label>Overlay → pégalo en OBS como Fuente de navegador (1920×1080)</label>
-    <div class="link"><input type="text" id="lnkOverlay" readonly><button data-copy="lnkOverlay">Copiar</button></div>
-    <label>Panel de control → ábrelo en cualquier navegador, celular o tablet</label>
-    <div class="link"><input type="text" id="lnkPanel" readonly><button data-copy="lnkPanel">Copiar</button></div>
-    <div class="row" style="margin-top:6px"><button id="newRoom" class="warn">Crear sala nueva</button>
-    <span class="hint" style="margin:0">Todos los que abran el panel con este link controlan el mismo marcador. No compartas el link del panel con quien no deba controlarlo.</span></div>
-  </section>
-
-  <section>
-    <h2>Mostrar en pantalla</h2>
+  <div class="uibar"><button id="expandAll">▾ Expandir todo</button><button id="collapseAll">▸ Contraer todo</button></div>
+  <div class="cat" data-cat="live">
+  <button class="cathead" aria-expanded="true"><span class="chev">▾</span><span class="ct">🔴 Durante el partido</span><span class="cc">5 secciones</span></button>
+  <div class="catbody">
+  <section data-sec="mostrar">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Mostrar en pantalla</span><span class="sum" id="sum-mostrar"></span></h2>
+    <div class="sbody">
     <div class="row">
       <button id="tBug" class="grow">Marcador</button>
       <button id="tIntro" class="grow">Presentación</button>
@@ -146,10 +148,11 @@
       <button id="tHg2" class="grow">Holograma visita</button>
     </div>
     <div class="hint">Verde = visible. Cada botón muestra u oculta la pieza con su animación.</div>
+  </div>
   </section>
-
-  <section>
-    <h2>Marcador</h2>
+  <section data-sec="marcador">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Marcador</span><span class="sum" id="sum-marcador"></span></h2>
+    <div class="sbody">
     <div class="score">
       <div class="team">
         <img id="l1" alt=""><div class="n" id="n1"></div>
@@ -170,10 +173,11 @@
       </div>
     </div>
     <div class="hint">"¡GOL!" suma 1 y lanza la animación. Con + y − corriges sin animación. Las tarjetas aparecen junto a la abreviatura del equipo.</div>
+  </div>
   </section>
-
-  <section>
-    <h2>Cronómetro</h2>
+  <section data-sec="crono">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Cronómetro</span><span class="sum" id="sum-crono"></span></h2>
+    <div class="sbody">
     <div class="clock" id="clk">00:00</div>
     <div class="row">
       <button class="go grow" id="startStop">▶ Iniciar</button>
@@ -200,20 +204,66 @@
       <input type="text" id="period" style="width:110px">
     </div>
     <div class="hint">Atajo: barra espaciadora = iniciar/pausar (cuando no estás escribiendo).</div>
+  </div>
   </section>
-
-  <section class="wide">
-    <h2>Goleadores (se muestran en Resultado y Entretiempo)</h2>
+  <section class="wide" data-sec="goles">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Goleadores (se muestran en Resultado y Entretiempo)</span><span class="sum" id="sum-goles"></span></h2>
+    <div class="sbody">
     <div class="two">
       <div><b id="gn1"></b><div class="ghead"><span class="gmin">Minuto</span><span class="gname">Jugador</span><span class="gdel"></span></div><div id="gList1" class="glist"></div><button data-gadd="1">+ Agregar gol</button></div>
       <div><b id="gn2"></b><div class="ghead"><span class="gmin">Minuto</span><span class="gname">Jugador</span><span class="gdel"></span></div><div id="gList2" class="glist"></div><button data-gadd="2">+ Agregar gol</button></div>
     </div>
     <div class="hint">Al presionar "¡GOL!" se agrega solo con el minuto del cronómetro; después elige o escribe el jugador. La lista de jugadores sale de la formación cargada.</div>
     <datalist id="dl1"></datalist><datalist id="dl2"></datalist>
+  </div>
   </section>
-
-  <section class="wide">
-    <h2>Formaciones</h2>
+  <section class="wide" data-sec="penales">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Penales</span><span class="sum" id="sum-penales"></span></h2>
+    <div class="sbody">
+    <div class="pens">
+      <div class="prow"><img id="pl1" alt=""><b id="pn1" class="pname"></b><div class="pdots" id="pdots1"></div><span class="pcnt" id="pcnt1">0</span>
+        <button class="go" data-pen="1,g">✓ Gol</button><button class="warn" data-pen="1,m">✕ Falló</button><button data-undo="1">↶</button></div>
+      <div class="prow"><img id="pl2" alt=""><b id="pn2" class="pname"></b><div class="pdots" id="pdots2"></div><span class="pcnt" id="pcnt2">0</span>
+        <button class="go" data-pen="2,g">✓ Gol</button><button class="warn" data-pen="2,m">✕ Falló</button><button data-undo="2">↶</button></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="penSlot">+ Agregar posición</button>
+      <button id="penReset" class="warn">Reiniciar penales</button>
+      <button id="penShow" class="grow">Mostrar / ocultar penales</button>
+    </div>
+    <div class="hint">"✓ Gol" y "✕ Falló" marcan el siguiente lanzamiento. También puedes hacer clic en un círculo para cambiarlo (vacío → gol → falló → vacío). Si se completan las posiciones, se agrega una nueva automáticamente.</div>
+  </div>
+  </section>
+  </div>
+  </div>
+  <div class="cat" data-cat="pre">
+  <button class="cathead" aria-expanded="true"><span class="chev">▾</span><span class="ct">📋 Preparación del partido</span><span class="cc">3 secciones</span></button>
+  <div class="catbody">
+  <section data-sec="equipos">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Equipos</span><span class="sum" id="sum-equipos"></span></h2>
+    <div class="sbody">
+    <div class="two">
+      <div>
+        <b>Local</b>
+        <label>Nombre</label><input type="text" data-f="team1.name">
+        <label>Abreviatura (marcador)</label><input type="text" data-f="team1.abbr" maxlength="5">
+        <label>Logo</label><select data-logo="team1"></select>
+        <label>…o subir otro logo</label><input type="file" accept="image/*" data-up="team1">
+      </div>
+      <div>
+        <b>Visita</b>
+        <label>Nombre</label><input type="text" data-f="team2.name">
+        <label>Abreviatura (marcador)</label><input type="text" data-f="team2.abbr" maxlength="5">
+        <label>Logo</label><select data-logo="team2"></select>
+        <label>…o subir otro logo</label><input type="file" accept="image/*" data-up="team2">
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px"><button id="swap" class="grow">⇄ Intercambiar local / visita</button></div>
+  </div>
+  </section>
+  <section class="wide" data-sec="formaciones">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Formaciones</span><span class="sum" id="sum-formaciones"></span></h2>
+    <div class="sbody">
     <div class="row">
       <span>Vista en pantalla:</span>
       <button data-lumode="list">☰ Lista (N°, nombre, posición)</button>
@@ -253,10 +303,11 @@
       </div>
     </div>
     <div class="hint"><b>1 · Plantel:</b> pega la nómina, un jugador por línea con número, nombre y (opcional) posición, por ejemplo "10 Juan Pérez - Delantero" (sirve copiar desde WhatsApp o Excel). Esta lista es solo para cargar los datos: no decide quién juega. <b>2 · Once titular:</b> elige el esquema y llena cada puesto eligiendo al jugador del plantel; el número y el nombre se completan solos y los puedes corregir. La posición la da el puesto. <b>Hinchas:</b> con "🙌 Hinchas animados" activo, al mostrar la formación aparecen 6 hinchas del equipo a los costados, con la camiseta elegida. <b>3 · Suplentes:</b> agrégalos a mano desde el plantel. "Guardar en biblioteca" guarda el plantel, el once y los suplentes con el nombre del equipo para reutilizarlos en otro partido o dispositivo.</div>
+  </div>
   </section>
-
-  <section class="wide">
-    <h2>Holograma (camino a la final)</h2>
+  <section class="wide" data-sec="holograma">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Holograma (camino a la final)</span><span class="sum" id="sum-holograma"></span></h2>
+    <div class="sbody">
     <div class="row">
       <span>Estilo:</span>
       <button id="hgGlass">Translúcido (OBS)</button>
@@ -295,47 +346,16 @@
       </div>
     </div>
     <div class="hint">GF y GC son los goles del equipo y del rival. En "Penales" escribe el resultado de la tanda (ej. 4-3) solo si se definió así. El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Cuerpo técnico: pega la lista (una persona por línea); el cargo se detecta solo si viene en la línea (también DT, PF, AT, PA, Kine) y si no, lo eliges en la lista. "Guardar cuerpo técnico" lo deja en la biblioteca con el nombre del equipo. Los goleadores se eligen de la formación.</div>
+  </div>
   </section>
-
-  <section class="wide">
-    <h2>Penales</h2>
-    <div class="pens">
-      <div class="prow"><img id="pl1" alt=""><b id="pn1" class="pname"></b><div class="pdots" id="pdots1"></div><span class="pcnt" id="pcnt1">0</span>
-        <button class="go" data-pen="1,g">✓ Gol</button><button class="warn" data-pen="1,m">✕ Falló</button><button data-undo="1">↶</button></div>
-      <div class="prow"><img id="pl2" alt=""><b id="pn2" class="pname"></b><div class="pdots" id="pdots2"></div><span class="pcnt" id="pcnt2">0</span>
-        <button class="go" data-pen="2,g">✓ Gol</button><button class="warn" data-pen="2,m">✕ Falló</button><button data-undo="2">↶</button></div>
-    </div>
-    <div class="row" style="margin-top:12px">
-      <button id="penSlot">+ Agregar posición</button>
-      <button id="penReset" class="warn">Reiniciar penales</button>
-      <button id="penShow" class="grow">Mostrar / ocultar penales</button>
-    </div>
-    <div class="hint">"✓ Gol" y "✕ Falló" marcan el siguiente lanzamiento. También puedes hacer clic en un círculo para cambiarlo (vacío → gol → falló → vacío). Si se completan las posiciones, se agrega una nueva automáticamente.</div>
-  </section>
-
-  <section>
-    <h2>Equipos</h2>
-    <div class="two">
-      <div>
-        <b>Local</b>
-        <label>Nombre</label><input type="text" data-f="team1.name">
-        <label>Abreviatura (marcador)</label><input type="text" data-f="team1.abbr" maxlength="5">
-        <label>Logo</label><select data-logo="team1"></select>
-        <label>…o subir otro logo</label><input type="file" accept="image/*" data-up="team1">
-      </div>
-      <div>
-        <b>Visita</b>
-        <label>Nombre</label><input type="text" data-f="team2.name">
-        <label>Abreviatura (marcador)</label><input type="text" data-f="team2.abbr" maxlength="5">
-        <label>Logo</label><select data-logo="team2"></select>
-        <label>…o subir otro logo</label><input type="file" accept="image/*" data-up="team2">
-      </div>
-    </div>
-    <div class="row" style="margin-top:12px"><button id="swap" class="grow">⇄ Intercambiar local / visita</button></div>
-  </section>
-
-  <section>
-    <h2>Textos</h2>
+  </div>
+  </div>
+  <div class="cat" data-cat="look">
+  <button class="cathead" aria-expanded="true"><span class="chev">▾</span><span class="ct">🎨 Textos y colores</span><span class="cc">2 secciones</span></button>
+  <div class="catbody">
+  <section data-sec="textos">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Textos</span><span class="sum" id="sum-textos"></span></h2>
+    <div class="sbody">
     <label>Franja bajo el marcador</label><input type="text" data-f="subtitle">
     <label>Presentación – título</label><input type="text" data-f="introTitle">
     <label>Presentación – subtítulo (categoría)</label><input type="text" data-f="introSub">
@@ -343,24 +363,52 @@
     <label>Título del entretiempo</label><input type="text" data-f="halfTitle">
     <label>Estadio (aparece abajo en el entretiempo)</label><input type="text" data-f="stadium" placeholder="Ej: Estadio Municipal de Quillota">
     <label>Logo del torneo / asociación</label><input type="file" accept="image/*" data-up="league">
+  </div>
   </section>
-
-  <section>
-    <h2>Respaldo</h2>
+  <section data-sec="colores">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Colores</span><span class="sum" id="sum-colores"></span></h2>
+    <div class="sbody">
+    <div class="row"><input type="color" data-c="main"><span class="grow">Principal</span></div>
+    <div class="row"><input type="color" data-c="dark"><span class="grow">Oscuro (reloj y franjas)</span></div>
+    <div class="row"><input type="color" data-c="accent"><span class="grow">Acento (marcador y títulos)</span></div>
+    <div class="row" style="margin-top:14px"><button class="warn grow" id="resetAll">Restablecer todo a los valores iniciales</button></div>
+  </div>
+  </section>
+  </div>
+  </div>
+  <div class="cat" data-cat="sys">
+  <button class="cathead" aria-expanded="true"><span class="chev">▾</span><span class="ct">⚙️ Sistema</span><span class="cc">3 secciones</span></button>
+  <div class="catbody">
+  <section class="wide lnksec" data-sec="sala">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Sala y links</span><span class="sum" id="sum-sala"></span></h2>
+    <div class="sbody">
+    <div class="row"><span>Código de sala:</span><span class="room" id="roomCode"></span></div>
+    <label>Overlay → pégalo en OBS como Fuente de navegador (1920×1080)</label>
+    <div class="link"><input type="text" id="lnkOverlay" readonly><button data-copy="lnkOverlay">Copiar</button></div>
+    <label>Panel de control → ábrelo en cualquier navegador, celular o tablet</label>
+    <div class="link"><input type="text" id="lnkPanel" readonly><button data-copy="lnkPanel">Copiar</button></div>
+    <div class="row" style="margin-top:6px"><button id="newRoom" class="warn">Crear sala nueva</button>
+    <span class="hint" style="margin:0">Todos los que abran el panel con este link controlan el mismo marcador. No compartas el link del panel con quien no deba controlarlo.</span></div>
+  </div>
+  </section>
+  <section class="wide pvsec" data-sec="preview">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Vista previa en vivo</span><span class="sum" id="sum-preview"></span></h2>
+    <div class="sbody">
+    <div class="preview" id="pv"><iframe id="pvf" title="preview"></iframe></div>
+  </div>
+  </section>
+  <section data-sec="respaldo">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Respaldo</span><span class="sum" id="sum-respaldo"></span></h2>
+    <div class="sbody">
     <div class="row"><button id="bkDown" class="go grow">⬇ Descargar respaldo</button></div>
     <label>Restaurar desde un archivo de respaldo</label>
     <input type="file" id="bkFile" accept=".json,application/json">
     <div class="row" style="margin-top:8px"><button id="bkRestore" class="warn grow" disabled>Restaurar respaldo</button></div>
     <div class="hint" id="bkInfo">El respaldo guarda marcador, cronómetro, textos, colores, logos (incluidos los subidos), goleadores, penales y la biblioteca de formaciones. Además, cada cambio queda copiado en este navegador y se recupera solo si el servidor pierde los datos de la sala.</div>
+  </div>
   </section>
-
-  <section>
-    <h2>Colores</h2>
-    <div class="row"><input type="color" data-c="main"><span class="grow">Principal</span></div>
-    <div class="row"><input type="color" data-c="dark"><span class="grow">Oscuro (reloj y franjas)</span></div>
-    <div class="row"><input type="color" data-c="accent"><span class="grow">Acento (marcador y títulos)</span></div>
-    <div class="row" style="margin-top:14px"><button class="warn grow" id="resetAll">Restablecer todo a los valores iniciales</button></div>
-  </section>
+  </div>
+  </div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -451,12 +499,51 @@
 
   // ---- pintar el panel ----
   let warned = false;
+
+  // ---- secciones y categorías plegables (el estado se guarda en este dispositivo) ----
+  const UIK = 'ofb_ui_v1';
+  let UI = (() => { try { return JSON.parse(localStorage.getItem(UIK)) || null; } catch (e) { return null; } })();
+  if (!UI) UI = { cats: { live: true, pre: false, look: false, sys: false }, secs: {} };   // primera vez: solo "Durante el partido" abierto
+  const saveUI = () => { try { localStorage.setItem(UIK, JSON.stringify(UI)); } catch (e) {} };
+  function applyUI() {
+    document.querySelectorAll('.cat').forEach(c => { const open = UI.cats[c.dataset.cat] !== false; c.classList.toggle('collapsed', !open); const h = c.querySelector('.cathead'); h.setAttribute('aria-expanded', open); h.querySelector('.chev').textContent = open ? '▾' : '▸'; });
+    document.querySelectorAll('section[data-sec]').forEach(sc => { const open = UI.secs[sc.dataset.sec] !== false; sc.classList.toggle('collapsed', !open); const h = sc.querySelector('h2.sh'); h.setAttribute('aria-expanded', open); h.querySelector('.chev').textContent = open ? '▾' : '▸'; });
+  }
+  document.querySelectorAll('.cathead').forEach(h => h.onclick = () => { const k = h.parentElement.dataset.cat; UI.cats[k] = UI.cats[k] === false; saveUI(); applyUI(); });
+  document.querySelectorAll('section h2.sh').forEach(h => {
+    const tog = () => { const k = h.parentElement.dataset.sec; UI.secs[k] = UI.secs[k] === false; saveUI(); applyUI(); };
+    h.onclick = tog; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } };
+  });
+  $('expandAll').onclick = () => { document.querySelectorAll('.cat').forEach(c => UI.cats[c.dataset.cat] = true); document.querySelectorAll('section[data-sec]').forEach(sc => UI.secs[sc.dataset.sec] = true); saveUI(); applyUI(); };
+  $('collapseAll').onclick = () => { document.querySelectorAll('.cat').forEach(c => UI.cats[c.dataset.cat] = false); saveUI(); applyUI(); };
+  applyUI();
+  // resumen que se ve en el título de cada sección cerrada
+  function paintSummaries() {
+    const t1 = S.team1, t2 = S.team2, set = (k, v) => { const e = $('sum-' + k); if (e && e.textContent !== v) e.textContent = v; };
+    const on = [];
+    if (S.show.bug) on.push('Marcador'); if (S.show.intro) on.push('Presentación'); if (S.show.half) on.push('Entretiempo'); if (S.show.result) on.push('Resultado');
+    if (S.show.pens) on.push('Penales'); if (S.show.lineup) on.push('Formación ' + (S.show.lineup === 1 ? 'local' : 'visita')); if (S.show.holo) on.push('Holograma ' + (S.show.holo === 1 ? 'local' : 'visita'));
+    set('mostrar', on.length ? 'En pantalla: ' + on.join(' · ') : 'Nada en pantalla');
+    set('marcador', `${t1.abbr} ${t1.score} – ${t2.score} ${t2.abbr}`);
+    set('goles', `${(t1.goals || []).length + (t2.goals || []).length} goles registrados`);
+    const pc = a => (a || []).filter(x => x === 'g').length; set('penales', `${pc(S.pens.t1)} – ${pc(S.pens.t2)}`);
+    set('equipos', `${t1.name} vs ${t2.name}`);
+    const xi = t => { const X = xiLines(t); return XI_KEYS.reduce((n, k) => n + X[k].filter(p => p.name).length, 0); };
+    set('formaciones', `Local ${xi(t1)}/11 · Visita ${xi(t2)}/11 · ${S.lineupMode === 'pitch' ? 'Cancha' : 'Lista'}`);
+    set('holograma', S.show.holo ? 'En pantalla: ' + (S.show.holo === 1 ? 'local' : 'visita') : 'Oculto');
+    set('textos', S.texts.subtitle || '');
+    set('sala', 'Sala ' + room);
+    paintClockSummary();
+  }
+  function paintClockSummary() { const e = $('sum-crono'); if (e) { const v = `${fmtClock(clockMs(S.clock))} ${S.clock.running ? '▶' : '⏸'} ${S.period || ''}`; if (e.textContent !== v) e.textContent = v; } }
+
   function paint() {
     try { paintPanel(); }
     catch (e) {
       console.error('panel:', e);
       if (!warned) { warned = true; toast('El panel tiene archivos antiguos en caché: recarga la página (Ctrl+F5)'); }
     }
+    try { paintSummaries(); } catch (e) { console.error('resumen:', e); }
   }
   function paintPanel() {
     $('l1').src = teamLogo(S, L, 1); $('l2').src = teamLogo(S, L, 2);
@@ -857,7 +944,7 @@
   document.addEventListener('keydown', e => {
     if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement.tagName)) { e.preventDefault(); startStop(); }
   });
-  setInterval(() => $('clk').textContent = fmtClock(clockMs(S.clock)), 200);
+  setInterval(() => { $('clk').textContent = fmtClock(clockMs(S.clock)); paintClockSummary(); }, 200);
 
   // ---- textos, logos, colores ----
   document.querySelectorAll('[data-f]').forEach(i => i.oninput = () => { set(S, i.dataset.f, i.value); paint(); publish(); });

@@ -55,6 +55,12 @@ Pega la nómina en el cuadro de texto. Debajo aparece cada jugador con un casill
 
 **Vista en pantalla:** *Lista* (N°, nombre y posición, de arquero a delanteros) o *Cancha* (cada jugador en su puesto, con número y nombre; los puestos vacíos se ven como círculo punteado). Con `&fondo=verde` la cancha sale azul para el chroma key.
 
+## Panel ordenado por categorías
+
+El panel se divide en 4 categorías plegables: **Durante el partido** (Mostrar en pantalla, Marcador, Cronómetro, Goleadores, Penales), **Preparación del partido** (Equipos, Formaciones, Holograma), **Textos y colores** y **Sistema** (Sala y links, Vista previa, Respaldo). Cada categoría y cada sección se abre o cierra con un clic en su título; una sección cerrada muestra un resumen (marcador, reloj, qué está en pantalla, etc.). "Expandir todo" / "Contraer todo" arriba. Lo abierto/cerrado se recuerda en cada dispositivo.
+
+Volver al panel anterior: la versión previa quedó guardada en la rama `respaldo-antes-categorias` del repositorio.
+
 ## Holograma (camino a la final)
 
 En la sección **Holograma** del panel cargas por equipo: los resultados de octavos, cuartos y semifinal (rival, goles a favor y en contra, y la tanda de penales si la hubo), hasta 3 goleadores y el cuerpo técnico (cargo y nombre). El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Se muestra con **Holograma local** / **Holograma visita**.
