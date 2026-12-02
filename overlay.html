@@ -176,6 +176,9 @@
   /* ---------- 7. HOLOGRAMA ---------- */
   #hg { position:absolute; inset:0; pointer-events:none; --hc:#5fe3ff; --hl:#bff6ff; }
   #hg.hidden { display:none; }
+  #hg { transform-origin:960px 930px; transition:transform .7s cubic-bezier(.3,.9,.3,1); }
+  #hg.pos-left { transform:translateX(-450px) scale(.82); }
+  #hg.pos-right { transform:translateX(450px) scale(.82); }
   #hg .hg-baseW { position:absolute; left:960px; top:930px; width:760px; height:760px; margin:-380px 0 0 -380px; transform:scaleY(.2); }
   #hg .hg-base { position:absolute; inset:0; border-radius:50%; border:6px solid var(--hc); transform:scale(0); }
   #hg .hg-base:after { content:""; position:absolute; inset:60px; border-radius:50%; border:8px dashed #c8f5ff; animation:hgSpin 6s linear infinite; }
@@ -226,6 +229,7 @@
   #hg.on .hg-beam { animation:hgBeamIn .7s ease-out .35s forwards; }
   #hg.on .hg-panel { animation:hgPanelIn 1s cubic-bezier(.2,1.05,.3,1) .7s forwards, hgFlick 4s steps(1) 2s infinite, hgFloat 5s ease-in-out 2s infinite; }
   #hg.on .hg-rev { animation:hgUp .5s ease-out both; }
+  #hg.on.settled .hg-rev { animation:none; opacity:1; transform:none; }
   #hg.off .hg-panel { animation:hgPanelOut .6s ease-in forwards; }
   #hg.off .hg-beam { animation:hgBeamOut .5s ease-in .35s forwards; }
   #hg.off .hg-base { animation:hgBaseOut .45s ease-in .7s forwards; }
@@ -322,7 +326,7 @@
 <div id="nosala" class="hidden" style="position:absolute;left:40px;top:40px;background:#c0392b;padding:16px 22px;border-radius:10px;font-size:26px;font-weight:700">Falta el código de sala en la dirección. Copia el link del overlay desde el panel de control.</div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261202-1"></script>
+<script src="state.js?v=20261202-2"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -450,9 +454,9 @@
   }
   function renderHolo(P) {
     const el = $('hg'), n = S.show.holo || 0, pn = P ? (P.show.holo || 0) : 0;
-    el.classList.toggle('solid', VERDE || S.holoStyle === 'solid'); el.classList.toggle('glass', !(VERDE || S.holoStyle === 'solid'));
-    const enter = k => { clearTimeout(hgTimer); hgTeam = k; fillHolo(k); el.classList.remove('hidden', 'off', 'on'); void el.offsetWidth; el.classList.add('on'); };
-    const leave = then => { clearTimeout(hgTimer); el.classList.remove('on'); void el.offsetWidth; el.classList.add('off'); hgTimer = setTimeout(() => { if (then) then(); else { el.classList.add('hidden'); el.classList.remove('off'); hgTeam = 0; } }, 1250); };
+    ['left', 'center', 'right'].forEach(k => el.classList.toggle('pos-' + k, (S.holoPos || 'left') === k)); el.classList.toggle('solid', VERDE || S.holoStyle === 'solid'); el.classList.toggle('glass', !(VERDE || S.holoStyle === 'solid'));
+    const enter = k => { clearTimeout(hgTimer); hgTeam = k; fillHolo(k); el.classList.remove('hidden', 'off', 'on', 'settled'); void el.offsetWidth; el.classList.add('on'); hgTimer = setTimeout(() => el.classList.add('settled'), 3000); };
+    const leave = then => { clearTimeout(hgTimer); el.classList.remove('on', 'settled'); void el.offsetWidth; el.classList.add('off'); hgTimer = setTimeout(() => { if (then) then(); else { el.classList.add('hidden'); el.classList.remove('off'); hgTeam = 0; } }, 1250); };
     if (n && !pn) enter(n);
     else if (!n && pn) leave();
     else if (n && pn && n !== pn) leave(() => enter(n));

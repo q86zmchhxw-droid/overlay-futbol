@@ -43,6 +43,7 @@ Mientras uses el mismo código de sala, no tienes que volver a configurar OBS.
 
 En la sección **Holograma** del panel cargas por equipo: los resultados de octavos, cuartos y semifinal (rival, goles a favor y en contra, y la tanda de penales si la hubo), hasta 3 goleadores y el cuerpo técnico (cargo y nombre). El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Se muestra con **Holograma local** / **Holograma visita**.
 
+- **Posición:** Izquierda, Centro o Derecha. A los costados se achica un poco y deja libre la mitad de la pantalla para que alguien se pare al lado.
 - **Translúcido (OBS):** se ve el pasto a través del holograma.
 - **Sólido (chroma key):** sin transparencias, para fondo verde.
 - Para la YoloBox, usa el link del overlay agregando `&fondo=verde`: fondo verde puro y estilo sólido automático.
