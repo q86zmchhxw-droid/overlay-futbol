@@ -43,6 +43,12 @@ Mientras uses el mismo código de sala, no tienes que volver a configurar OBS.
 
 Pega la nómina en el cuadro de texto. Debajo aparece cada jugador con un casillero de número a la izquierda. El número se detecta solo, esté al inicio o al final de la línea (`10 Juan`, `#10 Juan`, `N°10 Juan`, `10.- Juan`, `Juan 10`, `Juan (10)`). Si no viene, el casillero queda vacío para escribirlo ahí; en pantalla también sale el casillero vacío.
 
+## Formaciones: lista o cancha
+
+- **Posición:** agrégala al final de cada línea (`10 Juan Pérez - Delantero`; también sirve Arq, Def, Med, Del, Volante, Punta) o elígela en el selector de cada jugador.
+- **Vista en pantalla:** *Lista* muestra N°, nombre y posición. *Cancha* muestra una cancha con los titulares ubicados según su posición y el esquema de cada equipo (4-3-3 o 4-4-2), solo con número y nombre. Los jugadores sin posición llenan los puestos libres.
+- Con `&fondo=verde` la cancha sale azul para que el chroma key no la borre.
+
 ## Holograma (camino a la final)
 
 En la sección **Holograma** del panel cargas por equipo: los resultados de octavos, cuartos y semifinal (rival, goles a favor y en contra, y la tanda de penales si la hubo), hasta 3 goleadores y el cuerpo técnico (cargo y nombre). El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Se muestra con **Holograma local** / **Holograma visita**.

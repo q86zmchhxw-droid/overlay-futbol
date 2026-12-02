@@ -77,6 +77,7 @@
   .plist .pr .num { width:58px; flex:none; text-align:center; font-weight:800; }
   .plist .pr .num:placeholder-shown { border-style:dashed; }
   .plist .pr .nm { flex:1; min-width:0; }
+  .plist .pr .pos { width:150px; flex:none; }
   .cttext { width:100%; min-height:90px; margin:4px 0 6px; }
   .hgcol .gr select { min-width:0; }
   .hghead { display:flex; gap:6px; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
@@ -87,12 +88,13 @@
   .plist .pr .num { width:58px; flex:none; text-align:center; font-weight:800; }
   .plist .pr .num:placeholder-shown { border-style:dashed; }
   .plist .pr .nm { flex:1; min-width:0; }
+  .plist .pr .pos { width:150px; flex:none; }
   .hghead { display:none; }
     .hgcol .gr { flex-wrap: wrap; }
     .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr select { flex: 1 1 100% !important; width: auto !important; }
     .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
   }
-  #tHg1.on, #tHg2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on { background:var(--green); }
+  #tHg1.on, #tHg2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on, [data-lumode].on, [data-form].on { background:var(--green); }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
 </head>
@@ -204,23 +206,30 @@
 
   <section class="wide">
     <h2>Formaciones</h2>
+    <div class="row">
+      <span>Vista en pantalla:</span>
+      <button data-lumode="list">☰ Lista (N°, nombre, posición)</button>
+      <button data-lumode="pitch">⚽ Cancha (line up)</button>
+    </div>
     <div class="two">
       <div>
         <b id="fn1"></b>
-        <textarea id="ro1" rows="14" placeholder="1 Juan Pérez&#10;2 Diego Soto&#10;10 Matías Rojas (C)&#10;SUPLENTES&#10;12 Pedro Díaz"></textarea>
+        <div class="row"><span>Esquema:</span><button data-form="1,4-3-3">4-3-3</button><button data-form="1,4-4-2">4-4-2</button></div>
+        <textarea id="ro1" rows="14" placeholder="1 Juan Pérez - Arquero&#10;2 Diego Soto - Defensa&#10;8 Luis Vera - Mediocampo&#10;10 Matías Rojas (C) - Delantero&#10;SUPLENTES&#10;12 Pedro Díaz - Arquero"></textarea>
         <div class="row"><span class="hint" id="rc1" style="margin:0"></span></div>
         <div class="plist" id="plst1"></div>
         <div class="row"><button data-lsave="1">💾 Guardar en biblioteca</button><select data-llib="1"></select><button data-lload="1">Cargar</button></div>
       </div>
       <div>
         <b id="fn2"></b>
-        <textarea id="ro2" rows="14" placeholder="1 Juan Pérez&#10;2 Diego Soto&#10;10 Matías Rojas (C)&#10;SUPLENTES&#10;12 Pedro Díaz"></textarea>
+        <div class="row"><span>Esquema:</span><button data-form="2,4-3-3">4-3-3</button><button data-form="2,4-4-2">4-4-2</button></div>
+        <textarea id="ro2" rows="14" placeholder="1 Juan Pérez - Arquero&#10;2 Diego Soto - Defensa&#10;8 Luis Vera - Mediocampo&#10;10 Matías Rojas (C) - Delantero&#10;SUPLENTES&#10;12 Pedro Díaz - Arquero"></textarea>
         <div class="row"><span class="hint" id="rc2" style="margin:0"></span></div>
         <div class="plist" id="plst2"></div>
         <div class="row"><button data-lsave="2">💾 Guardar en biblioteca</button><select data-llib="2"></select><button data-lload="2">Cargar</button></div>
       </div>
     </div>
-    <div class="hint">Pega la nómina: un jugador por línea con número y nombre (sirve copiar desde WhatsApp o Excel). La línea SUPLENTES separa titulares de suplentes. Debajo aparece cada jugador con su casillero de número: el número se detecta solo (al inicio o al final de la línea) y, si no viene, el casillero queda vacío para que lo escribas ahí. La biblioteca guarda cada lista con el nombre del equipo y queda disponible en todos tus dispositivos.</div>
+    <div class="hint">Pega la nómina: un jugador por línea con número y nombre (sirve copiar desde WhatsApp o Excel). La línea SUPLENTES separa titulares de suplentes. Opcional: agrega la posición al final de la línea (Arquero, Defensa, Mediocampo o Delantero; también sirve Arq, Def, Med, Del). En modo Cancha los jugadores se ubican según su posición y el esquema elegido; los que no tienen posición llenan los puestos libres. Debajo aparece cada jugador con su casillero de número: el número se detecta solo (al inicio o al final de la línea) y, si no viene, el casillero queda vacío para que lo escribas ahí. La biblioteca guarda cada lista con el nombre del equipo y queda disponible en todos tus dispositivos.</div>
   </section>
 
   <section class="wide">
@@ -333,7 +342,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261202-5"></script>
+<script src="state.js?v=20261202-6"></script>
 <script>
 {
   const PRESETS = [
@@ -342,7 +351,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-5') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-6') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -436,6 +445,8 @@
     $('penShow').className = 'grow ' + (S.show.pens ? 'on' : '');
     $('tHg1').className = 'grow ' + (S.show.holo === 1 ? 'on' : 'off'); $('tHg2').className = 'grow ' + (S.show.holo === 2 ? 'on' : 'off');
     $('hgGlass').className = S.holoStyle !== 'solid' ? 'on' : ''; $('hgSolid').className = S.holoStyle === 'solid' ? 'on' : '';
+    document.querySelectorAll('[data-lumode]').forEach(b => b.className = (S.lineupMode || 'list') === b.dataset.lumode ? 'on' : '');
+    document.querySelectorAll('[data-form]').forEach(b => { const [n, f] = b.dataset.form.split(','); b.className = (S['team' + n].formation || '4-3-3') === f ? 'on' : ''; });
     document.querySelectorAll('[data-hgpos]').forEach(b => b.className = (S.holoPos || 'left') === b.dataset.hgpos ? 'on' : '');
     paintHolo();
     $('tLu1').className = 'grow ' + (S.show.lineup === 1 ? 'on' : 'off'); $('tLu2').className = 'grow ' + (S.show.lineup === 2 ? 'on' : 'off');
@@ -533,7 +544,7 @@
 
   // ---- jugadores: casillero de número por jugador ----
   function rosterText(r) {
-    const ln = p => (p.num ? p.num + ' ' : '') + p.name;
+    const ln = p => (p.num ? p.num + ' ' : '') + p.name + (p.pos ? ' - ' + p.pos : '');
     return r.starters.map(ln).concat(r.subs.length ? ['SUPLENTES'].concat(r.subs.map(ln)) : []).join('\n');
   }
   function paintPlayers(n, force) {
@@ -542,19 +553,23 @@
     const r = parseRoster(S['team' + n].roster); box.innerHTML = '';
     const sec = (title, list, key) => {
       if (!list.length) return;
-      const h = document.createElement('div'); h.className = 'ph'; h.textContent = title + ' · N° y nombre'; box.appendChild(h);
+      const h = document.createElement('div'); h.className = 'ph'; h.textContent = title + ' · N°, nombre y posición'; box.appendChild(h);
       list.forEach((p, i) => {
         const row = document.createElement('div'); row.className = 'pr';
         const a = document.createElement('input'); a.className = 'num'; a.type = 'text'; a.inputMode = 'numeric'; a.maxLength = 3; a.placeholder = 'N°'; a.value = p.num;
         const b = document.createElement('input'); b.className = 'nm'; b.type = 'text'; b.value = p.name;
+        const c = document.createElement('select'); c.className = 'pos';
+        [''].concat(POSITIONS).forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v ? v.charAt(0) + v.slice(1).toLowerCase() : '— Posición —'; c.appendChild(o); });
+        c.value = p.pos || '';
         const save = () => {
           const cur = parseRoster(S['team' + n].roster), q = cur[key][i]; if (!q) return;
-          q.num = a.value.replace(/[^0-9]/g, '').slice(0, 3); q.name = b.value.trim().toLocaleUpperCase('es-CL') || q.name;
+          q.num = a.value.replace(/[^0-9]/g, '').slice(0, 3); q.name = b.value.trim().toLocaleUpperCase('es-CL') || q.name; q.pos = c.value;
           S['team' + n].roster = rosterText(cur); $('ro' + n).value = S['team' + n].roster; publish();
         };
         a.oninput = () => { const v = a.value.replace(/[^0-9]/g, '').slice(0, 3); if (v !== a.value) a.value = v; save(); };
         b.onchange = () => { save(); b.value = b.value.trim().toLocaleUpperCase('es-CL'); };
-        row.append(a, b); box.appendChild(row);
+        c.onchange = save;
+        row.append(a, b, c); box.appendChild(row);
       });
     };
     sec('Titulares', r.starters, 'starters'); sec('Suplentes', r.subs, 'subs');
@@ -656,6 +671,8 @@
   [1, 2].forEach(n => $('tHg' + n).onclick = () => { S.show.holo = S.show.holo === n ? 0 : n; commit(); });
   $('hgGlass').onclick = () => { S.holoStyle = 'glass'; commit(); };
   $('hgSolid').onclick = () => { S.holoStyle = 'solid'; commit(); };
+  document.querySelectorAll('[data-lumode]').forEach(b => b.onclick = () => { S.lineupMode = b.dataset.lumode; commit(); });
+  document.querySelectorAll('[data-form]').forEach(b => b.onclick = () => { const [n, f] = b.dataset.form.split(','); S['team' + n].formation = f; commit(); });
   document.querySelectorAll('[data-hgpos]').forEach(b => b.onclick = () => { S.holoPos = b.dataset.hgpos; commit(); });
 
   // ---- respaldo ----

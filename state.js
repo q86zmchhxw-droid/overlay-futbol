@@ -2,13 +2,13 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261202-5';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261202-6';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
 const DEFAULT_STATE = {
-  team1: { logo: 'team1', name: 'ANFA QUILLOTA', abbr: 'QUI', score: 0, yellow: 0, red: 0, goals: [], roster: '', holo: { path: [{ round: 'OCTAVOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'CUARTOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'SEMIFINAL', rival: '', gf: '', gc: '', pen: '' }], scorers: [], staff: [] } },
-  team2: { logo: 'team2', name: 'AFLP', abbr: 'AFLP', score: 0, yellow: 0, red: 0, goals: [], roster: '', holo: { path: [{ round: 'OCTAVOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'CUARTOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'SEMIFINAL', rival: '', gf: '', gc: '', pen: '' }], scorers: [], staff: [] } },
+  team1: { logo: 'team1', formation: '4-3-3', name: 'ANFA QUILLOTA', abbr: 'QUI', score: 0, yellow: 0, red: 0, goals: [], roster: '', holo: { path: [{ round: 'OCTAVOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'CUARTOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'SEMIFINAL', rival: '', gf: '', gc: '', pen: '' }], scorers: [], staff: [] } },
+  team2: { logo: 'team2', formation: '4-3-3', name: 'AFLP', abbr: 'AFLP', score: 0, yellow: 0, red: 0, goals: [], roster: '', holo: { path: [{ round: 'OCTAVOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'CUARTOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'SEMIFINAL', rival: '', gf: '', gc: '', pen: '' }], scorers: [], staff: [] } },
   subtitle: 'FINAL REGIONAL DE SELECCIONES · SUB 17',
   introTitle: 'FINAL REGIONAL DE SELECCIONES',
   introSub: 'SUB 17',
@@ -20,6 +20,7 @@ const DEFAULT_STATE = {
   colors: { main: '#0E4F22', dark: '#082812', accent: '#F9DF19' },
   clock: { running: false, startedAt: 0, baseMs: 0 },
   show: { bug: true, intro: false, result: false, half: false, pens: false, lineup: 0, holo: 0 },
+  lineupMode: 'list',   // 'list' = lista con posición · 'pitch' = cancha con esquema
   holoPos: 'left',      // 'left' | 'center' | 'right' (deja espacio para una persona al costado)
   holoStyle: 'glass',   // 'glass' = translúcido (OBS) · 'solid' = sólido (chroma key)
   goal: { team: 0, id: 0 },
@@ -78,19 +79,45 @@ function parseStaff(text) {
 }
 function staffText(list) { return (list || []).map(x => (x.role ? x.role + ': ' : '') + (x.name || '')).join('\n'); }
 
+// ---- posiciones ----
+const POSITIONS = ['ARQUERO', 'DEFENSA', 'MEDIOCAMPO', 'DELANTERO'];
+const POS_RX = /(?:\s*[-–,|·/:(]\s*|\s+)(ARQUER[OA]|PORTER[OA]|GK|ARQ|POR|DEFENSAS?|DEFENSOR(?:A|ES)?|DEF|LATERAL|CENTRAL|ZAGUER[OA]|MEDIOCAMPO|MEDIOCAMPISTA|VOLANTE|MEDIOS?|MED|MC|DELANTER[OA]|DEL|PUNTA|ATACANTE|EXTREMO)\s*\)?\s*$/;
+function posOf(w) {
+  if (/^(ARQ|POR|GK)/.test(w)) return 'ARQUERO';
+  if (/^(DEF|LAT|CEN|ZAG)/.test(w)) return 'DEFENSA';
+  if (/^(MED|MC|VOL)/.test(w)) return 'MEDIOCAMPO';
+  return 'DELANTERO';
+}
 function parseRoster(text) {
   const out = { starters: [], subs: [] }; let target = out.starters;
   (text || '').split(/\r?\n/).forEach(line => {
-    const l = line.trim(); if (!l) return;
+    let l = line.trim(); if (!l) return;
     if (/^(suplentes|banca|reservas|---+)/i.test(l)) { target = out.subs; return; }
     const up = x => x.toLocaleUpperCase('es-CL');   // nombres siempre en mayúscula
+    // posición al final de la línea (DELANTERO, Del, Arquero, - DEF, (MC)…)
+    let pos = '';
+    const norm = [...up(l)].map(c => c.normalize('NFD')[0]).join('');   // mismo largo que l
+    const pm = norm.match(POS_RX);
+    if (pm && pm.index > 0) { pos = posOf(pm[1]); l = l.slice(0, pm.index).trim(); }
     let m = l.match(/^(?:(?:n[°ºo]?|nro\.?|#)\s*)?(\d{1,3})(?:\s*[-–.)·:]+\s*|\s+)(.+)$/i);
-    if (m) { target.push({ num: m[1], name: up(m[2].trim()) }); return; }
+    if (m) { target.push({ num: m[1], name: up(m[2].trim()), pos }); return; }
     m = l.match(/^(.+?)\s*(?:[-–,]\s*)?(?:\(\s*|#\s*|n[°º]\s*)?(\d{1,3})\s*\)?$/i);
-    if (m && /\D/.test(m[1])) { target.push({ num: m[2], name: up(m[1].trim()) }); return; }
-    target.push({ num: '', name: up(l) });
+    if (m && /\D/.test(m[1])) { target.push({ num: m[2], name: up(m[1].trim()), pos }); return; }
+    target.push({ num: '', name: up(l), pos });
   });
   return out;
+}
+// Ubica los titulares en la cancha según el esquema. Devuelve filas de arriba (delanteros) hacia abajo (arquero).
+const FORMATIONS = { '4-3-3': [1, 4, 3, 3], '4-4-2': [1, 4, 4, 2] };
+function placeLineup(starters, formation) {
+  const cnt = FORMATIONS[formation] || FORMATIONS['4-3-3'];
+  const lines = cnt.map(() => []), rest = [];
+  starters.slice(0, 11).forEach(p => {
+    const k = POSITIONS.indexOf(p.pos);
+    if (k >= 0 && lines[k].length < cnt[k]) lines[k].push(p); else rest.push(p);
+  });
+  rest.forEach(p => { const k = lines.findIndex((ln, i) => ln.length < cnt[i]); if (k >= 0) lines[k].push(p); });
+  return lines.slice().reverse();   // delanteros arriba
 }
 // Resumen del camino a la final (se calcula solo a partir de los resultados cargados)
 function holoStats(path) {
