@@ -13,12 +13,15 @@ const DEFAULT_STATE = {
   introSub: 'SUB 17',
   resultTitle: 'RESULTADO FINAL',
   halfTitle: 'ENTRETIEMPO',
+  stadium: '',
   added: 0,
   period: '1T',
   colors: { main: '#0E4F22', dark: '#082812', accent: '#F9DF19' },
   clock: { running: false, startedAt: 0, baseMs: 0 },
-  show: { bug: true, intro: false, result: false, half: false },
-  goal: { team: 0, id: 0 }
+  show: { bug: true, intro: false, result: false, half: false, pens: false },
+  goal: { team: 0, id: 0 },
+  cardEv: { team: 0, type: '', id: 0 },
+  pens: { t1: [], t2: [], slots: 5 }
 };
 const DEFAULT_LOGOS = { team1: 'logos/quillota.png', team2: 'logos/aflp.png', league: 'logos/arfa.png' };
 

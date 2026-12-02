@@ -48,6 +48,16 @@
   .ci { width:18px; height:25px; border-radius:3px; display:inline-block; }
   .ci.y { background:#FFD400; } .ci.r { background:#E3202A; }
   #addOff.on { background:var(--red); color:#fff; }
+  .pens .prow { display:flex; align-items:center; gap:10px; padding:8px 0; flex-wrap:wrap; }
+  .pens .prow + .prow { border-top:1px solid var(--line); }
+  .pens img { width:40px; height:40px; object-fit:contain; }
+  .pens .pname { width:160px; font-size:14px; }
+  .pens .pdots { display:flex; gap:6px; flex:1; flex-wrap:wrap; min-width:200px; }
+  .pens .pdots i { width:30px; height:30px; border-radius:50%; border:3px solid #8fa1ad; cursor:pointer; font-style:normal; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; }
+  .pens .pdots i.g { background:#22C55E; border-color:#22C55E; }
+  .pens .pdots i.m { background:#E3202A; border-color:#E3202A; }
+  .pens .pcnt { font-size:28px; font-weight:700; min-width:40px; text-align:center; color:var(--yel); }
+  #tPens.on, #penShow.on { background:var(--green); }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
 </head>
@@ -80,6 +90,7 @@
       <button id="tIntro" class="grow">Presentación</button>
       <button id="tHalf" class="grow">Entretiempo</button>
       <button id="tResult" class="grow">Resultado</button>
+      <button id="tPens" class="grow">Penales</button>
     </div>
     <div class="hint">Verde = visible. Cada botón muestra u oculta la pieza con su animación.</div>
   </section>
@@ -138,6 +149,22 @@
     <div class="hint">Atajo: barra espaciadora = iniciar/pausar (cuando no estás escribiendo).</div>
   </section>
 
+  <section class="wide">
+    <h2>Penales</h2>
+    <div class="pens">
+      <div class="prow"><img id="pl1" alt=""><b id="pn1" class="pname"></b><div class="pdots" id="pdots1"></div><span class="pcnt" id="pcnt1">0</span>
+        <button class="go" data-pen="1,g">✓ Gol</button><button class="warn" data-pen="1,m">✕ Falló</button><button data-undo="1">↶</button></div>
+      <div class="prow"><img id="pl2" alt=""><b id="pn2" class="pname"></b><div class="pdots" id="pdots2"></div><span class="pcnt" id="pcnt2">0</span>
+        <button class="go" data-pen="2,g">✓ Gol</button><button class="warn" data-pen="2,m">✕ Falló</button><button data-undo="2">↶</button></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="penSlot">+ Agregar posición</button>
+      <button id="penReset" class="warn">Reiniciar penales</button>
+      <button id="penShow" class="grow">Mostrar / ocultar penales</button>
+    </div>
+    <div class="hint">"✓ Gol" y "✕ Falló" marcan el siguiente lanzamiento. También puedes hacer clic en un círculo para cambiarlo (vacío → gol → falló → vacío). Si se completan las posiciones, se agrega una nueva automáticamente.</div>
+  </section>
+
   <section>
     <h2>Equipos</h2>
     <div class="two">
@@ -166,6 +193,7 @@
     <label>Presentación – subtítulo (categoría)</label><input type="text" data-f="introSub">
     <label>Título del resultado</label><input type="text" data-f="resultTitle">
     <label>Título del entretiempo</label><input type="text" data-f="halfTitle">
+    <label>Estadio (aparece abajo en el entretiempo)</label><input type="text" data-f="stadium" placeholder="Ej: Estadio Municipal de Quillota">
     <label>Logo del torneo / asociación</label><input type="file" accept="image/*" data-up="league">
   </section>
 
@@ -254,7 +282,15 @@
     $('s1').textContent = S.team1.score; $('s2').textContent = S.team2.score;
     $('startStop').textContent = S.clock.running ? '⏸ Pausar' : '▶ Iniciar';
     $('startStop').className = (S.clock.running ? 'warn' : 'go') + ' grow';
-    [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result'], ['tHalf', 'half']].forEach(([id, k]) => $(id).className = 'grow ' + (S.show[k] ? 'on' : 'off'));
+    [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result'], ['tHalf', 'half'], ['tPens', 'pens']].forEach(([id, k]) => $(id).className = 'grow ' + (S.show[k] ? 'on' : 'off'));
+    $('penShow').className = 'grow ' + (S.show.pens ? 'on' : '');
+    const P = S.pens, slots = Math.max(P.slots || 5, P.t1.length, P.t2.length);
+    [1, 2].forEach(n => {
+      $('pl' + n).src = L['team' + n]; $('pn' + n).textContent = S['team' + n].name;
+      const arr = P['t' + n];
+      $('pdots' + n).innerHTML = Array.from({ length: slots }, (_, i) => `<i data-dot="${n},${i}" class="${arr[i] || ''}">${arr[i] === 'g' ? '✓' : arr[i] === 'm' ? '✕' : ''}</i>`).join('');
+      $('pcnt' + n).textContent = arr.filter(x => x === 'g').length;
+    });
     ['1', '2'].forEach(n => { $('y' + n).textContent = S['team' + n].yellow; $('r' + n).textContent = S['team' + n].red; });
     document.querySelectorAll('[data-add]').forEach(b => b.className = Number(b.dataset.add) === S.added ? 'on' : '');
     $('addOff').className = S.added > 0 ? 'on' : 'off';
@@ -276,7 +312,7 @@
   document.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => {
     const t = Number(b.dataset.goal); S['team' + t].score++; S.goal = { team: t, id: Date.now() }; commit();
   });
-  [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result'], ['tHalf', 'half']].forEach(([id, k]) => $(id).onclick = () => {
+  [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result'], ['tHalf', 'half'], ['tPens', 'pens']].forEach(([id, k]) => $(id).onclick = () => {
     S.show[k] = !S.show[k];
     if (S.show[k] && k === 'half') S.show.result = false;   // entretiempo y resultado usan la misma tarjeta
     if (S.show[k] && k === 'result') S.show.half = false;
@@ -284,8 +320,31 @@
   });
   document.querySelectorAll('[data-card]').forEach(b => b.onclick = () => {
     const [n, c, d] = b.dataset.card.split(','); const t = S['team' + n];
-    t[c] = Math.max(0, (t[c] || 0) + Number(d)); commit();
+    t[c] = Math.max(0, (t[c] || 0) + Number(d));
+    if (Number(d) > 0) S.cardEv = { team: Number(n), type: c, id: Date.now() };   // aviso flotante en el overlay
+    commit();
   });
+  // ---- penales ----
+  function penSlots() { const P = S.pens; return Math.max(P.slots || 5, P.t1.length, P.t2.length); }
+  function fitSlots() { const P = S.pens; P.slots = Math.max(P.slots || 5, P.t1.length, P.t2.length); }
+  document.querySelectorAll('[data-pen]').forEach(b => b.onclick = () => {
+    const [n, v] = b.dataset.pen.split(','); const arr = S.pens['t' + n];
+    arr.push(v); fitSlots(); commit();
+  });
+  document.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => { S.pens['t' + b.dataset.undo].pop(); commit(); });
+  document.addEventListener('click', e => {
+    const d = e.target.closest('[data-dot]'); if (!d) return;
+    const [n, i] = d.dataset.dot.split(',').map(Number); const arr = S.pens['t' + n];
+    if (i > arr.length) return toast('Marca primero los lanzamientos anteriores');
+    if (i === arr.length) arr.push('g');
+    else if (arr[i] === 'g') arr[i] = 'm';
+    else if (i === arr.length - 1) arr.pop();
+    else arr[i] = 'g';
+    fitSlots(); commit();
+  });
+  $('penSlot').onclick = () => { S.pens.slots = penSlots() + 1; commit(); };
+  $('penReset').onclick = e => confirmClick(e.currentTarget, () => { S.pens = { t1: [], t2: [], slots: 5 }; commit(); });
+  $('penShow').onclick = () => { S.show.pens = !S.show.pens; commit(); };
   document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { S.added = Number(b.dataset.add); commit(); });
   $('addBtn').onclick = () => {
     const v = parseInt($('addIn').value, 10);
@@ -333,7 +392,7 @@
     };
     img.src = URL.createObjectURL(f);
   });
-  $('swap').onclick = () => { [S.team1, S.team2] = [S.team2, S.team1]; [L.team1, L.team2] = [L.team2, L.team1]; commit(); commitLogos(); };
+  $('swap').onclick = () => { [S.team1, S.team2] = [S.team2, S.team1]; [S.pens.t1, S.pens.t2] = [S.pens.t2, S.pens.t1]; [L.team1, L.team2] = [L.team2, L.team1]; commit(); commitLogos(); };
   $('resetAll').onclick = e => confirmClick(e.currentTarget, () => { S = withDefaults(); L = Object.assign({}, DEFAULT_LOGOS); commit(); commitLogos(); });
 
   const pv = $('pv'), fr = $('pvf');

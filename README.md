@@ -30,6 +30,10 @@ Mientras uses el mismo código de sala, no tienes que volver a configurar OBS.
 - **Fijar** pone el reloj en un tiempo exacto (ej. `40:00` al empezar el 2T).
 - **Marcador / Presentación / Entretiempo / Resultado** muestran u ocultan cada pieza.
 - **Tarjetas** amarillas y rojas por equipo (aparecen junto a la abreviatura en el marcador).
+- **LED rojo** junto al reloj: encendido y parpadeando mientras el cronómetro corre.
+- **Aviso de tarjeta**: al sumar una amarilla o roja aparece bajo el marcador "TARJETA AMARILLA/ROJA · EQUIPO" por unos segundos.
+- **Penales**: sección propia en el panel (✓ Gol, ✕ Falló, deshacer, clic en los círculos para corregir, + posición). 5 posiciones por equipo; se agregan más automáticamente.
+- **Estadio**: se escribe en Textos y aparece en la franja inferior del Entretiempo.
 - **Tiempo agregado**: +1 a +5 o un número a elección; aparece en un cuadro bajo el reloj. "Quitar" lo oculta.
 - Nombres, abreviaturas, logos, textos y colores se cambian en vivo.
 
