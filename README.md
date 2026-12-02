@@ -47,6 +47,7 @@ Pega la nómina en el cuadro de texto. Debajo aparece cada jugador con un casill
 
 En la sección **Holograma** del panel cargas por equipo: los resultados de octavos, cuartos y semifinal (rival, goles a favor y en contra, y la tanda de penales si la hubo), hasta 3 goleadores y el cuerpo técnico (cargo y nombre). El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Se muestra con **Holograma local** / **Holograma visita**.
 
+- **Cuerpo técnico:** pega la lista desde el portapapeles, una persona por línea (`Director Técnico: Juan Pérez`, `Pedro Soto - Preparador Físico`, `DT Hugo Lara`). El cargo se detecta solo; si no viene, se elige en la lista: Director Técnico, Ayudante Técnico, Preparador Físico, Preparador de Arqueros, Kinesiólogo, Coordinador y Asistente Técnico. "Guardar cuerpo técnico" la deja en la biblioteca con el nombre del equipo, para cargarla en otro partido o dispositivo.
 - **Posición:** Izquierda, Centro o Derecha. A los costados se achica un poco y deja libre la mitad de la pantalla para que alguien se pare al lado.
 - **Translúcido (OBS):** se ve el pasto a través del holograma.
 - **Sólido (chroma key):** sin transparencias, para fondo verde.

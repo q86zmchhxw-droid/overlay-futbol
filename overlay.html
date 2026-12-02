@@ -214,7 +214,7 @@
   #hg .hg-li { display:flex; align-items:center; gap:12px; border-bottom:1px solid rgba(95,227,255,.22); padding:6px 4px; font-size:22px; font-weight:700; }
   #hg .hg-li .nm { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #hg .hg-li .v { font-size:20px; font-weight:800; color:var(--accent); text-shadow:0 0 8px var(--accent); white-space:nowrap; }
-  #hg .hg-li .rl { font-size:14px; font-weight:700; letter-spacing:1.5px; color:var(--hl); width:190px; flex:none; }
+  #hg .hg-li .rl { font-size:14px; font-weight:700; letter-spacing:1.2px; color:var(--hl); width:245px; flex:none; white-space:nowrap; }
   #hg .hg-empty { font-size:18px; color:var(--hl); opacity:.7; padding:6px 4px; }
   /* translúcido (OBS) */
   #hg.glass .hg-panel { background:linear-gradient(180deg,rgba(14,62,90,.82),rgba(8,32,58,.8)); box-shadow:0 0 40px rgba(95,227,255,.55), inset 0 0 60px rgba(95,227,255,.18); }
@@ -326,7 +326,7 @@
 <div id="nosala" class="hidden" style="position:absolute;left:40px;top:40px;background:#c0392b;padding:16px 22px;border-radius:10px;font-size:26px;font-weight:700">Falta el código de sala en la dirección. Copia el link del overlay desde el panel de control.</div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261202-3"></script>
+<script src="state.js?v=20261202-4"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');

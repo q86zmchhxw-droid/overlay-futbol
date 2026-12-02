@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261202-3';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261202-4';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
@@ -50,6 +50,34 @@ function deepMerge(a, b) {
   return a;
 }
 // Lista de jugadores: una línea por jugador "10 Nombre"; la línea SUPLENTES separa titulares de suplentes
+// ---- cuerpo técnico ----
+const STAFF_ROLES = ['DIRECTOR TÉCNICO', 'AYUDANTE TÉCNICO', 'PREPARADOR FÍSICO', 'PREPARADOR DE ARQUEROS', 'KINESIÓLOGO', 'COORDINADOR', 'ASISTENTE TÉCNICO'];
+const STAFF_RX = [   // se revisan en este orden (lo más específico primero), sobre texto en mayúscula y sin tildes
+  ['PREPARADOR DE ARQUEROS', /PREPARADOR(?:A)? DE ARQUEROS|ENTRENADOR(?:A)? DE ARQUEROS|(^|[^A-Z])P\.?A\.?(?=[^A-Z]|$)/],
+  ['PREPARADOR FÍSICO', /PREPARADOR(?:A)? FISIC[OA]|(^|[^A-Z])P\.?F\.?(?=[^A-Z]|$)/],
+  ['ASISTENTE TÉCNICO', /ASISTENTE(?: TECNICO)?/],
+  ['AYUDANTE TÉCNICO', /AYUDANTE(?: TECNICO)?|(^|[^A-Z])A\.?T\.?(?=[^A-Z]|$)/],
+  ['DIRECTOR TÉCNICO', /DIRECTOR(?:A)? TECNIC[OA]|ENTRENADOR(?:A)?|(^|[^A-Z])D\.?T\.?(?=[^A-Z]|$)/],
+  ['KINESIÓLOGO', /KINESIOLOG[OA]|(^|[^A-Z])KINE(?=[^A-Z]|$)/],
+  ['COORDINADOR', /COORDINADOR(?:A)?/],
+];
+function parseStaff(text) {
+  const out = [];
+  (text || '').split(/\r?\n/).forEach(line => {
+    const l = line.trim(); if (!l) return;
+    const norm = [...l.toLocaleUpperCase('es-CL')].map(c => c.normalize('NFD')[0]).join('');   // mismo largo que l
+    let role = '', name = l;
+    for (const [r, rx] of STAFF_RX) {
+      const m = norm.match(rx);
+      if (m) { const lead = m[1] ? m[1].length : 0; role = r; name = l.slice(0, m.index + lead) + ' ' + l.slice(m.index + m[0].length); break; }
+    }
+    name = name.replace(/^[\s:\-–|,.·()]+|[\s:\-–|,.·()]+$/g, '').replace(/\s+/g, ' ').toLocaleUpperCase('es-CL');
+    if (name || role) out.push({ role, name });
+  });
+  return out;
+}
+function staffText(list) { return (list || []).map(x => (x.role ? x.role + ': ' : '') + (x.name || '')).join('\n'); }
+
 function parseRoster(text) {
   const out = { starters: [], subs: [] }; let target = out.starters;
   (text || '').split(/\r?\n/).forEach(line => {

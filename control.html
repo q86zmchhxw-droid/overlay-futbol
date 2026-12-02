@@ -77,6 +77,8 @@
   .plist .pr .num { width:58px; flex:none; text-align:center; font-weight:800; }
   .plist .pr .num:placeholder-shown { border-style:dashed; }
   .plist .pr .nm { flex:1; min-width:0; }
+  .cttext { width:100%; min-height:90px; margin:4px 0 6px; }
+  .hgcol .gr select { min-width:0; }
   .hghead { display:flex; gap:6px; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
   @media (max-width: 700px) {
     .plist { margin-top:6px; }
@@ -87,7 +89,7 @@
   .plist .pr .nm { flex:1; min-width:0; }
   .hghead { display:none; }
     .hgcol .gr { flex-wrap: wrap; }
-    .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr input:nth-child(1) { flex: 1 1 100% !important; width: auto !important; }
+    .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr select { flex: 1 1 100% !important; width: auto !important; }
     .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
   }
   #tHg1.on, #tHg2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on { background:var(--green); }
@@ -243,7 +245,9 @@
         <label>Goleadores (hasta 3)</label>
         <div class="hgscorers"></div><button data-hgadd="scorers">+ Agregar goleador</button>
         <label>Cuerpo técnico</label>
+        <textarea class="cttext" rows="5" placeholder="Pega la lista, una persona por línea:&#10;Director Técnico: Juan Pérez&#10;Pedro Soto - Preparador Físico&#10;Kinesiólogo Luis Rojas"></textarea>
         <div class="hgstaff"></div><button data-hgadd="staff">+ Agregar integrante</button>
+        <div class="row"><button data-ctsave>💾 Guardar cuerpo técnico</button><select data-ctlib></select><button data-ctload>Cargar</button></div>
       </div>
       <div class="hgcol" data-hg="2">
         <b class="hgname"></b>
@@ -253,11 +257,12 @@
         <label>Goleadores (hasta 3)</label>
         <div class="hgscorers"></div><button data-hgadd="scorers">+ Agregar goleador</button>
         <label>Cuerpo técnico</label>
+        <textarea class="cttext" rows="5" placeholder="Pega la lista, una persona por línea:&#10;Director Técnico: Juan Pérez&#10;Pedro Soto - Preparador Físico&#10;Kinesiólogo Luis Rojas"></textarea>
         <div class="hgstaff"></div><button data-hgadd="staff">+ Agregar integrante</button>
+        <div class="row"><button data-ctsave>💾 Guardar cuerpo técnico</button><select data-ctlib></select><button data-ctload>Cargar</button></div>
       </div>
     </div>
-    <datalist id="dlRoles"><option value="DIRECTOR TÉCNICO"><option value="AYUDANTE TÉCNICO"><option value="PREPARADOR FÍSICO"><option value="PREPARADOR DE ARQUEROS"><option value="KINESIÓLOGO"><option value="DELEGADO"><option value="UTILERO"><option value="MÉDICO"></datalist>
-    <div class="hint">GF y GC son los goles del equipo y del rival. En "Penales" escribe el resultado de la tanda (ej. 4-3) solo si se definió así. El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Los goleadores se eligen de la formación.</div>
+    <div class="hint">GF y GC son los goles del equipo y del rival. En "Penales" escribe el resultado de la tanda (ej. 4-3) solo si se definió así. El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Cuerpo técnico: pega la lista (una persona por línea); el cargo se detecta solo si viene en la línea (también DT, PF, AT, PA, Kine) y si no, lo eliges en la lista. "Guardar cuerpo técnico" lo deja en la biblioteca con el nombre del equipo. Los goleadores se eligen de la formación.</div>
   </section>
 
   <section class="wide">
@@ -328,7 +333,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261202-3"></script>
+<script src="state.js?v=20261202-4"></script>
 <script>
 {
   const PRESETS = [
@@ -337,7 +342,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-3') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-4') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -456,7 +461,7 @@
           gl.appendChild(row);
         });
       }
-      const sel = document.querySelector(`[data-llib="${n}"]`), names = Object.keys(LIB).sort();
+      const sel = document.querySelector(`[data-llib="${n}"]`), names = Object.keys(LIB).filter(k => !k.startsWith(CTK)).sort();
       const cur = sel.value;
       sel.innerHTML = names.length ? names.map(x => `<option></option>`).join('') : '<option value="">(biblioteca vacía)</option>';
       if (names.length) [...sel.options].forEach((o, k) => { o.value = names[k]; o.textContent = names[k]; });
@@ -555,6 +560,52 @@
     sec('Titulares', r.starters, 'starters'); sec('Suplentes', r.subs, 'subs');
   }
 
+  // ---- cuerpo técnico ----
+  const CTK = 'CT§';   // prefijo en la biblioteca para listas de cuerpo técnico
+  function paintStaff(n, col, force) {
+    col = col || document.querySelector(`[data-hg="${n}"]`);
+    const H = holoOf(n), ta = col.querySelector('.cttext'), SF = col.querySelector('.hgstaff');
+    if (document.activeElement !== ta) ta.value = staffText(H.staff);
+    const sel = col.querySelector('[data-ctlib]'), cur = sel.value, tn = S['team' + n].name;
+    const names = Object.keys(LIB).filter(k => k.startsWith(CTK)).map(k => k.slice(CTK.length)).sort();
+    sel.innerHTML = names.length ? names.map(() => '<option></option>').join('') : '<option value="">(sin listas guardadas)</option>';
+    if (names.length) [...sel.options].forEach((o, k) => { o.value = names[k]; o.textContent = names[k]; });
+    sel.value = names.includes(cur) ? cur : (names.includes(tn) ? tn : (names[0] || ''));
+    if (!force && SF.contains(document.activeElement)) return;
+    SF.innerHTML = '';
+    H.staff.forEach((x0, i) => {
+      const X = () => holoOf(n).staff[i] || x0, x = x0;
+      const row = document.createElement('div'); row.className = 'gr';
+      const a = document.createElement('select'); a.style.cssText = 'width:210px;flex:none';
+      const opts = [''].concat(STAFF_ROLES); if (x.role && !opts.includes(x.role)) opts.push(x.role);
+      opts.forEach(r => { const o = document.createElement('option'); o.value = r; o.textContent = r || '— Cargo —'; a.appendChild(o); });
+      a.value = x.role || '';
+      const b = inp(x.name, 'Nombre', 'flex:1'), d = document.createElement('button');
+      d.className = 'warn'; d.textContent = '✕'; d.style.padding = '6px 10px';
+      a.onchange = () => { X().role = a.value; ta.value = staffText(holoOf(n).staff); publish(); };
+      b.oninput = () => { X().name = b.value; publish(); };
+      b.onchange = () => { const x = X(); x.name = UP(b.value); b.value = x.name; ta.value = staffText(holoOf(n).staff); publish(); };
+      d.onclick = () => { holoOf(n).staff.splice(i, 1); commit(); paintHolo(true); };
+      row.append(a, b, d); SF.appendChild(row);
+    });
+  }
+  document.querySelectorAll('[data-hg]').forEach(col => {
+    const n = +col.dataset.hg, ta = col.querySelector('.cttext');
+    ta.oninput = () => { holoOf(n).staff = parseStaff(ta.value); publish(); paintStaff(n, col, true); };
+    ta.onchange = () => { ta.value = staffText(holoOf(n).staff); };
+    col.querySelector('[data-ctsave]').onclick = e => {
+      const H = holoOf(n), b = e.currentTarget;
+      if (!H.staff.length) return toast('Primero pega o agrega el cuerpo técnico');
+      LIB[CTK + S['team' + n].name] = staffText(H.staff); if (conn) conn.publishRosters(LIB); paint();
+      b.textContent = '✔ Guardado'; setTimeout(() => b.textContent = '💾 Guardar cuerpo técnico', 1500);
+    };
+    col.querySelector('[data-ctload]').onclick = () => {
+      const name = col.querySelector('[data-ctlib]').value;
+      if (!LIB[CTK + name]) return toast('No hay listas de cuerpo técnico guardadas');
+      holoOf(n).staff = parseStaff(LIB[CTK + name]); commit(); paintHolo(true);
+    };
+  });
+
   // ---- holograma ----
   const UP = x => (x || '').toLocaleUpperCase('es-CL');
   function holoOf(n) {
@@ -592,17 +643,7 @@
         row.append(a, b, d); SC.appendChild(row);
       });
       col.querySelector('[data-hgadd="scorers"]').disabled = H.scorers.length >= 3;
-      const SF = col.querySelector('.hgstaff'); SF.innerHTML = '';
-      H.staff.forEach((x0, i) => {
-        const X = () => holoOf(n).staff[i] || x0, x = x0;
-        const row = document.createElement('div'); row.className = 'gr';
-        const a = inp(x.role, 'Cargo', 'width:190px;flex:none', 'dlRoles'), b = inp(x.name, 'Nombre', 'flex:1'), d = document.createElement('button');
-        d.className = 'warn'; d.textContent = '✕'; d.style.padding = '6px 10px';
-        a.oninput = () => { X().role = a.value; publish(); }; a.onchange = () => { const x = X(); x.role = UP(a.value); a.value = x.role; publish(); };
-        b.oninput = () => { X().name = b.value; publish(); }; b.onchange = () => { const x = X(); x.name = UP(b.value); b.value = x.name; publish(); };
-        d.onclick = () => { holoOf(n).staff.splice(i, 1); commit(); paintHolo(true); };
-        row.append(a, b, d); SF.appendChild(row);
-      });
+      paintStaff(n, col);
     });
   }
   document.querySelectorAll('[data-hgadd]').forEach(b => b.onclick = () => {
