@@ -53,7 +53,8 @@ function parseRoster(text) {
     const l = line.trim(); if (!l) return;
     if (/^(suplentes|banca|reservas|---+)/i.test(l)) { target = out.subs; return; }
     const m = l.match(/^#?\s*(\d{1,3})\s*[-.)·:]?\s*(.+)$/);
-    target.push(m ? { num: m[1], name: m[2].trim() } : { num: '', name: l });
+    const up = x => x.toLocaleUpperCase('es-CL');   // nombres siempre en mayúscula
+    target.push(m ? { num: m[1], name: up(m[2].trim()) } : { num: '', name: up(l) });
   });
   return out;
 }

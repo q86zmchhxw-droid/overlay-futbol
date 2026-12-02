@@ -341,6 +341,7 @@
           const [mi, ni] = row.querySelectorAll('input'); mi.value = g.min || ''; ni.value = g.name || '';
           mi.oninput = () => { t.goals[i].min = mi.value; publish(); };
           ni.oninput = () => { t.goals[i].name = ni.value; publish(); };
+          ni.onchange = () => { ni.value = ni.value.toLocaleUpperCase('es-CL'); t.goals[i].name = ni.value; publish(); };
           row.querySelector('button').onclick = () => { t.goals.splice(i, 1); commit(); };
           gl.appendChild(row);
         });
@@ -396,6 +397,10 @@
   // ---- formaciones y goleadores ----
   [1, 2].forEach(n => {
     $('ro' + n).oninput = () => { S['team' + n].roster = $('ro' + n).value; paint(); publish(); };
+    $('ro' + n).onchange = () => {   // al terminar de escribir o pegar: todo a mayúscula
+      const up = $('ro' + n).value.toLocaleUpperCase('es-CL');
+      if (up !== $('ro' + n).value) { $('ro' + n).value = up; S['team' + n].roster = up; commit(); }
+    };
     $('tLu' + n).onclick = () => { S.show.lineup = S.show.lineup === n ? 0 : n; commit(); };
   });
   document.querySelectorAll('[data-gadd]').forEach(b => b.onclick = () => { const t = S['team' + b.dataset.gadd]; (t.goals = t.goals || []).push({ min: '', name: '' }); commit(); });

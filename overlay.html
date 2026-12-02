@@ -316,7 +316,7 @@
   function paintGoals() {
     [1, 2].forEach(n => {
       const g = (S['team' + n].goals || []);
-      $('gl' + n).innerHTML = g.map(x => `<div>⚽ <b>${esc(x.min || '')}${x.min ? "'" : ''}</b>${esc((x.name || '').replace(/^\s*\d{1,3}\s*[-.)·:]?\s+/, ''))}</div>`).join('');
+      $('gl' + n).innerHTML = g.map(x => `<div>⚽ <b>${esc(x.min || '')}${x.min ? "'" : ''}</b>${esc((x.name || '').replace(/^\s*\d{1,3}\s*[-.)·:]?\s+/, '').toLocaleUpperCase('es-CL'))}</div>`).join('');
     });
   }
   function paintLineup(n) {
