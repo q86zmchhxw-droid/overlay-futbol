@@ -235,7 +235,9 @@
   #lineup .pk.gk .sh { background:#fff; color:#111; border-color:var(--accent); }
   #lineup .pk .nm { background:rgba(0,0,0,.72); color:#fff; font-size:20px; line-height:1.15; font-weight:700; padding:3px 10px; border-radius:8px; text-align:center; overflow-wrap:anywhere; }
   #lineup .ftag { position:absolute; right:22px; top:18px; z-index:2; font-size:22px; font-weight:800; letter-spacing:3px; background:rgba(0,0,0,.65); color:var(--accent); padding:6px 16px; border-radius:8px; }
-  #lineup .pk.vac .sh { background:rgba(0,0,0,.25); border:4px dashed rgba(255,255,255,.8); box-shadow:none; }
+  #lineup.kit-qui .pk .sh { background:#1E4FB8; color:#F2DA45; border-color:#fff; }
+  #lineup.kit-qui .pk.gk .sh { background:#fff; color:#1E4FB8; border-color:#F2DA45; }
+  #lineup .pk.vac .sh, #lineup.kit-qui .pk.vac .sh { background:rgba(0,0,0,.25); border:4px dashed rgba(255,255,255,.8); box-shadow:none; }
   #lineup.in .pk { animation:popIn .5s cubic-bezier(.3,1.5,.5,1) both; }
   body.verde #lineup .pitch .g1 { fill:#1f4f6e; } body.verde #lineup .pitch .g2 { fill:#1a4560; }
   body.verde #lineup .pk .nm { background:#0b0f14; }
@@ -455,7 +457,7 @@
     safe(paintGoals);
     safe(() => {
       const lu = S.show.lineup || 0, plu = P ? (P.show.lineup || 0) : 0;
-      if (lu && (lu !== plu || !P || JSON.stringify([S['team' + lu].xi, S['team' + lu].subs]) !== JSON.stringify([P['team' + lu].xi, P['team' + lu].subs]) || S['team' + lu].name !== P['team' + lu].name || S.lineupMode !== P.lineupMode || S['team' + lu].formation !== P['team' + lu].formation || S['team' + lu].logo !== P['team' + lu].logo)) paintLineup(lu);
+      if (lu && (lu !== plu || !P || JSON.stringify([S['team' + lu].xi, S['team' + lu].subs]) !== JSON.stringify([P['team' + lu].xi, P['team' + lu].subs]) || S['team' + lu].name !== P['team' + lu].name || S.lineupMode !== P.lineupMode || S['team' + lu].formation !== P['team' + lu].formation || S['team' + lu].logo !== P['team' + lu].logo || S['team' + lu].kit !== P['team' + lu].kit)) paintLineup(lu);
       if (lu && plu && lu !== plu) { const el = $('lineup'); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
       toggle($('lineup'), !!lu, !!plu);
       safe(() => renderFans(P));
@@ -506,8 +508,8 @@
 
   // ---- hinchas: 6 del equipo cuya formación se muestra (3 a cada lado de la tarjeta) ----
 const FAN_KIT = {
-  qui:  { base: ['#3468D6', '#1E4FB8', '#123784'], trim: '#F2DA45', cross: true },
-  aflp: { base: ['#FFE45C', '#FFD21F', '#D9A800'], trim: '#1E8E3E', cross: false }
+  qui:  { base: ['#3468D6', '#1E4FB8', '#123784'], trim: '#F2DA45', cross: true, chant: '¡AGUANTE QUILLOTA!' },
+  aflp: { base: ['#FFE45C', '#FFD21F', '#D9A800'], trim: '#1E8E3E', cross: false, chant: 'LEPELEPELE!' }
 };
 // Seis hinchas distintos (sexo, edad, rasgos): tres a la izquierda y tres a la derecha
 const FANS = [
@@ -611,7 +613,7 @@ function fanSVG(f, k, crest) {
   // bandera/lienzo que flamea: el contenido se corta en franjas verticales que ondulan con desfase
   function waveFlag(x0, y0, w, h, kit, crest, text, amp) {
     const id = 'wf' + (++flagUid), N = 18, sw = w / N, G = kit.trim, Y = kit.base[1];
-    const cw = Math.min(h * .52, w * .19), avail = w - w * .07 - cw * 1.05, fs = Math.min(h * .42, avail / 7.1);
+    const cw = Math.min(h * .52, w * .19), avail = w - w * .07 - cw * 1.05, fs = Math.min(h * .42, avail / (text.length * .64));
     const content = `<g id="${id}"><rect x="0" y="0" width="${w}" height="${h}" fill="${Y}"/>
       <rect x="0" y="0" width="${w}" height="${h * .1}" fill="${G}"/><rect x="0" y="${h * .9}" width="${w}" height="${h * .1}" fill="${G}"/>
       <image href="${crest}" x="${w * .03}" y="${h / 2 - cw * .58}" width="${cw}" height="${cw * 1.16}"/>
@@ -640,7 +642,7 @@ function fanSVG(f, k, crest) {
   // fuegos artificiales sobre los hinchas (cohete que sube y estalla), alternando lados
   function startPyro(box, zone, kit) {
     const P = document.createElement('div'); P.className = 'pyro'; box.appendChild(P);
-    const cols = [kit.base[1], '#ffffff', kit.trim, '#FFB020'];
+    const cols = [kit.base[1], '#ffffff', kit.trim, kit.base[0]];   // colores del equipo
     let side = 0;
     const burst = () => {
       if (!P.isConnected) return clearInterval(pyroTimer);
@@ -659,7 +661,7 @@ function fanSVG(f, k, crest) {
     const zone = S.lineupMode === 'pitch' ? 430 : 550;   // ancho libre a cada lado de la tarjeta
     // orden de afuera hacia adentro: izquierda = joven con bandera, niña, abuelo · derecha = señora con bufanda, chica, papá
     const ORDER = [[2, 1, 0], [3, 4, 5]], f = zone / 550;
-    const party = t.kit === 'aflp';   // Los Placeres: lienzos "LEPELEPELE!", papel picado y fuegos artificiales
+    const party = !!kit.chant;   // lienzos con el grito del equipo, papel picado y fuegos artificiales
     clearTimeout(fansTimer); clearInterval(pyroTimer); box.classList.remove('out'); box.innerHTML = ''; fanUid = 0; flagUid = 0;
     const placed = {};
     ORDER.forEach((ids, side) => ids.forEach((id, j) => {
@@ -679,7 +681,7 @@ function fanSVG(f, k, crest) {
         const A = placed[side ? c : a], C = placed[side ? a : c];   // A = el de la izquierda en pantalla
         const x1 = A.left + 62 * A.sc, x2 = C.left + 268 * C.sc, W = x2 - x1, H = 118 * f, top = 1120 - A.h + 150 * A.sc - H * .95;
         const lz = document.createElement('div'); lz.className = 'lz'; lz.style.cssText += `left:${x1}px;top:${top}px;width:${W}px;height:${H}px;animation-delay:${.65 + side * .07}s,${.65 + side * .07 + .6}s`;
-        lz.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 -10 ${W} ${H + 20}" overflow="visible">${waveFlag(0, 0, W, H, kit, crest, 'LEPELEPELE!', 5)}</svg>`;
+        lz.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 -10 ${W} ${H + 20}" overflow="visible">${waveFlag(0, 0, W, H, kit, crest, kit.chant, 5)}</svg>`;
         box.appendChild(lz);
         confetti(box, side ? 1920 - zone : 0, zone, kit);
       });
@@ -702,7 +704,7 @@ function fanSVG(f, k, crest) {
   function paintLineup(n) {
     const t = S['team' + n], el = $('lineup'), pitch = S.lineupMode === 'pitch';
     $('luLogo').src = teamLogo(S, L, n); $('luName').textContent = t.name;
-    el.classList.toggle('pm', pitch);
+    el.classList.toggle('pm', pitch); el.classList.toggle('kit-qui', t.kit === 'qui');
     const X = xiLines(t);
     const flat = XI_KEYS.flatMap(k => X[k].filter(p => p.name).map(p => Object.assign({ pos: XI_POS[k] }, p)));
     $('luList').innerHTML = flat.map((p, i) => `<div class="pl" style="animation-delay:${.35 + i * .06}s"><div class="n">${esc(p.num)}</div><span>${esc(p.name)}</span><div class="ps">${esc(p.pos)}</div></div>`).join('')

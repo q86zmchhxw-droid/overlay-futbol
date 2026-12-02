@@ -51,7 +51,7 @@ Pega la nómina en el cuadro de texto. Debajo aparece cada jugador con un casill
 
 "Guardar en biblioteca" guarda plantel, once y suplentes con el nombre del equipo.
 
-**Hinchas animados:** con el botón "🙌 Hinchas animados" encendido, al mostrar la formación de un equipo aparecen 6 hinchas de ese equipo (3 a cada lado de la tarjeta), con la camiseta elegida en "Camiseta de los hinchas". Se van al ocultar la formación. Los hinchas de Los Placeres además sostienen dos lienzos "LEPELEPELE!" que flamean (uno por lado), con papel picado y fuegos artificiales sobre ellos.
+**Hinchas animados:** con el botón "🙌 Hinchas animados" encendido, al mostrar la formación de un equipo aparecen 6 hinchas de ese equipo (3 a cada lado de la tarjeta), con la camiseta elegida en "Camiseta de los hinchas". Se van al ocultar la formación. Los hinchas sostienen dos lienzos que flamean (uno por lado) con el grito de su equipo — "LEPELEPELE!" para Los Placeres y "¡AGUANTE QUILLOTA!" para Quillota —, con papel picado y fuegos artificiales en los colores del equipo. En modo cancha, los círculos de Quillota van en azul con número amarillo.
 
 **Vista en pantalla:** *Lista* (N°, nombre y posición, de arquero a delanteros) o *Cancha* (cada jugador en su puesto, con número y nombre; los puestos vacíos se ven como círculo punteado). Con `&fondo=verde` la cancha sale azul para el chroma key.
 
