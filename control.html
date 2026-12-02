@@ -530,7 +530,7 @@
   });
   document.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => {
     const t = Number(b.dataset.goal); S['team' + t].score++; S.goal = { team: t, id: Date.now() };
-    (S['team' + t].goals = S['team' + t].goals || []).push({ min: String(Math.floor(clockMs(S.clock) / 60000) + 1), name: '' });
+    (S['team' + t].goals = S['team' + t].goals || []).push({ min: String(Math.max(1, Math.floor(clockMs(S.clock) / 60000)))   /* el minuto que muestra el cronómetro (12:30 → 12') */, name: '' });
     commit();
   });
   [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result'], ['tHalf', 'half'], ['tPens', 'pens']].forEach(([id, k]) => $(id).onclick = () => {
