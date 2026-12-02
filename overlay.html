@@ -326,7 +326,7 @@
 <div id="nosala" class="hidden" style="position:absolute;left:40px;top:40px;background:#c0392b;padding:16px 22px;border-radius:10px;font-size:26px;font-weight:700">Falta el código de sala en la dirección. Copia el link del overlay desde el panel de control.</div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261202-4"></script>
+<script src="state.js?v=20261202-5"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -341,7 +341,7 @@
   function bump(el, v) { if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
 
   function paintLogos() {
-    document.querySelectorAll('[data-l]').forEach(e => { const v = L[e.dataset.l]; if (v && e.getAttribute('src') !== v) e.src = v; });
+    document.querySelectorAll('[data-l]').forEach(e => { const k = e.dataset.l, v = k === 'team1' ? teamLogo(S, L, 1) : k === 'team2' ? teamLogo(S, L, 2) : L[k]; if (v && e.getAttribute('src') !== v) e.src = v; });
   }
   function render(fresh) {
     const P = prev;
@@ -349,6 +349,7 @@
     // 1. eventos primero (gol y tarjeta), así ningún otro error los puede bloquear
     safe(() => { if (fresh && P && S.goal && S.goal.id && S.goal.id !== (P.goal || {}).id) playGoal(S.goal.team); });
     safe(() => { if (fresh && P && S.show.bug && S.cardEv && S.cardEv.id && S.cardEv.id !== (P.cardEv || {}).id) playCard(S.cardEv); });
+    safe(paintLogos);
     // 2. cada parte se dibuja por separado
     safe(() => {
       const r = document.documentElement.style;
@@ -425,7 +426,7 @@
   }
   function paintLineup(n) {
     const t = S['team' + n], r = parseRoster(t.roster);
-    $('luLogo').src = L['team' + n]; $('luName').textContent = t.name;
+    $('luLogo').src = teamLogo(S, L, n); $('luName').textContent = t.name;
     const st = r.starters;   // una sola columna vertical
     $('luList').innerHTML = st.map((p, i) => `<div class="pl" style="animation-delay:${.35 + i * .06}s"><div class="n">${esc(p.num)}</div><span>${esc(p.name)}</span></div>`).join('')
       || '<div class="pl"><span>Carga la formación desde el panel</span></div>';
@@ -438,7 +439,7 @@
   let hgTeam = 0, hgTimer;
   function fillHolo(n) {
     const t = S['team' + n], H = t.holo || { path: [], scorers: [], staff: [] };
-    $('hgLogo').src = L['team' + n]; $('hgName').textContent = t.name;
+    $('hgLogo').src = teamLogo(S, L, n); $('hgName').textContent = t.name;
     $('hgSub').textContent = [S.introTitle, S.introSub].filter(Boolean).join(' · ');
     const rows = (H.path || []).filter(r => (r.rival || '').trim() || r.gf !== '' || r.gc !== '');
     $('hgPath').innerHTML = rows.length ? rows.map((r, i) => {
@@ -476,7 +477,7 @@
   let goalTimer;
   function playGoal(team) {
     const t = team === 2 ? S.team2 : S.team1, g = $('goal');
-    $('goalLogo').src = team === 2 ? L.team2 : L.team1;
+    $('goalLogo').src = teamLogo(S, L, team === 2 ? 2 : 1);
     $('goalName').textContent = t.name;
     g.classList.remove('hidden', 'play'); void g.offsetWidth; g.classList.add('play');
     clearTimeout(goalTimer); goalTimer = setTimeout(() => { g.classList.add('hidden'); g.classList.remove('play'); }, 5800);

@@ -2,13 +2,13 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261202-4';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261202-5';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
 const DEFAULT_STATE = {
-  team1: { name: 'ANFA QUILLOTA', abbr: 'QUI', score: 0, yellow: 0, red: 0, goals: [], roster: '', holo: { path: [{ round: 'OCTAVOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'CUARTOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'SEMIFINAL', rival: '', gf: '', gc: '', pen: '' }], scorers: [], staff: [] } },
-  team2: { name: 'AFLP', abbr: 'AFLP', score: 0, yellow: 0, red: 0, goals: [], roster: '', holo: { path: [{ round: 'OCTAVOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'CUARTOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'SEMIFINAL', rival: '', gf: '', gc: '', pen: '' }], scorers: [], staff: [] } },
+  team1: { logo: 'team1', name: 'ANFA QUILLOTA', abbr: 'QUI', score: 0, yellow: 0, red: 0, goals: [], roster: '', holo: { path: [{ round: 'OCTAVOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'CUARTOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'SEMIFINAL', rival: '', gf: '', gc: '', pen: '' }], scorers: [], staff: [] } },
+  team2: { logo: 'team2', name: 'AFLP', abbr: 'AFLP', score: 0, yellow: 0, red: 0, goals: [], roster: '', holo: { path: [{ round: 'OCTAVOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'CUARTOS', rival: '', gf: '', gc: '', pen: '' }, { round: 'SEMIFINAL', rival: '', gf: '', gc: '', pen: '' }], scorers: [], staff: [] } },
   subtitle: 'FINAL REGIONAL DE SELECCIONES · SUB 17',
   introTitle: 'FINAL REGIONAL DE SELECCIONES',
   introSub: 'SUB 17',
@@ -98,6 +98,10 @@ function holoStats(path) {
   const gf = played.reduce((a, r) => a + +r.gf, 0), gc = played.reduce((a, r) => a + +r.gc, 0);
   return { pj: played.length, gf, gc, dif: (gf - gc > 0 ? '+' : '') + (gf - gc), vallas: played.filter(r => +r.gc === 0).length };
 }
+// Cada equipo lleva la referencia a su logo (team.logo = 'team1' | 'team2'), así al intercambiar
+// local/visita el nombre y el logo viajan juntos en un solo mensaje y nunca quedan desfasados.
+function logoKey(S, n) { const k = S && S['team' + n] && S['team' + n].logo; return (k === 'team1' || k === 'team2') ? k : 'team' + n; }
+function teamLogo(S, L, n) { return L[logoKey(S, n)] || L['team' + n]; }
 function withDefaults(s) { return deepMerge(structuredClone(DEFAULT_STATE), s || {}); }
 
 // Diferencia de reloj entre este equipo y el que envía los datos, para que el cronómetro
@@ -117,8 +121,9 @@ function connectRoom(room, cb) {
   const base = TOPIC_BASE + room;
   const status = (t, ok) => cb.onStatus && cb.onStatus(t, ok);
   if (typeof mqtt === 'undefined') { status('No se pudo cargar la librería MQTT', false); return null; }
+  const me = 'ofb_' + Math.random().toString(16).slice(2, 10);
   const client = mqtt.connect(BROKER_URL, {
-    clientId: 'ofb_' + Math.random().toString(16).slice(2, 10),
+    clientId: me,
     keepalive: 30, reconnectPeriod: 2000, connectTimeout: 10000, clean: true
   });
   status('Conectando…', false);
@@ -132,6 +137,7 @@ function connectRoom(room, cb) {
   client.on('message', (topic, payload, packet) => {
     let data;
     try { data = JSON.parse(payload.toString()); } catch (e) { return; }
+    if (data.from && data.from === me) return;   // eco de un mensaje propio: lo local ya está más nuevo
     const retained = !!(packet && packet.retain);
     if (!retained) noteSkew(data.sentAt);
     if (topic.endsWith('/state')) cb.onState && cb.onState(withDefaults(data.state), retained);
@@ -139,7 +145,7 @@ function connectRoom(room, cb) {
     else if (topic.endsWith('/rosters')) cb.onRosters && cb.onRosters(data.rosters || {});
   });
   const pub = (sub, obj, retain) =>
-    client.publish(base + sub, JSON.stringify(Object.assign({ sentAt: Date.now() }, obj)), { qos: 1, retain });
+    client.publish(base + sub, JSON.stringify(Object.assign({ sentAt: Date.now(), from: me }, obj)), { qos: 1, retain });
   return {
     client,
     publishState: s => pub('/state', { state: s }, true),
