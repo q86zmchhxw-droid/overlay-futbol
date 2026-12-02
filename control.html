@@ -68,6 +68,7 @@
   .glist .gr input:first-child { width:70px; flex:none; }
   .glist .gr button { padding:6px 10px; }
   #tLu1.on, #tLu2.on { background:var(--green); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
 </head>
@@ -241,6 +242,15 @@
   </section>
 
   <section>
+    <h2>Respaldo</h2>
+    <div class="row"><button id="bkDown" class="go grow">⬇ Descargar respaldo</button></div>
+    <label>Restaurar desde un archivo de respaldo</label>
+    <input type="file" id="bkFile" accept=".json,application/json">
+    <div class="row" style="margin-top:8px"><button id="bkRestore" class="warn grow" disabled>Restaurar respaldo</button></div>
+    <div class="hint" id="bkInfo">El respaldo guarda marcador, cronómetro, textos, colores, logos (incluidos los subidos), goleadores, penales y la biblioteca de formaciones. Además, cada cambio queda copiado en este navegador y se recupera solo si el servidor pierde los datos de la sala.</div>
+  </section>
+
+  <section>
     <h2>Colores</h2>
     <div class="row"><input type="color" data-c="main"><span class="grow">Principal</span></div>
     <div class="row"><input type="color" data-c="dark"><span class="grow">Oscuro (reloj y franjas)</span></div>
@@ -269,9 +279,10 @@
   const get = (o, p) => p.split('.').reduce((x, k) => x && x[k], o);
   const set = (o, p, v) => { const ks = p.split('.'); const last = ks.pop(); ks.reduce((x, k) => x[k], o)[last] = v; };
 
-  function toast(msg) {
+  function toast(msg, good) {
     let t = $('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast'; t.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#c0392b;color:#fff;padding:10px 16px;border-radius:8px;font-weight:700;z-index:9;transition:opacity .3s'; document.body.appendChild(t); }
+    t.style.background = good ? '#1f8f45' : '#c0392b';
     t.textContent = msg; t.style.opacity = 1; clearTimeout(t._h); t._h = setTimeout(() => t.style.opacity = 0, 2500);
   }
   function confirmClick(btn, action) {
@@ -311,7 +322,14 @@
     onStatus: (t, ok) => { online = ok; $('status').textContent = t; $('status').className = 'st' + (ok ? ' ok' : ''); }
   });
   if (conn) conn.client.on('connect', () => setTimeout(() => {
-    if (!ready) { ready = true; conn.publishState(S); conn.publishLogos(L); }   // sala nueva: publica valores iniciales
+    if (!ready) {
+      ready = true;
+      const local = loadLocal();
+      if (local && local.state) {   // el servidor no tiene datos de esta sala: se recupera la copia de este navegador
+        applyBackup(local, false);
+        toast('Se recuperaron los datos guardados en este navegador', true);
+      } else { conn.publishState(S); conn.publishLogos(L); }   // sala nueva: valores iniciales
+    }
   }, 1500));
 
   let pubTimer;
@@ -320,10 +338,11 @@
     if (!online) toast('Sin conexión: el cambio se enviará al reconectar');
     clearTimeout(pubTimer);
     if (now) conn.publishState(S); else pubTimer = setTimeout(() => conn.publishState(S), 250);
+    saveLocal();
   }
   // primero se envía al overlay y después se dibuja el panel: un error de dibujo nunca bloquea el envío
   function commit() { publish(true); paint(); }
-  function commitLogos() { if (conn) conn.publishLogos(L); paint(); }
+  function commitLogos() { if (conn) conn.publishLogos(L); saveLocal(); paint(); }
   setInterval(() => { if (conn && online && S.clock.running) conn.tick(); }, 10000);
 
   // ---- pintar el panel ----
@@ -433,6 +452,61 @@
     const n = b.dataset.lload, name = document.querySelector(`[data-llib="${n}"]`).value;
     if (!LIB[name]) return toast('No hay listas guardadas todavía');
     S['team' + n].roster = LIB[name]; commit();
+  });
+
+  // ---- respaldo ----
+  const LKEY = () => 'ofb_bk_' + room;
+  let saveT;
+  function saveLocal() {
+    clearTimeout(saveT);
+    saveT = setTimeout(() => { try { localStorage.setItem(LKEY(), JSON.stringify(makeBackup())); } catch (e) {} }, 400);
+  }
+  function loadLocal() { try { return JSON.parse(localStorage.getItem(LKEY())); } catch (e) { return null; } }
+  function makeBackup() {
+    return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos: L, rosters: LIB };
+  }
+  function applyBackup(data, mergeLib) {
+    const st = withDefaults(JSON.parse(JSON.stringify(data.state)));
+    // el cronómetro se restaura detenido en el tiempo que marcaba al respaldar
+    if (st.clock.running) st.clock = { running: false, startedAt: 0, baseMs: st.clock.baseMs + Math.max(0, (data.savedAt || Date.now()) - st.clock.startedAt) };
+    // no repetir animaciones de gol / tarjeta al restaurar
+    st.goal = S.goal; st.cardEv = S.cardEv;
+    S = st;
+    L = Object.assign({}, DEFAULT_LOGOS, data.logos || {});
+    LIB = mergeLib ? Object.assign({}, LIB, data.rosters || {}) : Object.assign({}, data.rosters || {}, LIB);
+    if (conn) { conn.publishState(S); conn.publishLogos(L); conn.publishRosters(LIB); }
+    saveLocal(); paint();
+  }
+  $('bkDown').onclick = () => {
+    const d = new Date(), pad = n => String(n).padStart(2, '0');
+    const name = `respaldo-marcador-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+    const blob = new Blob([JSON.stringify(makeBackup(), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('Respaldo descargado: ' + name, true);
+  };
+  let pendingBk = null;
+  $('bkFile').onchange = () => {
+    const f = $('bkFile').files[0]; pendingBk = null; $('bkRestore').disabled = true;
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const data = JSON.parse(rd.result);
+        if (data.app !== 'overlay-futbol' || !data.state) throw new Error('formato');
+        pendingBk = data; $('bkRestore').disabled = false;
+        const when = data.savedAt ? new Date(data.savedAt).toLocaleString('es-CL') : 'fecha desconocida';
+        const st = withDefaults(data.state);
+        $('bkInfo').textContent = `Respaldo del ${when}: ${st.team1.name} ${st.team1.score} - ${st.team2.score} ${st.team2.name}. Presiona "Restaurar respaldo" para aplicarlo.`;
+      } catch (e) { toast('Ese archivo no es un respaldo válido del marcador'); }
+    };
+    rd.readAsText(f);
+  };
+  $('bkRestore').onclick = e => confirmClick(e.currentTarget, () => {
+    if (!pendingBk) return;
+    applyBackup(pendingBk, true);
+    pendingBk = null; $('bkRestore').disabled = true; $('bkFile').value = '';
+    toast('Respaldo restaurado', true);
   });
 
   // ---- penales ----

@@ -39,6 +39,12 @@ Mientras uses el mismo código de sala, no tienes que volver a configurar OBS.
 - **Tiempo agregado**: +1 a +5 o un número a elección; aparece en un cuadro bajo el reloj. "Quitar" lo oculta.
 - Nombres, abreviaturas, logos, textos y colores se cambian en vivo.
 
+## Respaldo
+
+- **Descargar respaldo** (sección Respaldo del panel) guarda todo en un archivo `.json`: marcador, cronómetro, textos, colores, logos (también los subidos), goleadores, penales y biblioteca de formaciones.
+- **Restaurar respaldo**: elige el archivo, revisa el resumen y presiona "Restaurar respaldo" (pide un segundo clic). El cronómetro vuelve detenido en el tiempo que tenía.
+- Además, cada cambio queda copiado en el navegador del panel. Si el servidor pierde los datos de la sala, el panel los recupera solo al abrirse.
+
 ## Notas
 
 - El indicador arriba a la derecha del panel muestra si está **Conectado**.
