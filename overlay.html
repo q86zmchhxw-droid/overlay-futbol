@@ -176,8 +176,8 @@
   #fans .fan svg{width:100%;height:100%;overflow:visible}
   #fans .rise{animation:fzrise .9s cubic-bezier(.2,1.25,.4,1) both}
   @keyframes fzrise{from{transform:translateY(520px)}to{transform:translateY(0)}}
-  #fans .body{transform-box:view-box;transform-origin:165px 470px;animation:fzbob .8s ease-in-out infinite alternate}
-  #fans .jump{animation:fzjump .62s cubic-bezier(.3,0,.7,1) infinite alternate}
+  #fans svg.fbob{transform-origin:50% 100%;will-change:transform;animation:fzbob .8s ease-in-out infinite alternate}
+  #fans svg.fbob.fjump{animation:fzjump .62s cubic-bezier(.3,0,.7,1) infinite alternate}
   @keyframes fzbob{from{transform:translateY(0)}to{transform:translateY(-14px)}}
   @keyframes fzjump{0%{transform:translateY(0) scaleY(.97)}100%{transform:translateY(-46px) scaleY(1.02)}}
   #fans .armL,#fans .armR{transform-box:view-box}
@@ -201,22 +201,24 @@
   #fans.out .fan { animation:fzsink .5s ease-in forwards !important; }
   @keyframes fzsink { to { transform:translateY(560px) } }
   /* lienzo que flamea (franjas con desfase), papel picado y fuegos artificiales — colores sólidos, aptos para chroma */
-  #fans .fs { animation:fzw 1.15s ease-in-out infinite; }
-  @keyframes fzw { 0%,100% { transform:translateY(calc(var(--a) * -1px)) } 50% { transform:translateY(calc(var(--a) * 1px)) } }
-  #fans .fsh { opacity:0; animation:fzsh 1.15s ease-in-out infinite; }
-  @keyframes fzsh { 0%,100% { opacity:0 } 50% { opacity:.17 } }
+  #fans .fs { position:absolute; will-change:transform; }
+  #fans .fs svg { display:block; }
+  #fans .fsh { position:absolute; inset:0; background:#000; opacity:0; will-change:opacity; }
   #fans .lz { position:absolute; z-index:4; animation:fzlz .6s cubic-bezier(.2,1.3,.4,1) both, fzbob .8s ease-in-out .6s infinite alternate; }
   @keyframes fzlz { from { transform:translateY(560px) } to { transform:translateY(0) } }
   #fans.out .lz { animation:fzsink .5s ease-in forwards !important; }
   #fans .cfz { position:absolute; top:330px; height:760px; overflow:hidden; z-index:5; }
-  #fans .cf { position:absolute; top:-40px; width:11px; height:17px; animation:fzcf linear infinite; }
-  @keyframes fzcf { from { transform:translate(0,0) rotate(0deg) rotateY(0deg) } to { transform:translate(var(--dx),800px) rotate(var(--r)) rotateY(900deg) } }
+  #fans .cf { position:absolute; top:-40px; width:11px; height:17px; will-change:transform; }
   #fans .pyro { position:absolute; inset:0; z-index:1; }
-  #fans .rk { position:absolute; width:6px; height:22px; border-radius:3px; margin:-11px 0 0 -3px; animation:fzrk .5s ease-out forwards; }
-  @keyframes fzrk { from { transform:translateY(var(--up)) } 90% { opacity:1 } to { transform:translateY(0); opacity:0 } }
-  #fans .pp { position:absolute; width:9px; height:9px; border-radius:50%; margin:-4.5px 0 0 -4.5px; opacity:0; animation:fzpp 1.15s cubic-bezier(.15,.7,.3,1) .45s forwards; }
-  @keyframes fzpp { 0% { opacity:1; transform:translate(0,0) scale(1.2) } 75% { opacity:1; transform:translate(var(--tx),var(--ty)) scale(.9) } 100% { opacity:0; transform:translate(var(--tx),calc(var(--ty) + 45px)) scale(.4) } }
+  #fans .rk { position:absolute; width:6px; height:22px; border-radius:3px; margin:-11px 0 0 -3px; will-change:transform, opacity; }
+  #fans .pp { will-change:transform, opacity; position:absolute; width:9px; height:9px; border-radius:50%; margin:-4.5px 0 0 -4.5px; opacity:0; }
   #fans.out .cfz, #fans.out .pyro { opacity:0; transition:opacity .3s; }
+  /* modo liviano: sin efectos continuos (solo entradas y salidas) */
+  body.lite #hg .hg-scan, body.lite #hg .hg-panel:after { display:none; }
+  body.lite #hg .hg-base:after, body.lite #hg.on .hg-fw { animation:none; }
+  body.lite #fans svg.fbob, body.lite #fans .head, body.lite #fans .armL, body.lite #fans .armR, body.lite #fans .flag, body.lite #fans .scarf,
+  body.lite #fans .fs, body.lite #fans .fsh { animation:none !important; }
+  body.lite #fans .lz { animation:fzlz .6s cubic-bezier(.2,1.3,.4,1) both !important; }
   #lineup { z-index:2; }
 
   /* formación: columnas en modo lista */
@@ -259,8 +261,12 @@
   #hg .hg-panel { position:absolute; left:960px; bottom:190px; width:1100px; margin-left:-550px; transform-origin:bottom center; transform:perspective(1600px) rotateX(6deg) scaleY(0);
     border:2px solid var(--hc); border-radius:14px; color:#e8fbff; overflow:hidden; text-shadow:0 0 8px rgba(95,227,255,.7); }
   #hg .hg-panel:before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(180deg,rgba(255,255,255,.07) 0 2px,transparent 2px 5px); pointer-events:none; z-index:3; }
-  #hg .hg-scan { position:absolute; left:0; right:0; height:120px; top:-120px; background:linear-gradient(180deg,transparent,rgba(160,240,255,.3),transparent); z-index:4; animation:hgScan 3.2s linear infinite; }
-  @keyframes hgScan { to { top:110% } }
+  #hg .hg-scan { position:absolute; left:0; right:0; height:120px; top:0; background:linear-gradient(180deg,transparent,rgba(160,240,255,.3),transparent); z-index:4; will-change:transform; animation:hgScan 3.2s linear infinite; }
+  #hg .hg-fw { position:absolute; inset:0; pointer-events:none; will-change:transform; }
+  #hg .hg-panel:after { content:""; position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:5; will-change:opacity; }
+  #hg.on .hg-panel:after { animation:hgFlick 4s steps(1) 2s infinite; }
+  #hg .hg-base:after { will-change:transform; }
+  @keyframes hgScan { from { transform:translateY(-120px) } to { transform:translateY(var(--ph, 1000px)) } }
   #hg .hg-c { position:absolute; width:30px; height:30px; border:4px solid var(--hc); z-index:5; }
   #hg .c1 { left:8px; top:8px; border-right:0; border-bottom:0 } #hg .c2 { right:8px; top:8px; border-left:0; border-bottom:0 }
   #hg .c3 { left:8px; bottom:8px; border-right:0; border-top:0 } #hg .c4 { right:8px; bottom:8px; border-left:0; border-top:0 }
@@ -290,7 +296,7 @@
   /* translúcido (OBS) */
   #hg.glass .hg-panel { background:linear-gradient(180deg,rgba(14,62,90,.82),rgba(8,32,58,.8)); box-shadow:0 0 40px rgba(95,227,255,.55), inset 0 0 60px rgba(95,227,255,.18); }
   #hg.glass .hg-base { box-shadow:0 0 40px rgba(95,227,255,.9), inset 0 0 60px rgba(95,227,255,.6); background:radial-gradient(circle,rgba(95,227,255,.45),rgba(26,167,255,.12) 60%,transparent 72%); }
-  #hg.glass .hg-beam { background:linear-gradient(0deg,rgba(95,227,255,.38),rgba(95,227,255,.08) 70%,transparent); filter:blur(2px); }
+  #hg.glass .hg-beam { background:linear-gradient(0deg,rgba(95,227,255,.38),rgba(95,227,255,.08) 70%,transparent); }
   /* sólido (chroma key): sin transparencias */
   #hg.solid .hg-panel { background:linear-gradient(180deg,#0c3a54,#08203a); box-shadow:inset 0 0 60px rgba(95,227,255,.18); }
   #hg.solid .hg-beam { background:repeating-linear-gradient(0deg,#5fe3ff 0 3px,transparent 3px 14px); }
@@ -298,7 +304,8 @@
   /* entrada / salida */
   #hg.on .hg-base { animation:hgBaseIn .6s cubic-bezier(.2,1.3,.4,1) forwards; }
   #hg.on .hg-beam { animation:hgBeamIn .7s ease-out .35s forwards; }
-  #hg.on .hg-panel { animation:hgPanelIn 1s cubic-bezier(.2,1.05,.3,1) .7s forwards, hgFlick 4s steps(1) 2s infinite, hgFloat 5s ease-in-out 2s infinite; }
+  #hg.on .hg-panel { animation:hgPanelIn 1s cubic-bezier(.2,1.05,.3,1) .7s forwards; }
+  #hg.on .hg-fw { animation:hgFloat 5s ease-in-out 2s infinite; }
   #hg.on .hg-rev { animation:hgUp .5s ease-out both; }
   #hg.on.settled .hg-rev { animation:none; opacity:1; transform:none; }
   #hg.off .hg-panel { animation:hgPanelOut .6s ease-in forwards; }
@@ -310,8 +317,8 @@
   @keyframes hgBeamOut { from { transform:scaleY(1) } to { transform:scaleY(0) } }
   @keyframes hgPanelIn { 0% { transform:perspective(1600px) rotateX(6deg) scaleY(0) } 60% { transform:perspective(1600px) rotateX(6deg) scaleY(1.04) } 100% { transform:perspective(1600px) rotateX(6deg) scaleY(1) } }
   @keyframes hgPanelOut { from { transform:perspective(1600px) rotateX(6deg) scaleY(1) } to { transform:perspective(1600px) rotateX(6deg) scaleY(0) } }
-  @keyframes hgFlick { 0%,100% { filter:none } 3% { filter:brightness(1.35) } 4% { filter:none } 52% { filter:brightness(1.2) } 53% { filter:none } }
-  @keyframes hgFloat { 0%,100% { margin-bottom:0 } 50% { margin-bottom:8px } }
+  @keyframes hgFlick { 0%,100% { opacity:0 } 3% { opacity:.14 } 4% { opacity:0 } 52% { opacity:.08 } 53% { opacity:0 } }
+  @keyframes hgFloat { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-8px) } }
   @keyframes hgUp { from { opacity:0; transform:translateY(12px) } to { opacity:1; transform:none } }
   body.verde { background:#00ff00 !important; }
   body.verde #bug, body.verde #bug *, body.verde #intro *, body.verde #result, body.verde #result *, body.verde #pens *, body.verde #lineup, body.verde #lineup * { box-shadow:none !important; text-shadow:none !important; filter:none !important; }
@@ -367,7 +374,7 @@
   <div id="hg" class="hidden glass">
     <div class="hg-baseW"><div class="hg-base"></div></div>
     <div class="hg-beam"></div>
-    <div class="hg-panel">
+    <div class="hg-fw"><div class="hg-panel">
       <div class="hg-scan"></div><i class="hg-c c1"></i><i class="hg-c c2"></i><i class="hg-c c3"></i><i class="hg-c c4"></i>
       <div class="hg-hd hg-rev" style="animation-delay:1.3s"><img id="hgLogo" alt=""><div><div class="hg-nm" id="hgName"></div><div class="hg-tt" id="hgSub"></div></div><div class="hg-badge">FINALISTA</div></div>
       <div class="hg-h hg-rev" style="animation-delay:1.45s">CAMINO A LA FINAL</div>
@@ -377,7 +384,7 @@
         <div><div class="hg-h" style="padding:6px 0 2px">GOLEADORES</div><div id="hgScorers"></div></div>
         <div><div class="hg-h" style="padding:6px 0 2px">CUERPO TÉCNICO</div><div id="hgStaff"></div></div>
       </div>
-    </div>
+    </div></div>
   </div>
 
   <!-- 6. Formación -->
@@ -426,6 +433,7 @@
   function render(fresh) {
     const P = prev;
     const safe = f => { try { f(); } catch (e) { console.error('overlay:', e); } };
+    safe(() => document.body.classList.toggle('lite', !!S.lite));
     // 1. eventos primero (gol y tarjeta), así ningún otro error los puede bloquear
     safe(() => { if (fresh && P && S.goal && S.goal.id && S.goal.id !== (P.goal || {}).id) playGoal(S.goal.team); });
     safe(() => { if (fresh && P && S.show.bug && S.cardEv && S.cardEv.id && S.cardEv.id !== (P.cardEv || {}).id) playCard(S.cardEv); });
@@ -592,8 +600,8 @@ function fanSVG(f, k, crest) {
     <path d="M136 298 Q165 340 194 298 L202 302 Q165 356 128 302 Z" fill="${k.trim}"/>
     <image href="${crest}" x="188" y="338" width="40" height="47"/>
     <path d="M90 470 Q165 486 240 470" stroke="${fanShade(k.base[1], .8)}" stroke-width="3" fill="none" opacity=".5"/>`;
-  return `<svg viewBox="0 0 330 470">
-    <g class="body${f.jump ? ' jump' : ''}" style="animation-delay:${-Math.random() * .8}s">
+  return `<svg viewBox="0 0 330 470" class="fbob${f.jump ? ' fjump' : ''}" style="animation-delay:${(-Math.random() * .8).toFixed(2)}s">
+    <g class="body">
       ${f.prop === 'scarf' ? '' : ''}
       ${arm('L', P.L, P.cl[0])}${arm('R', P.R, P.cl[1])}
       <rect x="146" y="270" width="38" height="40" fill="${skD}"/>
@@ -621,21 +629,33 @@ function fanSVG(f, k, crest) {
         font-size="${fs}" fill="${G}" stroke="#fff" stroke-width="${fs * .09}" paint-order="stroke" letter-spacing="1">${esc(text)}</text></g>`;
     let strips = '';
     for (let i = 0; i < N; i++) {
-      const a = amp * Math.pow(i / (N - 1), .8) * (i < N / 2 ? 1 : 1);
-      strips += `<g class="fs" style="--a:${a.toFixed(2)};animation-delay:${(-i * .075).toFixed(3)}s"><svg x="${x0 + i * sw}" y="${y0}" width="${sw + .8}" height="${h}" viewBox="${i * sw} 0 ${sw + .8} ${h}" overflow="hidden"><use href="#${id}"/></svg>
-        <rect class="fsh" style="animation-delay:${(-i * .075 - .28).toFixed(3)}s" x="${x0 + i * sw}" y="${y0}" width="${sw + .8}" height="${h}" fill="#000"/></g>`;
+      const a = amp * Math.pow(i / (N - 1), .8);
+      strips += `<div class="fs" data-a="${a.toFixed(2)}" data-d="${(i * .075).toFixed(3)}" style="left:${(x0 + i * sw).toFixed(2)}px;top:${y0}px;width:${(sw + .8).toFixed(2)}px;height:${h}px"><svg width="${(sw + .8).toFixed(2)}" height="${h}" viewBox="${(i * sw).toFixed(2)} 0 ${(sw + .8).toFixed(2)} ${h}"><use href="#${id}"/></svg><i class="fsh"></i></div>`;
     }
-    return `<defs>${content}</defs>${strips}`;
+    return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${content}</defs></svg>${strips}`;
+  }
+  const ANIMS = [];
+  function anim(el, kf, opt) { try { const a = el.animate(kf, opt); ANIMS.push(a); return a; } catch (e) { return null; } }
+  function stopAnims() { ANIMS.splice(0).forEach(a => { try { a.cancel(); } catch (e) {} }); }
+  function waveStrips(root) {
+    if (S.lite) return;
+    root.querySelectorAll('.fs').forEach(st => {
+      const a = +st.dataset.a, d = -(+st.dataset.d) * 1000;
+      anim(st, [{ transform: `translateY(${-a}px)` }, { transform: `translateY(${a}px)` }, { transform: `translateY(${-a}px)` }], { duration: 1150, iterations: Infinity, easing: 'ease-in-out', delay: d });
+      anim(st.querySelector('.fsh'), [{ opacity: 0 }, { opacity: .17 }, { opacity: 0 }], { duration: 1150, iterations: Infinity, easing: 'ease-in-out', delay: d - 280 });
+    });
   }
   // papel picado cayendo sobre un grupo de hinchas
-  function confetti(box, left, width, kit) {
+  function confetti(box, left, width, kit, count) {
     const z = document.createElement('div'); z.className = 'cfz'; z.style.left = left + 'px'; z.style.width = width + 'px';
     const cols = [kit.base[1], kit.trim, '#ffffff', kit.base[0]];
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < count; i++) {
       const c = document.createElement('i'); c.className = 'cf';
       const d = 3.2 + Math.random() * 2.6;
-      c.style.cssText = `left:${(Math.random() * 100).toFixed(1)}%;background:${cols[i % cols.length]};animation-duration:${d.toFixed(2)}s;animation-delay:${(-Math.random() * d).toFixed(2)}s;--dx:${(Math.random() * 120 - 60).toFixed(0)}px;--r:${(Math.random() * 900 - 450).toFixed(0)}deg;width:${8 + Math.random() * 6}px;height:${12 + Math.random() * 8}px`;
+      c.style.cssText = `left:${(Math.random() * 100).toFixed(1)}%;background:${cols[i % cols.length]};width:${(8 + Math.random() * 6).toFixed(1)}px;height:${(12 + Math.random() * 8).toFixed(1)}px`;
       z.appendChild(c);
+      const dx = (Math.random() * 120 - 60).toFixed(0), r = (Math.random() * 900 - 450).toFixed(0);
+      anim(c, [{ transform: 'translate(0,0) rotate(0deg) rotateY(0deg)' }, { transform: `translate(${dx}px,800px) rotate(${r}deg) rotateY(900deg)` }], { duration: d * 1000, iterations: Infinity, delay: -Math.random() * d * 1000 });
     }
     box.appendChild(z);
   }
@@ -649,9 +669,16 @@ function fanSVG(f, k, crest) {
       const x0 = 120 + Math.random() * Math.max(10, zone - 240), x = side ? 1920 - x0 : x0, y = 330 + Math.random() * 200; side = 1 - side;
       const col = cols[Math.floor(Math.random() * cols.length)], col2 = cols[Math.floor(Math.random() * cols.length)];
       const g = document.createElement('div'); g.style.cssText = `position:absolute;left:${x}px;top:${y}px`;
-      g.innerHTML = `<i class="rk" style="background:${col};--up:${380 + Math.random() * 120}px"></i>` +
-        Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, r = 95 + Math.random() * 45; return `<i class="pp" style="background:${i % 3 ? col : col2};--tx:${(Math.cos(a) * r).toFixed(0)}px;--ty:${(Math.sin(a) * r).toFixed(0)}px"></i>`; }).join('');
-      P.appendChild(g); setTimeout(() => g.remove(), 1800);
+      const up = 380 + Math.random() * 120;
+      g.innerHTML = `<i class="rk" style="background:${col}"></i>` + Array.from({ length: 24 }, (_, i) => `<i class="pp" style="background:${i % 3 ? col : col2}"></i>`).join('');
+      P.appendChild(g);
+      g.querySelector('.rk').animate([{ transform: `translateY(${up}px)`, opacity: 1 }, { transform: 'translateY(0)', opacity: 1, offset: .9 }, { transform: 'translateY(0)', opacity: 0 }], { duration: 500, easing: 'ease-out', fill: 'forwards' });
+      g.querySelectorAll('.pp').forEach((pp, i) => {
+        const a = i / 24 * Math.PI * 2, r = 95 + Math.random() * 45, tx = Math.cos(a) * r, ty = Math.sin(a) * r;
+        pp.animate([{ opacity: 1, transform: 'translate(0,0) scale(1.2)' }, { opacity: 1, transform: `translate(${tx}px,${ty}px) scale(.9)`, offset: .75 }, { opacity: 0, transform: `translate(${tx}px,${ty + 45}px) scale(.4)` }],
+          { duration: 1150, delay: 450, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' });
+      });
+      setTimeout(() => g.remove(), 1800);
     };
     clearInterval(pyroTimer); setTimeout(burst, 900); pyroTimer = setInterval(burst, 850);
   }
@@ -662,7 +689,7 @@ function fanSVG(f, k, crest) {
     // orden de afuera hacia adentro: izquierda = joven con bandera, niña, abuelo · derecha = señora con bufanda, chica, papá
     const ORDER = [[2, 1, 0], [3, 4, 5]], f = zone / 550;
     const party = !!kit.chant;   // lienzos con el grito del equipo, papel picado y fuegos artificiales
-    clearTimeout(fansTimer); clearInterval(pyroTimer); box.classList.remove('out'); box.innerHTML = ''; fanUid = 0; flagUid = 0;
+    clearTimeout(fansTimer); clearInterval(pyroTimer); stopAnims(); box.classList.remove('out'); box.innerHTML = ''; fanUid = 0; flagUid = 0;
     const placed = {};
     ORDER.forEach((ids, side) => ids.forEach((id, j) => {
       const fan = Object.assign({}, FANS[id], party && j !== 1 ? { prop: 'hold' } : {}), sc = (j === 1 ? .64 : .86) * f;
@@ -681,24 +708,24 @@ function fanSVG(f, k, crest) {
         const A = placed[side ? c : a], C = placed[side ? a : c];   // A = el de la izquierda en pantalla
         const x1 = A.left + 62 * A.sc, x2 = C.left + 268 * C.sc, W = x2 - x1, H = 118 * f, top = 1120 - A.h + 150 * A.sc - H * .95;
         const lz = document.createElement('div'); lz.className = 'lz'; lz.style.cssText += `left:${x1}px;top:${top}px;width:${W}px;height:${H}px;animation-delay:${.65 + side * .07}s,${.65 + side * .07 + .6}s`;
-        lz.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 -10 ${W} ${H + 20}" overflow="visible">${waveFlag(0, 0, W, H, kit, crest, kit.chant, 5)}</svg>`;
-        box.appendChild(lz);
-        confetti(box, side ? 1920 - zone : 0, zone, kit);
+        lz.innerHTML = waveFlag(0, 0, W, H, kit, crest, kit.chant, 5);
+        box.appendChild(lz); waveStrips(lz);
+        confetti(box, side ? 1920 - zone : 0, zone, kit, S.lite ? 10 : 34);
       });
-      startPyro(box, zone, kit);
+      if (!S.lite) startPyro(box, zone, kit);
     }
     fansTeam = n;
   }
   function hideFans() {
     const box = $('fans'); if (!fansTeam) return;
     box.classList.add('out'); fansTeam = 0; clearTimeout(fansTimer); clearInterval(pyroTimer);
-    fansTimer = setTimeout(() => { if (!fansTeam) { box.innerHTML = ''; box.classList.remove('out'); } }, 550);
+    fansTimer = setTimeout(() => { if (!fansTeam) { stopAnims(); box.innerHTML = ''; box.classList.remove('out'); } }, 550);
   }
   function renderFans(P) {
     const lu = S.show.lineup || 0, on = lu && S.lineupFans !== false;
     if (!on) { hideFans(); return; }
     const p = P ? P : {}, pt = (P && P['team' + lu]) || {}, t = S['team' + lu];
-    if (fansTeam !== lu || !P || p.lineupMode !== S.lineupMode || pt.kit !== t.kit || pt.logo !== t.logo || (P.lineupFans === false)) paintFans(lu);
+    if (fansTeam !== lu || !P || p.lineupMode !== S.lineupMode || pt.kit !== t.kit || !!p.lite !== !!S.lite || pt.logo !== t.logo || (P.lineupFans === false)) paintFans(lu);
   }
 
   function paintLineup(n) {
@@ -731,6 +758,7 @@ function fanSVG(f, k, crest) {
   if (VERDE) document.body.classList.add('verde');
   let hgTeam = 0, hgTimer;
   function fillHolo(n) {
+    requestAnimationFrame(() => { const pn = document.querySelector('#hg .hg-panel'); if (pn) pn.style.setProperty('--ph', pn.offsetHeight + 'px'); });
     const t = S['team' + n], H = t.holo || { path: [], scorers: [], staff: [] };
     $('hgLogo').src = teamLogo(S, L, n); $('hgName').textContent = t.name;
     $('hgSub').textContent = [S.introTitle, S.introSub].filter(Boolean).join(' · ');
@@ -776,7 +804,7 @@ function fanSVG(f, k, crest) {
     clearTimeout(goalTimer); goalTimer = setTimeout(() => { g.classList.add('hidden'); g.classList.remove('play'); }, 5800);
   }
   function tick() {
-    if (S) $('clock').textContent = fmtClock(clockMs(S.clock));
+    if (S) { const v = fmtClock(clockMs(S.clock)), c = $('clock'); if (c.textContent !== v) c.textContent = v; }   // solo cuando cambia el segundo
     requestAnimationFrame(tick);
   }
 

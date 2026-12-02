@@ -61,6 +61,12 @@ El panel se divide en 4 categorías plegables: **Durante el partido** (Mostrar e
 
 Volver al panel anterior: la versión previa quedó guardada en la rama `respaldo-antes-categorias` del repositorio.
 
+## Rendimiento
+
+Las animaciones del holograma y de los hinchas usan transformaciones que ejecuta la tarjeta gráfica (sin recalcular la página en cada cuadro). En **Sistema → Rendimiento** está el **⚡ Modo liviano**, que apaga los efectos continuos (escaneo, parpadeo, giro y flotación del holograma; movimientos, lienzos ondulando y fuegos artificiales de los hinchas; el papel picado se reduce) y mantiene las entradas y salidas. En OBS también ayuda: fuente de navegador a 30 FPS, "Apagar la fuente cuando no está visible" y aceleración por hardware activada.
+
+Volver a la versión anterior a esta optimización: rama `respaldo-antes-optimizacion`.
+
 ## Holograma (camino a la final)
 
 En la sección **Holograma** del panel cargas por equipo: los resultados de octavos, cuartos y semifinal (rival, goles a favor y en contra, y la tanda de penales si la hubo), hasta 3 goleadores y el cuerpo técnico (cargo y nombre). El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Se muestra con **Holograma local** / **Holograma visita**.

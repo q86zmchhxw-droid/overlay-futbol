@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261202-9';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261202-10';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
@@ -20,6 +20,7 @@ const DEFAULT_STATE = {
   colors: { main: '#0E4F22', dark: '#082812', accent: '#F9DF19' },
   clock: { running: false, startedAt: 0, baseMs: 0 },
   show: { bug: true, intro: false, result: false, half: false, pens: false, lineup: 0, holo: 0 },
+  lite: false,          // modo liviano: sin efectos continuos en holograma e hinchas
   lineupFans: true,     // hinchas animados junto a la formación
   lineupMode: 'list',   // 'list' = lista con posición · 'pitch' = cancha con esquema
   holoPos: 'left',      // 'left' | 'center' | 'right' (deja espacio para una persona al costado)
