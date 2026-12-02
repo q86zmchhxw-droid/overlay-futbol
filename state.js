@@ -6,8 +6,8 @@ const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
 const DEFAULT_STATE = {
-  team1: { name: 'ANFA QUILLOTA', abbr: 'QUI', score: 0, yellow: 0, red: 0 },
-  team2: { name: 'AFLP', abbr: 'AFLP', score: 0, yellow: 0, red: 0 },
+  team1: { name: 'ANFA QUILLOTA', abbr: 'QUI', score: 0, yellow: 0, red: 0, goals: [], roster: '' },
+  team2: { name: 'AFLP', abbr: 'AFLP', score: 0, yellow: 0, red: 0, goals: [], roster: '' },
   subtitle: 'FINAL REGIONAL DE SELECCIONES · SUB 17',
   introTitle: 'FINAL REGIONAL DE SELECCIONES',
   introSub: 'SUB 17',
@@ -18,7 +18,7 @@ const DEFAULT_STATE = {
   period: '1T',
   colors: { main: '#0E4F22', dark: '#082812', accent: '#F9DF19' },
   clock: { running: false, startedAt: 0, baseMs: 0 },
-  show: { bug: true, intro: false, result: false, half: false, pens: false },
+  show: { bug: true, intro: false, result: false, half: false, pens: false, lineup: 0 },
   goal: { team: 0, id: 0 },
   cardEv: { team: 0, type: '', id: 0 },
   pens: { t1: [], t2: [], slots: 5 }
@@ -46,6 +46,17 @@ function deepMerge(a, b) {
   }
   return a;
 }
+// Lista de jugadores: una línea por jugador "10 Nombre"; la línea SUPLENTES separa titulares de suplentes
+function parseRoster(text) {
+  const out = { starters: [], subs: [] }; let target = out.starters;
+  (text || '').split(/\r?\n/).forEach(line => {
+    const l = line.trim(); if (!l) return;
+    if (/^(suplentes|banca|reservas|---+)/i.test(l)) { target = out.subs; return; }
+    const m = l.match(/^#?\s*(\d{1,3})\s*[-.)·:]?\s*(.+)$/);
+    target.push(m ? { num: m[1], name: m[2].trim() } : { num: '', name: l });
+  });
+  return out;
+}
 function withDefaults(s) { return deepMerge(structuredClone(DEFAULT_STATE), s || {}); }
 
 // Diferencia de reloj entre este equipo y el que envía los datos, para que el cronómetro
@@ -72,7 +83,7 @@ function connectRoom(room, cb) {
   status('Conectando…', false);
   client.on('connect', () => {
     status('Conectado', true);
-    client.subscribe([base + '/state', base + '/logos', base + '/tick'], { qos: 1 });
+    client.subscribe([base + '/state', base + '/logos', base + '/tick', base + '/rosters'], { qos: 1 });
   });
   client.on('reconnect', () => status('Reconectando…', false));
   client.on('offline', () => status('Sin conexión', false));
@@ -84,6 +95,7 @@ function connectRoom(room, cb) {
     if (!retained) noteSkew(data.sentAt);
     if (topic.endsWith('/state')) cb.onState && cb.onState(withDefaults(data.state), retained);
     else if (topic.endsWith('/logos')) cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos));
+    else if (topic.endsWith('/rosters')) cb.onRosters && cb.onRosters(data.rosters || {});
   });
   const pub = (sub, obj, retain) =>
     client.publish(base + sub, JSON.stringify(Object.assign({ sentAt: Date.now() }, obj)), { qos: 1, retain });
@@ -91,6 +103,7 @@ function connectRoom(room, cb) {
     client,
     publishState: s => pub('/state', { state: s }, true),
     publishLogos: l => pub('/logos', { logos: l }, true),
+    publishRosters: r => pub('/rosters', { rosters: r }, true),
     tick: () => pub('/tick', {}, false)
   };
 }

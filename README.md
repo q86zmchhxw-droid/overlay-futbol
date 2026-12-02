@@ -33,6 +33,8 @@ Mientras uses el mismo código de sala, no tienes que volver a configurar OBS.
 - **LED rojo** junto al reloj: encendido y parpadeando mientras el cronómetro corre.
 - **Aviso de tarjeta**: al sumar una amarilla o roja aparece bajo el marcador "TARJETA AMARILLA/ROJA · EQUIPO" por unos segundos.
 - **Penales**: sección propia en el panel (✓ Gol, ✕ Falló, deshacer, clic en los círculos para corregir, + posición). 5 posiciones por equipo; se agregan más automáticamente.
+- **Goleadores**: "¡GOL!" anota el minuto según el cronómetro; luego se elige el jugador (sección Goleadores). Se ven en Resultado y Entretiempo.
+- **Formaciones**: pega la nómina ("10 Nombre" por línea, la línea SUPLENTES separa la banca). Botones "Formación local / visita" la muestran. "Guardar en biblioteca" la deja disponible para próximos partidos en todos tus dispositivos.
 - **Estadio**: se escribe en Textos y aparece en la franja inferior del Entretiempo.
 - **Tiempo agregado**: +1 a +5 o un número a elección; aparece en un cuadro bajo el reloj. "Quitar" lo oculta.
 - Nombres, abreviaturas, logos, textos y colores se cambian en vivo.

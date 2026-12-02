@@ -58,6 +58,12 @@
   .pens .pdots i.m { background:#E3202A; border-color:#E3202A; }
   .pens .pcnt { font-size:28px; font-weight:700; min-width:40px; text-align:center; color:var(--yel); }
   #tPens.on, #penShow.on { background:var(--green); }
+  textarea { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:#0f1519; color:var(--txt); font:14px/1.5 'Poppins', Arial, sans-serif; margin:6px 0; resize:vertical; }
+  .glist { display:flex; flex-direction:column; gap:6px; margin:8px 0; }
+  .glist .gr { display:flex; gap:6px; align-items:center; }
+  .glist .gr input:first-child { width:70px; flex:none; }
+  .glist .gr button { padding:6px 10px; }
+  #tLu1.on, #tLu2.on { background:var(--green); }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
 </head>
@@ -91,6 +97,10 @@
       <button id="tHalf" class="grow">Entretiempo</button>
       <button id="tResult" class="grow">Resultado</button>
       <button id="tPens" class="grow">Penales</button>
+    </div>
+    <div class="row">
+      <button id="tLu1" class="grow">Formación local</button>
+      <button id="tLu2" class="grow">Formación visita</button>
     </div>
     <div class="hint">Verde = visible. Cada botón muestra u oculta la pieza con su animación.</div>
   </section>
@@ -147,6 +157,35 @@
       <input type="text" id="period" style="width:110px">
     </div>
     <div class="hint">Atajo: barra espaciadora = iniciar/pausar (cuando no estás escribiendo).</div>
+  </section>
+
+  <section class="wide">
+    <h2>Goleadores (se muestran en Resultado y Entretiempo)</h2>
+    <div class="two">
+      <div><b id="gn1"></b><div id="gList1" class="glist"></div><button data-gadd="1">+ Agregar gol</button></div>
+      <div><b id="gn2"></b><div id="gList2" class="glist"></div><button data-gadd="2">+ Agregar gol</button></div>
+    </div>
+    <div class="hint">Al presionar "¡GOL!" se agrega solo con el minuto del cronómetro; después elige o escribe el jugador. La lista de jugadores sale de la formación cargada.</div>
+    <datalist id="dl1"></datalist><datalist id="dl2"></datalist>
+  </section>
+
+  <section class="wide">
+    <h2>Formaciones</h2>
+    <div class="two">
+      <div>
+        <b id="fn1"></b>
+        <textarea id="ro1" rows="14" placeholder="1 Juan Pérez&#10;2 Diego Soto&#10;10 Matías Rojas (C)&#10;SUPLENTES&#10;12 Pedro Díaz"></textarea>
+        <div class="row"><span class="hint" id="rc1" style="margin:0"></span></div>
+        <div class="row"><button data-lsave="1">💾 Guardar en biblioteca</button><select data-llib="1"></select><button data-lload="1">Cargar</button></div>
+      </div>
+      <div>
+        <b id="fn2"></b>
+        <textarea id="ro2" rows="14" placeholder="1 Juan Pérez&#10;2 Diego Soto&#10;10 Matías Rojas (C)&#10;SUPLENTES&#10;12 Pedro Díaz"></textarea>
+        <div class="row"><span class="hint" id="rc2" style="margin:0"></span></div>
+        <div class="row"><button data-lsave="2">💾 Guardar en biblioteca</button><select data-llib="2"></select><button data-lload="2">Cargar</button></div>
+      </div>
+    </div>
+    <div class="hint">Pega la nómina: un jugador por línea con número y nombre (sirve copiar desde WhatsApp o Excel). La línea SUPLENTES separa titulares de suplentes. La biblioteca guarda cada lista con el nombre del equipo y queda disponible en todos tus dispositivos.</div>
   </section>
 
   <section class="wide">
@@ -254,10 +293,11 @@
   });
 
   // ---- estado y conexión ----
-  let S = withDefaults(), L = Object.assign({}, DEFAULT_LOGOS), ready = false, online = false;
+  let S = withDefaults(), L = Object.assign({}, DEFAULT_LOGOS), ready = false, online = false, LIB = {};
   const conn = connectRoom(room, {
     onState: s => { S = s; ready = true; paint(); },
     onLogos: l => { L = l; paint(); },
+    onRosters: r => { LIB = r || {}; paint(); },
     onStatus: (t, ok) => { online = ok; $('status').textContent = t; $('status').className = 'st' + (ok ? ' ok' : ''); }
   });
   if (conn) conn.client.on('connect', () => setTimeout(() => {
@@ -284,6 +324,33 @@
     $('startStop').className = (S.clock.running ? 'warn' : 'go') + ' grow';
     [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result'], ['tHalf', 'half'], ['tPens', 'pens']].forEach(([id, k]) => $(id).className = 'grow ' + (S.show[k] ? 'on' : 'off'));
     $('penShow').className = 'grow ' + (S.show.pens ? 'on' : '');
+    $('tLu1').className = 'grow ' + (S.show.lineup === 1 ? 'on' : 'off'); $('tLu2').className = 'grow ' + (S.show.lineup === 2 ? 'on' : 'off');
+    [1, 2].forEach(n => {
+      const t = S['team' + n];
+      $('gn' + n).textContent = t.name; $('fn' + n).textContent = t.name;
+      if (document.activeElement !== $('ro' + n)) $('ro' + n).value = t.roster || '';
+      const r = parseRoster(t.roster);
+      $('rc' + n).textContent = r.starters.length + ' titulares · ' + r.subs.length + ' suplentes';
+      $('dl' + n).innerHTML = r.starters.concat(r.subs).map(p => `<option value="${(p.num ? p.num + ' ' : '') + p.name.replace(/"/g, '')}">`).join('');
+      const gl = $('gList' + n);
+      if (!gl.contains(document.activeElement)) {
+        gl.innerHTML = '';
+        (t.goals || []).forEach((g, i) => {
+          const row = document.createElement('div'); row.className = 'gr';
+          row.innerHTML = `<input type="text" placeholder="min" value=""><input type="text" list="dl${n}" placeholder="Jugador" value="" style="flex:1"><button class="warn">✕</button>`;
+          const [mi, ni] = row.querySelectorAll('input'); mi.value = g.min || ''; ni.value = g.name || '';
+          mi.oninput = () => { t.goals[i].min = mi.value; publish(); };
+          ni.oninput = () => { t.goals[i].name = ni.value; publish(); };
+          row.querySelector('button').onclick = () => { t.goals.splice(i, 1); commit(); };
+          gl.appendChild(row);
+        });
+      }
+      const sel = document.querySelector(`[data-llib="${n}"]`), names = Object.keys(LIB).sort();
+      const cur = sel.value;
+      sel.innerHTML = names.length ? names.map(x => `<option></option>`).join('') : '<option value="">(biblioteca vacía)</option>';
+      if (names.length) [...sel.options].forEach((o, k) => { o.value = names[k]; o.textContent = names[k]; });
+      sel.value = names.includes(cur) ? cur : (names.includes(t.name) ? t.name : (names[0] || ''));
+    });
     const P = S.pens, slots = Math.max(P.slots || 5, P.t1.length, P.t2.length);
     [1, 2].forEach(n => {
       $('pl' + n).src = L['team' + n]; $('pn' + n).textContent = S['team' + n].name;
@@ -310,7 +377,9 @@
     team.score = Math.max(0, team.score + d); commit();
   });
   document.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => {
-    const t = Number(b.dataset.goal); S['team' + t].score++; S.goal = { team: t, id: Date.now() }; commit();
+    const t = Number(b.dataset.goal); S['team' + t].score++; S.goal = { team: t, id: Date.now() };
+    (S['team' + t].goals = S['team' + t].goals || []).push({ min: String(Math.floor(clockMs(S.clock) / 60000) + 1), name: '' });
+    commit();
   });
   [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result'], ['tHalf', 'half'], ['tPens', 'pens']].forEach(([id, k]) => $(id).onclick = () => {
     S.show[k] = !S.show[k];
@@ -324,6 +393,24 @@
     if (Number(d) > 0) S.cardEv = { team: Number(n), type: c, id: Date.now() };   // aviso flotante en el overlay
     commit();
   });
+  // ---- formaciones y goleadores ----
+  [1, 2].forEach(n => {
+    $('ro' + n).oninput = () => { S['team' + n].roster = $('ro' + n).value; paint(); publish(); };
+    $('tLu' + n).onclick = () => { S.show.lineup = S.show.lineup === n ? 0 : n; commit(); };
+  });
+  document.querySelectorAll('[data-gadd]').forEach(b => b.onclick = () => { const t = S['team' + b.dataset.gadd]; (t.goals = t.goals || []).push({ min: '', name: '' }); commit(); });
+  document.querySelectorAll('[data-lsave]').forEach(b => b.onclick = () => {
+    const t = S['team' + b.dataset.lsave];
+    if (!(t.roster || '').trim()) return toast('Primero pega la formación');
+    LIB[t.name] = t.roster; if (conn) conn.publishRosters(LIB); paint();
+    b.textContent = '✔ Guardado'; setTimeout(() => b.textContent = '💾 Guardar en biblioteca', 1500);
+  });
+  document.querySelectorAll('[data-lload]').forEach(b => b.onclick = () => {
+    const n = b.dataset.lload, name = document.querySelector(`[data-llib="${n}"]`).value;
+    if (!LIB[name]) return toast('No hay listas guardadas todavía');
+    S['team' + n].roster = LIB[name]; commit();
+  });
+
   // ---- penales ----
   function penSlots() { const P = S.pens; return Math.max(P.slots || 5, P.t1.length, P.t2.length); }
   function fitSlots() { const P = S.pens; P.slots = Math.max(P.slots || 5, P.t1.length, P.t2.length); }
