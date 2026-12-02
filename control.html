@@ -362,7 +362,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261202-7"></script>
+<script src="state.js?v=20261202-8"></script>
 <script>
 {
   const PRESETS = [
@@ -371,7 +371,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-7') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-8') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -608,8 +608,15 @@
     const sel = document.createElement('select');
     const add = (v, txt, dis) => { const o = document.createElement('option'); o.value = v; o.textContent = txt; if (dis) o.disabled = true; sel.appendChild(o); };
     add('', pl.length ? '— Elegir jugador —' : '(carga el plantel)');
-    const order = pl.map((p, i) => ({ p, i })).sort((A, B) => (pref && (B.p.pos === pref) - (A.p.pos === pref)) || A.i - B.i);
-    order.forEach(({ p, i }) => { if (used.has(p.name)) return; add(String(i), (p.num ? p.num + ' · ' : '') + p.name + (p.pos && p.pos !== pref ? ' (' + p.pos.toLowerCase() + ')' : '')); });
+    const GROUP = { ARQUERO: 'Arqueros', DEFENSA: 'Defensas', MEDIOCAMPO: 'Mediocampistas', DELANTERO: 'Delanteros', '': 'Sin posición' };
+    const groups = (pref ? [pref] : []).concat(POSITIONS.filter(x => x !== pref), ['']);
+    groups.forEach(g => {
+      const items = pl.map((p, i) => ({ p, i })).filter(({ p }) => (p.pos || '') === g && !used.has(p.name));
+      if (!items.length) return;
+      const og = document.createElement('optgroup'); og.label = GROUP[g] + (g && g === pref ? ' (este puesto)' : '');
+      items.forEach(({ p, i }) => { const o = document.createElement('option'); o.value = String(i); o.textContent = (p.num ? p.num + ' · ' : '') + p.name + ' · ' + (g ? g.charAt(0) + g.slice(1).toLowerCase() : 'sin posición'); og.appendChild(o); });
+      sel.appendChild(og);
+    });
     if (x.name && !pl.some(p => p.name === x.name)) add('__cur', (x.num ? x.num + ' · ' : '') + x.name);
     const k = pl.findIndex(p => p.name === x.name); sel.value = k >= 0 ? String(k) : (x.name ? '__cur' : '');
     const a = document.createElement('input'); a.className = 'num'; a.type = 'text'; a.inputMode = 'numeric'; a.maxLength = 3; a.placeholder = 'N°'; a.value = x.num;

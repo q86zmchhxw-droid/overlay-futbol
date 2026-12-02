@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261202-7';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261202-8';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
@@ -81,12 +81,46 @@ function staffText(list) { return (list || []).map(x => (x.role ? x.role + ': ' 
 
 // ---- posiciones ----
 const POSITIONS = ['ARQUERO', 'DEFENSA', 'MEDIOCAMPO', 'DELANTERO'];
-const POS_RX = /(?:\s*[-–,|·/:(]\s*|\s+)(ARQUER[OA]|PORTER[OA]|GK|ARQ|POR|DEFENSAS?|DEFENSOR(?:A|ES)?|DEF|LATERAL|CENTRAL|ZAGUER[OA]|MEDIOCAMPO|MEDIOCAMPISTA|VOLANTE|MEDIOS?|MED|MC|DELANTER[OA]|DEL|PUNTA|ATACANTE|EXTREMO)\s*\)?\s*$/;
-function posOf(w) {
-  if (/^(ARQ|POR|GK)/.test(w)) return 'ARQUERO';
-  if (/^(DEF|LAT|CEN|ZAG)/.test(w)) return 'DEFENSA';
-  if (/^(MED|MC|VOL)/.test(w)) return 'MEDIOCAMPO';
-  return 'DELANTERO';
+// Palabras que identifican una posición (texto en mayúscula y sin tildes) y palabras que solo la complementan.
+const POS_WORDS = {
+  ARQUERO: 'ARQUERO ARQUERA ARQUEROS PORTERO PORTERA GUARDAMETA GUARDAVALLAS GK ARQ POR',
+  DEFENSA: 'DEFENSA DEFENSAS DEFENSOR DEFENSORA DEFENSORES DEF DF LATERAL LATERALES CENTRAL CENTRALES ZAGUERO ZAGUERA STOPPER LIBERO CARRILERO CARRILERA LD LI DFC',
+  MEDIOCAMPO: 'MEDIOCAMPO MEDIOCAMPISTA MEDIOCAMPISTAS MEDIOCENTRO VOLANTE VOLANTES MEDIO MEDIOS MED MC MCD MCO MCI PIVOTE ENGANCHE INTERIOR',
+  DELANTERO: 'DELANTERO DELANTERA DELANTEROS DEL DC PUNTA PUNTERO PUNTERA ATACANTE EXTREMO EXTREMA CENTRODELANTERO ARIETE'
+};
+const POS_QUAL = new Set('DE LA Y POR CENTRO CAMPO DERECHO DERECHA IZQUIERDO IZQUIERDA DER IZQ DCHO IZDO OFENSIVO OFENSIVA DEFENSIVO DEFENSIVA MIXTO MIXTA CREATIVO CREACION CONTENCION'.split(' '));
+const POS_MAP = {}; Object.keys(POS_WORDS).forEach(p => POS_WORDS[p].split(' ').forEach(w => POS_MAP[w] = p));
+// Palabras que también pueden ser parte de un nombre: solo cuentan como posición si hay un separador (" - ", ",", "(", tab).
+const POS_WEAK = new Set('DEL DE POR DC LD LI DF MC MED PUNTA MEDIO CENTRAL INTERIOR LATERAL'.split(' '));
+// Busca una frase de posición al final (o al inicio) de la línea. Devuelve { pos, rest } con el resto sin la frase.
+function splitPos(line) {
+  const norm = [...line.toLocaleUpperCase('es-CL')].map(c => c.normalize('NFD')[0]).join('');   // mismo largo que line
+  const toks = [...norm.matchAll(/[A-Z0-9]+/g)].map(m => ({ w: m[0], i: m.index, e: m.index + m[0].length }));
+  const isPos = w => !!POS_MAP[w], isAny = w => isPos(w) || POS_QUAL.has(w);
+  const SEP = /[-–,|/(:\t]|\s{2,}/;
+  // al final: se consumen palabras de posición o complemento mientras quede un nombre delante
+  let k = toks.length; while (k > 1 && isAny(toks[k - 1].w)) k--;
+  while (k < toks.length && !isPos(toks[k].w)) k++;   // la frase empieza en una palabra de posición o en "centro"…
+  if (k > 0 && k < toks.length && k - 1 >= 0 && toks[k - 1] && POS_QUAL.has(toks[k - 1].w) && toks[k - 1].w === 'CENTRO') k--;
+  // la frase no cruza un separador: se toma el último tramo (desde un separador) que contenga una palabra de posición
+  for (let m = toks.length - 1; m > k; m--) if (SEP.test(line.slice(toks[m - 1].e, toks[m].i)) && toks.slice(m).some(t => isPos(t.w))) { k = m; break; }
+  const tail = toks.slice(k);
+  if (tail.length && k > 0) {
+    const sep = SEP.test(line.slice(toks[k - 1].e, tail[0].i));
+    const weakOnly = tail.every(t => POS_WEAK.has(t.w) || POS_QUAL.has(t.w));
+    if (sep || !weakOnly) {
+      const key = tail.find(t => isPos(t.w));
+      if (key) return { pos: POS_MAP[key.w], rest: line.slice(0, tail[0].i).replace(/[\s\-–,|/(:·]+$/, '').trim() };
+    }
+  }
+  // al inicio: "Delantero - 9 Juan Pérez"
+  let h = 0; while (h < toks.length - 1 && isAny(toks[h].w)) h++;
+  const head = toks.slice(0, h), hk = head.find(t => isPos(t.w));
+  if (hk && h > 0) {
+    const gap = line.slice(head[h - 1].e, toks[h].i);
+    if (SEP.test(gap) || /^\d/.test(toks[h].w)) return { pos: POS_MAP[hk.w], rest: line.slice(toks[h].i).trim() };
+  }
+  return { pos: '', rest: line };
 }
 function parseRoster(text) {
   const out = { starters: [], subs: [] }; let target = out.starters;
@@ -95,10 +129,8 @@ function parseRoster(text) {
     if (/^(suplentes|banca|reservas|---+)/i.test(l)) { target = out.subs; return; }
     const up = x => x.toLocaleUpperCase('es-CL');   // nombres siempre en mayúscula
     // posición al final de la línea (DELANTERO, Del, Arquero, - DEF, (MC)…)
-    let pos = '';
-    const norm = [...up(l)].map(c => c.normalize('NFD')[0]).join('');   // mismo largo que l
-    const pm = norm.match(POS_RX);
-    if (pm && pm.index > 0) { pos = posOf(pm[1]); l = l.slice(0, pm.index).trim(); }
+    const sp = splitPos(l), pos = sp.pos; l = sp.rest;
+    if (pos) { const sp2 = splitPos(l); if (sp2.pos) l = sp2.rest; }   // "Defensa | Lateral derecho": se quitan ambas
     let m = l.match(/^(?:(?:n[°ºo]?|nro\.?|#)\s*)?(\d{1,3})(?:\s*[-–.)·:]+\s*|\s+)(.+)$/i);
     if (m) { target.push({ num: m[1], name: up(m[2].trim()), pos }); return; }
     m = l.match(/^(.+?)\s*(?:[-–,]\s*)?(?:\(\s*|#\s*|n[°º]\s*)?(\d{1,3})\s*\)?$/i);
