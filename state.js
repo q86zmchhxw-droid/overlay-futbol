@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261202-2';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261202-3';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
@@ -55,9 +55,12 @@ function parseRoster(text) {
   (text || '').split(/\r?\n/).forEach(line => {
     const l = line.trim(); if (!l) return;
     if (/^(suplentes|banca|reservas|---+)/i.test(l)) { target = out.subs; return; }
-    const m = l.match(/^#?\s*(\d{1,3})\s*[-.)·:]?\s*(.+)$/);
     const up = x => x.toLocaleUpperCase('es-CL');   // nombres siempre en mayúscula
-    target.push(m ? { num: m[1], name: up(m[2].trim()) } : { num: '', name: up(l) });
+    let m = l.match(/^(?:(?:n[°ºo]?|nro\.?|#)\s*)?(\d{1,3})(?:\s*[-–.)·:]+\s*|\s+)(.+)$/i);
+    if (m) { target.push({ num: m[1], name: up(m[2].trim()) }); return; }
+    m = l.match(/^(.+?)\s*(?:[-–,]\s*)?(?:\(\s*|#\s*|n[°º]\s*)?(\d{1,3})\s*\)?$/i);
+    if (m && /\D/.test(m[1])) { target.push({ num: m[2], name: up(m[1].trim()) }); return; }
+    target.push({ num: '', name: up(l) });
   });
   return out;
 }

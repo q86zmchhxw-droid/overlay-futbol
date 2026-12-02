@@ -39,6 +39,10 @@ Mientras uses el mismo código de sala, no tienes que volver a configurar OBS.
 - **Tiempo agregado**: +1 a +5 o un número a elección; aparece en un cuadro bajo el reloj. "Quitar" lo oculta.
 - Nombres, abreviaturas, logos, textos y colores se cambian en vivo.
 
+## Formaciones: número por jugador
+
+Pega la nómina en el cuadro de texto. Debajo aparece cada jugador con un casillero de número a la izquierda. El número se detecta solo, esté al inicio o al final de la línea (`10 Juan`, `#10 Juan`, `N°10 Juan`, `10.- Juan`, `Juan 10`, `Juan (10)`). Si no viene, el casillero queda vacío para escribirlo ahí; en pantalla también sale el casillero vacío.
+
 ## Holograma (camino a la final)
 
 En la sección **Holograma** del panel cargas por equipo: los resultados de octavos, cuartos y semifinal (rival, goles a favor y en contra, y la tanda de penales si la hubo), hasta 3 goleadores y el cuerpo técnico (cargo y nombre). El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Se muestra con **Holograma local** / **Holograma visita**.

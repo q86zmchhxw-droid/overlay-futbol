@@ -71,9 +71,21 @@
   button:disabled { opacity:.45; cursor:not-allowed; }
   .hgcol .gr { display:flex; gap:6px; align-items:center; margin:5px 0; }
   .hgcol .gr input { min-width:0; }
+  .plist { margin-top:6px; }
+  .plist .ph { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin:8px 0 2px; }
+  .plist .pr { display:flex; gap:6px; align-items:center; margin:4px 0; }
+  .plist .pr .num { width:58px; flex:none; text-align:center; font-weight:800; }
+  .plist .pr .num:placeholder-shown { border-style:dashed; }
+  .plist .pr .nm { flex:1; min-width:0; }
   .hghead { display:flex; gap:6px; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
   @media (max-width: 700px) {
-    .hghead { display:none; }
+    .plist { margin-top:6px; }
+  .plist .ph { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin:8px 0 2px; }
+  .plist .pr { display:flex; gap:6px; align-items:center; margin:4px 0; }
+  .plist .pr .num { width:58px; flex:none; text-align:center; font-weight:800; }
+  .plist .pr .num:placeholder-shown { border-style:dashed; }
+  .plist .pr .nm { flex:1; min-width:0; }
+  .hghead { display:none; }
     .hgcol .gr { flex-wrap: wrap; }
     .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr input:nth-child(1) { flex: 1 1 100% !important; width: auto !important; }
     .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
@@ -195,16 +207,18 @@
         <b id="fn1"></b>
         <textarea id="ro1" rows="14" placeholder="1 Juan Pérez&#10;2 Diego Soto&#10;10 Matías Rojas (C)&#10;SUPLENTES&#10;12 Pedro Díaz"></textarea>
         <div class="row"><span class="hint" id="rc1" style="margin:0"></span></div>
+        <div class="plist" id="plst1"></div>
         <div class="row"><button data-lsave="1">💾 Guardar en biblioteca</button><select data-llib="1"></select><button data-lload="1">Cargar</button></div>
       </div>
       <div>
         <b id="fn2"></b>
         <textarea id="ro2" rows="14" placeholder="1 Juan Pérez&#10;2 Diego Soto&#10;10 Matías Rojas (C)&#10;SUPLENTES&#10;12 Pedro Díaz"></textarea>
         <div class="row"><span class="hint" id="rc2" style="margin:0"></span></div>
+        <div class="plist" id="plst2"></div>
         <div class="row"><button data-lsave="2">💾 Guardar en biblioteca</button><select data-llib="2"></select><button data-lload="2">Cargar</button></div>
       </div>
     </div>
-    <div class="hint">Pega la nómina: un jugador por línea con número y nombre (sirve copiar desde WhatsApp o Excel). La línea SUPLENTES separa titulares de suplentes. La biblioteca guarda cada lista con el nombre del equipo y queda disponible en todos tus dispositivos.</div>
+    <div class="hint">Pega la nómina: un jugador por línea con número y nombre (sirve copiar desde WhatsApp o Excel). La línea SUPLENTES separa titulares de suplentes. Debajo aparece cada jugador con su casillero de número: el número se detecta solo (al inicio o al final de la línea) y, si no viene, el casillero queda vacío para que lo escribas ahí. La biblioteca guarda cada lista con el nombre del equipo y queda disponible en todos tus dispositivos.</div>
   </section>
 
   <section class="wide">
@@ -314,7 +328,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261202-2"></script>
+<script src="state.js?v=20261202-3"></script>
 <script>
 {
   const PRESETS = [
@@ -323,7 +337,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-2') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-3') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -424,6 +438,7 @@
       const t = S['team' + n];
       $('gn' + n).textContent = t.name; $('fn' + n).textContent = t.name;
       if (document.activeElement !== $('ro' + n)) $('ro' + n).value = t.roster || '';
+      paintPlayers(n);
       const r = parseRoster(t.roster);
       $('rc' + n).textContent = r.starters.length + ' titulares · ' + r.subs.length + ' suplentes';
       $('dl' + n).innerHTML = r.starters.concat(r.subs).map(p => `<option value="${(p.num ? p.num + ' ' : '') + p.name.replace(/"/g, '')}">`).join('');
@@ -510,6 +525,35 @@
     if (!LIB[name]) return toast('No hay listas guardadas todavía');
     S['team' + n].roster = LIB[name]; commit();
   });
+
+  // ---- jugadores: casillero de número por jugador ----
+  function rosterText(r) {
+    const ln = p => (p.num ? p.num + ' ' : '') + p.name;
+    return r.starters.map(ln).concat(r.subs.length ? ['SUPLENTES'].concat(r.subs.map(ln)) : []).join('\n');
+  }
+  function paintPlayers(n, force) {
+    const box = $('plst' + n);
+    if (!force && box.contains(document.activeElement)) return;   // no redibujar mientras se escribe
+    const r = parseRoster(S['team' + n].roster); box.innerHTML = '';
+    const sec = (title, list, key) => {
+      if (!list.length) return;
+      const h = document.createElement('div'); h.className = 'ph'; h.textContent = title + ' · N° y nombre'; box.appendChild(h);
+      list.forEach((p, i) => {
+        const row = document.createElement('div'); row.className = 'pr';
+        const a = document.createElement('input'); a.className = 'num'; a.type = 'text'; a.inputMode = 'numeric'; a.maxLength = 3; a.placeholder = 'N°'; a.value = p.num;
+        const b = document.createElement('input'); b.className = 'nm'; b.type = 'text'; b.value = p.name;
+        const save = () => {
+          const cur = parseRoster(S['team' + n].roster), q = cur[key][i]; if (!q) return;
+          q.num = a.value.replace(/[^0-9]/g, '').slice(0, 3); q.name = b.value.trim().toLocaleUpperCase('es-CL') || q.name;
+          S['team' + n].roster = rosterText(cur); $('ro' + n).value = S['team' + n].roster; publish();
+        };
+        a.oninput = () => { const v = a.value.replace(/[^0-9]/g, '').slice(0, 3); if (v !== a.value) a.value = v; save(); };
+        b.onchange = () => { save(); b.value = b.value.trim().toLocaleUpperCase('es-CL'); };
+        row.append(a, b); box.appendChild(row);
+      });
+    };
+    sec('Titulares', r.starters, 'starters'); sec('Suplentes', r.subs, 'subs');
+  }
 
   // ---- holograma ----
   const UP = x => (x || '').toLocaleUpperCase('es-CL');
