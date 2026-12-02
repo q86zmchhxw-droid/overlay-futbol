@@ -236,7 +236,7 @@
 <div id="nosala" class="hidden" style="position:absolute;left:40px;top:40px;background:#c0392b;padding:16px 22px;border-radius:10px;font-size:26px;font-weight:700">Falta el código de sala en la dirección. Copia el link del overlay desde el panel de control.</div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js"></script>
+<script src="state.js?v=20261201-3"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -254,34 +254,47 @@
     document.querySelectorAll('[data-l]').forEach(e => { const v = L[e.dataset.l]; if (v && e.getAttribute('src') !== v) e.src = v; });
   }
   function render(fresh) {
-    const r = document.documentElement.style;
-    r.setProperty('--main', S.colors.main); r.setProperty('--dark', S.colors.dark); r.setProperty('--accent', S.colors.accent);
-    document.querySelectorAll('[data-t]').forEach(e => e.textContent = get(S, e.dataset.t) ?? '');
-    if (prev) { bump($('s1'), S.team1.score); bump($('s2'), S.team2.score); }
-    else { $('s1').textContent = S.team1.score; $('s2').textContent = S.team2.score; }
-    document.querySelectorAll('.r1').forEach(e => e.textContent = S.team1.score);
-    document.querySelectorAll('.r2').forEach(e => e.textContent = S.team2.score);
-    toggle($('bug'), S.show.bug, prev ? prev.show.bug : false);
-    toggle($('intro'), S.show.intro, prev ? prev.show.intro : false);
-    const card = s => s && (s.show.result || s.show.half);
-    $('resHead').textContent = S.show.half ? S.halfTitle : S.resultTitle;
-    toggle($('result'), card(S), card(prev));
-    paintCards(1); paintCards(2);
-    $('led').classList.toggle('on', !!S.clock.running);
-    const foot = $('resFoot'); foot.textContent = S.stadium || ''; foot.classList.toggle('hidden', !(S.show.half && S.stadium));
-    toggle($('pens'), S.show.pens, prev ? prev.show.pens : false);
-    paintPens();
-    paintGoals();
-    const lu = S.show.lineup || 0, plu = prev ? (prev.show.lineup || 0) : 0;
-    if (lu && (lu !== plu || !prev || JSON.stringify(S['team' + lu].roster) !== JSON.stringify(prev['team' + lu].roster) || S['team' + lu].name !== prev['team' + lu].name)) paintLineup(lu, lu !== plu);
-    if (lu && plu && lu !== plu) { const el = $('lineup'); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
-    toggle($('lineup'), !!lu, !!plu);
-    if (fresh && prev && S.show.bug && S.cardEv && S.cardEv.id && S.cardEv.id !== (prev.cardEv || {}).id) playCard(S.cardEv);
-    const ad = $('added'), was = prev ? prev.added : 0;
-    if (S.added > 0) { ad.textContent = '+' + S.added; if (!(was > 0)) { ad.classList.remove('hidden', 'show'); void ad.offsetWidth; ad.classList.add('show'); } }
-    else ad.classList.add('hidden');
-    // El gol se reproduce solo con mensajes nuevos (no al cargar o recargar el overlay)
-    if (fresh && prev && S.goal.id && S.goal.id !== prev.goal.id) playGoal(S.goal.team);
+    const P = prev;
+    const safe = f => { try { f(); } catch (e) { console.error('overlay:', e); } };
+    // 1. eventos primero (gol y tarjeta), así ningún otro error los puede bloquear
+    safe(() => { if (fresh && P && S.goal && S.goal.id && S.goal.id !== (P.goal || {}).id) playGoal(S.goal.team); });
+    safe(() => { if (fresh && P && S.show.bug && S.cardEv && S.cardEv.id && S.cardEv.id !== (P.cardEv || {}).id) playCard(S.cardEv); });
+    // 2. cada parte se dibuja por separado
+    safe(() => {
+      const r = document.documentElement.style;
+      r.setProperty('--main', S.colors.main); r.setProperty('--dark', S.colors.dark); r.setProperty('--accent', S.colors.accent);
+      document.querySelectorAll('[data-t]').forEach(e => e.textContent = get(S, e.dataset.t) ?? '');
+    });
+    safe(() => {
+      if (P) { bump($('s1'), S.team1.score); bump($('s2'), S.team2.score); }
+      else { $('s1').textContent = S.team1.score; $('s2').textContent = S.team2.score; }
+      document.querySelectorAll('.r1').forEach(e => e.textContent = S.team1.score);
+      document.querySelectorAll('.r2').forEach(e => e.textContent = S.team2.score);
+    });
+    safe(() => toggle($('bug'), S.show.bug, P ? P.show.bug : false));
+    safe(() => toggle($('intro'), S.show.intro, P ? P.show.intro : false));
+    safe(() => {
+      const card = s => s && (s.show.result || s.show.half);
+      $('resHead').textContent = S.show.half ? S.halfTitle : S.resultTitle;
+      toggle($('result'), card(S), card(P));
+    });
+    safe(() => { paintCards(1); paintCards(2); });
+    safe(() => $('led').classList.toggle('on', !!S.clock.running));
+    safe(() => { const foot = $('resFoot'); foot.textContent = S.stadium || ''; foot.classList.toggle('hidden', !(S.show.half && S.stadium)); });
+    safe(() => toggle($('pens'), !!S.show.pens, P ? !!P.show.pens : false));
+    safe(paintPens);
+    safe(paintGoals);
+    safe(() => {
+      const lu = S.show.lineup || 0, plu = P ? (P.show.lineup || 0) : 0;
+      if (lu && (lu !== plu || !P || S['team' + lu].roster !== P['team' + lu].roster || S['team' + lu].name !== P['team' + lu].name)) paintLineup(lu);
+      if (lu && plu && lu !== plu) { const el = $('lineup'); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
+      toggle($('lineup'), !!lu, !!plu);
+    });
+    safe(() => {
+      const ad = $('added'), was = P ? P.added : 0;
+      if (S.added > 0) { ad.textContent = '+' + S.added; if (!(was > 0)) { ad.classList.remove('hidden', 'show'); void ad.offsetWidth; ad.classList.add('show'); } }
+      else ad.classList.add('hidden');
+    });
     prev = structuredClone(S);
   }
 

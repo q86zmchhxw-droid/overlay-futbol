@@ -251,7 +251,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js"></script>
+<script src="state.js?v=20261201-3"></script>
 <script>
 {
   const PRESETS = [
@@ -260,6 +260,12 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261201-3') {
+    const w = document.createElement('div');
+    w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
+    w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
+    document.body.prepend(w);
+  }
   const get = (o, p) => p.split('.').reduce((x, k) => x && x[k], o);
   const set = (o, p, v) => { const ks = p.split('.'); const last = ks.pop(); ks.reduce((x, k) => x[k], o)[last] = v; };
 
@@ -315,12 +321,21 @@
     clearTimeout(pubTimer);
     if (now) conn.publishState(S); else pubTimer = setTimeout(() => conn.publishState(S), 250);
   }
-  function commit() { paint(); publish(true); }
-  function commitLogos() { paint(); if (conn) conn.publishLogos(L); }
+  // primero se envía al overlay y después se dibuja el panel: un error de dibujo nunca bloquea el envío
+  function commit() { publish(true); paint(); }
+  function commitLogos() { if (conn) conn.publishLogos(L); paint(); }
   setInterval(() => { if (conn && online && S.clock.running) conn.tick(); }, 10000);
 
   // ---- pintar el panel ----
+  let warned = false;
   function paint() {
+    try { paintPanel(); }
+    catch (e) {
+      console.error('panel:', e);
+      if (!warned) { warned = true; toast('El panel tiene archivos antiguos en caché: recarga la página (Ctrl+F5)'); }
+    }
+  }
+  function paintPanel() {
     $('l1').src = L.team1; $('l2').src = L.team2;
     $('n1').textContent = S.team1.name; $('n2').textContent = S.team2.name;
     $('s1').textContent = S.team1.score; $('s2').textContent = S.team2.score;
