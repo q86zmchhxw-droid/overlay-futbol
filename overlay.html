@@ -200,6 +200,23 @@
   #fans { position:absolute; inset:0; pointer-events:none; z-index:0; }
   #fans.out .fan { animation:fzsink .5s ease-in forwards !important; }
   @keyframes fzsink { to { transform:translateY(560px) } }
+  /* lienzo que flamea (franjas con desfase), papel picado y fuegos artificiales — colores sólidos, aptos para chroma */
+  #fans .fs { animation:fzw 1.15s ease-in-out infinite; }
+  @keyframes fzw { 0%,100% { transform:translateY(calc(var(--a) * -1px)) } 50% { transform:translateY(calc(var(--a) * 1px)) } }
+  #fans .fsh { opacity:0; animation:fzsh 1.15s ease-in-out infinite; }
+  @keyframes fzsh { 0%,100% { opacity:0 } 50% { opacity:.17 } }
+  #fans .lz { position:absolute; z-index:4; animation:fzlz .6s cubic-bezier(.2,1.3,.4,1) both, fzbob .8s ease-in-out .6s infinite alternate; }
+  @keyframes fzlz { from { transform:translateY(560px) } to { transform:translateY(0) } }
+  #fans.out .lz { animation:fzsink .5s ease-in forwards !important; }
+  #fans .cfz { position:absolute; top:330px; height:760px; overflow:hidden; z-index:5; }
+  #fans .cf { position:absolute; top:-40px; width:11px; height:17px; animation:fzcf linear infinite; }
+  @keyframes fzcf { from { transform:translate(0,0) rotate(0deg) rotateY(0deg) } to { transform:translate(var(--dx),800px) rotate(var(--r)) rotateY(900deg) } }
+  #fans .pyro { position:absolute; inset:0; z-index:1; }
+  #fans .rk { position:absolute; width:6px; height:22px; border-radius:3px; margin:-11px 0 0 -3px; animation:fzrk .5s ease-out forwards; }
+  @keyframes fzrk { from { transform:translateY(var(--up)) } 90% { opacity:1 } to { transform:translateY(0); opacity:0 } }
+  #fans .pp { position:absolute; width:9px; height:9px; border-radius:50%; margin:-4.5px 0 0 -4.5px; opacity:0; animation:fzpp 1.15s cubic-bezier(.15,.7,.3,1) .45s forwards; }
+  @keyframes fzpp { 0% { opacity:1; transform:translate(0,0) scale(1.2) } 75% { opacity:1; transform:translate(var(--tx),var(--ty)) scale(.9) } 100% { opacity:0; transform:translate(var(--tx),calc(var(--ty) + 45px)) scale(.4) } }
+  #fans.out .cfz, #fans.out .pyro { opacity:0; transition:opacity .3s; }
   #lineup { z-index:2; }
 
   /* formación: columnas en modo lista */
@@ -511,6 +528,7 @@ function fanSVG(f, k, crest) {
     clap:  { L: [[96, 238], [150, 182]], R: [[234, 238], [180, 182]], cl: ['clapL', 'clapR'] },
     flag:  { L: [[80, 380], [96, 440]], R: [[268, 245], [262, 150]], cl: ['', ''] },
     scarf: { L: [[60, 250], [70, 160]], R: [[270, 250], [260, 160]], cl: ['', ''] },
+    hold:  { L: [[60, 250], [70, 160]], R: [[270, 250], [260, 160]], cl: ['', ''] },
     pump:  { L: [[78, 380], [100, 450]], R: [[270, 248], [255, 150]], cl: ['', 'pump'] }
   }[f.prop];
   const arm = (side, pts, cl) => {
@@ -589,16 +607,63 @@ function fanSVG(f, k, crest) {
     </g></svg>`;
 }
 
-  let fansTeam = 0, fansTimer;
+  let fansTeam = 0, fansTimer, pyroTimer, flagUid = 0;
+  // bandera/lienzo que flamea: el contenido se corta en franjas verticales que ondulan con desfase
+  function waveFlag(x0, y0, w, h, kit, crest, text, amp) {
+    const id = 'wf' + (++flagUid), N = 18, sw = w / N, G = kit.trim, Y = kit.base[1];
+    const cw = Math.min(h * .52, w * .19), avail = w - w * .07 - cw * 1.05, fs = Math.min(h * .42, avail / 7.1);
+    const content = `<g id="${id}"><rect x="0" y="0" width="${w}" height="${h}" fill="${Y}"/>
+      <rect x="0" y="0" width="${w}" height="${h * .1}" fill="${G}"/><rect x="0" y="${h * .9}" width="${w}" height="${h * .1}" fill="${G}"/>
+      <image href="${crest}" x="${w * .03}" y="${h / 2 - cw * .58}" width="${cw}" height="${cw * 1.16}"/>
+      <text x="${w * .03 + cw * 1.05 + (w - w * .03 - cw * 1.05) / 2}" y="${h * .5}" dy=".36em" text-anchor="middle" font-family="Poppins,system-ui,sans-serif" font-weight="800" font-style="italic"
+        font-size="${fs}" fill="${G}" stroke="#fff" stroke-width="${fs * .09}" paint-order="stroke" letter-spacing="1">${esc(text)}</text></g>`;
+    let strips = '';
+    for (let i = 0; i < N; i++) {
+      const a = amp * Math.pow(i / (N - 1), .8) * (i < N / 2 ? 1 : 1);
+      strips += `<g class="fs" style="--a:${a.toFixed(2)};animation-delay:${(-i * .075).toFixed(3)}s"><svg x="${x0 + i * sw}" y="${y0}" width="${sw + .8}" height="${h}" viewBox="${i * sw} 0 ${sw + .8} ${h}" overflow="hidden"><use href="#${id}"/></svg>
+        <rect class="fsh" style="animation-delay:${(-i * .075 - .28).toFixed(3)}s" x="${x0 + i * sw}" y="${y0}" width="${sw + .8}" height="${h}" fill="#000"/></g>`;
+    }
+    return `<defs>${content}</defs>${strips}`;
+  }
+  // papel picado cayendo sobre un grupo de hinchas
+  function confetti(box, left, width, kit) {
+    const z = document.createElement('div'); z.className = 'cfz'; z.style.left = left + 'px'; z.style.width = width + 'px';
+    const cols = [kit.base[1], kit.trim, '#ffffff', kit.base[0]];
+    for (let i = 0; i < 34; i++) {
+      const c = document.createElement('i'); c.className = 'cf';
+      const d = 3.2 + Math.random() * 2.6;
+      c.style.cssText = `left:${(Math.random() * 100).toFixed(1)}%;background:${cols[i % cols.length]};animation-duration:${d.toFixed(2)}s;animation-delay:${(-Math.random() * d).toFixed(2)}s;--dx:${(Math.random() * 120 - 60).toFixed(0)}px;--r:${(Math.random() * 900 - 450).toFixed(0)}deg;width:${8 + Math.random() * 6}px;height:${12 + Math.random() * 8}px`;
+      z.appendChild(c);
+    }
+    box.appendChild(z);
+  }
+  // fuegos artificiales sobre los hinchas (cohete que sube y estalla), alternando lados
+  function startPyro(box, zone, kit) {
+    const P = document.createElement('div'); P.className = 'pyro'; box.appendChild(P);
+    const cols = [kit.base[1], '#ffffff', kit.trim, '#FFB020'];
+    let side = 0;
+    const burst = () => {
+      if (!P.isConnected) return clearInterval(pyroTimer);
+      const x0 = 120 + Math.random() * Math.max(10, zone - 240), x = side ? 1920 - x0 : x0, y = 330 + Math.random() * 200; side = 1 - side;
+      const col = cols[Math.floor(Math.random() * cols.length)], col2 = cols[Math.floor(Math.random() * cols.length)];
+      const g = document.createElement('div'); g.style.cssText = `position:absolute;left:${x}px;top:${y}px`;
+      g.innerHTML = `<i class="rk" style="background:${col};--up:${380 + Math.random() * 120}px"></i>` +
+        Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, r = 95 + Math.random() * 45; return `<i class="pp" style="background:${i % 3 ? col : col2};--tx:${(Math.cos(a) * r).toFixed(0)}px;--ty:${(Math.sin(a) * r).toFixed(0)}px"></i>`; }).join('');
+      P.appendChild(g); setTimeout(() => g.remove(), 1800);
+    };
+    clearInterval(pyroTimer); setTimeout(burst, 900); pyroTimer = setInterval(burst, 850);
+  }
   function fanKit(t) { const k = FAN_KIT[t.kit] || FAN_KIT.qui; return VERDE && k.trim === '#1E8E3E' ? Object.assign({}, k, { trim: '#0B3A1C' }) : k; }
   function paintFans(n) {
     const box = $('fans'), t = S['team' + n], kit = fanKit(t), crest = teamLogo(S, L, n);
     const zone = S.lineupMode === 'pitch' ? 430 : 550;   // ancho libre a cada lado de la tarjeta
     // orden de afuera hacia adentro: izquierda = joven con bandera, niña, abuelo · derecha = señora con bufanda, chica, papá
     const ORDER = [[2, 1, 0], [3, 4, 5]], f = zone / 550;
-    clearTimeout(fansTimer); box.classList.remove('out'); box.innerHTML = ''; fanUid = 0;
+    const party = t.kit === 'aflp';   // Los Placeres: lienzos "LEPELEPELE!", papel picado y fuegos artificiales
+    clearTimeout(fansTimer); clearInterval(pyroTimer); box.classList.remove('out'); box.innerHTML = ''; fanUid = 0; flagUid = 0;
+    const placed = {};
     ORDER.forEach((ids, side) => ids.forEach((id, j) => {
-      const fan = FANS[id], sc = (j === 1 ? .64 : .86) * f;
+      const fan = Object.assign({}, FANS[id], party && j !== 1 ? { prop: 'hold' } : {}), sc = (j === 1 ? .64 : .86) * f;
       const el = document.createElement('div'); el.className = 'fan rise';
       const w = 330 * sc, h = 470 * sc;
       el.style.width = w + 'px'; el.style.height = h + 'px';
@@ -607,13 +672,24 @@ function fanSVG(f, k, crest) {
       el.style.animationDelay = (.25 + j * .14 + side * .07) + 's';
       el.style.zIndex = j === 1 ? 3 : 2;
       el.innerHTML = fanSVG(fan, kit, crest);
-      box.appendChild(el);
+      box.appendChild(el); placed[id] = { left: side ? 1920 - x - w : x, w, h, sc };
     }));
+    if (party) {
+      [[2, 0], [3, 5]].forEach(([a, c], side) => {   // lienzo entre el hincha de afuera y el de adentro
+        const A = placed[side ? c : a], C = placed[side ? a : c];   // A = el de la izquierda en pantalla
+        const x1 = A.left + 62 * A.sc, x2 = C.left + 268 * C.sc, W = x2 - x1, H = 118 * f, top = 1120 - A.h + 150 * A.sc - H * .95;
+        const lz = document.createElement('div'); lz.className = 'lz'; lz.style.cssText += `left:${x1}px;top:${top}px;width:${W}px;height:${H}px;animation-delay:${.65 + side * .07}s,${.65 + side * .07 + .6}s`;
+        lz.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 -10 ${W} ${H + 20}" overflow="visible">${waveFlag(0, 0, W, H, kit, crest, 'LEPELEPELE!', 5)}</svg>`;
+        box.appendChild(lz);
+        confetti(box, side ? 1920 - zone : 0, zone, kit);
+      });
+      startPyro(box, zone, kit);
+    }
     fansTeam = n;
   }
   function hideFans() {
     const box = $('fans'); if (!fansTeam) return;
-    box.classList.add('out'); fansTeam = 0; clearTimeout(fansTimer);
+    box.classList.add('out'); fansTeam = 0; clearTimeout(fansTimer); clearInterval(pyroTimer);
     fansTimer = setTimeout(() => { if (!fansTeam) { box.innerHTML = ''; box.classList.remove('out'); } }, 550);
   }
   function renderFans(P) {
