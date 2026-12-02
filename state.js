@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261202-6';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261202-7';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
@@ -107,17 +107,32 @@ function parseRoster(text) {
   });
   return out;
 }
-// Ubica los titulares en la cancha según el esquema. Devuelve filas de arriba (delanteros) hacia abajo (arquero).
-const FORMATIONS = { '4-3-3': [1, 4, 3, 3], '4-4-2': [1, 4, 4, 2] };
-function placeLineup(starters, formation) {
-  const cnt = FORMATIONS[formation] || FORMATIONS['4-3-3'];
-  const lines = cnt.map(() => []), rest = [];
-  starters.slice(0, 11).forEach(p => {
-    const k = POSITIONS.indexOf(p.pos);
-    if (k >= 0 && lines[k].length < cnt[k]) lines[k].push(p); else rest.push(p);
-  });
-  rest.forEach(p => { const k = lines.findIndex((ln, i) => ln.length < cnt[i]); if (k >= 0) lines[k].push(p); });
-  return lines.slice().reverse();   // delanteros arriba
+// ---- once titular (se arma a mano en el panel; la lista de texto es solo el plantel) ----
+const FORMATIONS = { '4-3-3': [1, 4, 3, 3], '4-4-2': [1, 4, 4, 2] };   // arquero, defensas, medios, delanteros
+const XI_KEYS = ['gk', 'def', 'mid', 'fwd'];
+const XI_POS = { gk: 'ARQUERO', def: 'DEFENSA', mid: 'MEDIOCAMPO', fwd: 'DELANTERO' };
+const XI_MAX = { gk: 1, def: 4, mid: 4, fwd: 3 };
+const emptySlot = () => ({ num: '', name: '' });
+function ensureXI(t) {   // completa la estructura (datos antiguos o incompletos)
+  t.xi = t.xi && typeof t.xi === 'object' ? t.xi : {};
+  const fix = (a, i) => { const x = a[i]; if (!x || typeof x !== 'object') a[i] = emptySlot(); else { if (typeof x.num !== 'string') x.num = x.num == null ? '' : String(x.num); if (typeof x.name !== 'string') x.name = x.name == null ? '' : String(x.name); } };
+  XI_KEYS.forEach(k => { if (!Array.isArray(t.xi[k])) t.xi[k] = []; const a = t.xi[k]; a.length = Math.min(a.length, XI_MAX[k]); while (a.length < XI_MAX[k]) a.push(emptySlot()); a.forEach((_, i) => fix(a, i)); });
+  if (!Array.isArray(t.subs)) t.subs = []; t.subs.forEach((_, i) => fix(t.subs, i));   // se corrige en el lugar: no se reemplazan objetos
+  if (!FORMATIONS[t.formation]) t.formation = '4-3-3';
+  return t;
+}
+// Puestos visibles según el esquema: { gk:[...], def:[...], mid:[...], fwd:[...] }
+function xiLines(t) {
+  ensureXI(t); const c = FORMATIONS[t.formation], out = {};
+  XI_KEYS.forEach((k, i) => out[k] = t.xi[k].slice(0, c[i]));
+  return out;
+}
+// Cambio de esquema sin perder jugadores: 4-3-3 → 4-4-2 el 3.er delantero pasa a 4.º medio, y al revés.
+function setFormation(t, f) {
+  ensureXI(t); if (!FORMATIONS[f] || t.formation === f) return;
+  if (f === '4-4-2') { if (!t.xi.mid[3].name) { t.xi.mid[3] = t.xi.fwd[2]; t.xi.fwd[2] = emptySlot(); } }
+  else { if (!t.xi.fwd[2].name) { t.xi.fwd[2] = t.xi.mid[3]; t.xi.mid[3] = emptySlot(); } }
+  t.formation = f;
 }
 // Resumen del camino a la final (se calcula solo a partir de los resultados cargados)
 function holoStats(path) {
@@ -129,7 +144,7 @@ function holoStats(path) {
 // local/visita el nombre y el logo viajan juntos en un solo mensaje y nunca quedan desfasados.
 function logoKey(S, n) { const k = S && S['team' + n] && S['team' + n].logo; return (k === 'team1' || k === 'team2') ? k : 'team' + n; }
 function teamLogo(S, L, n) { return L[logoKey(S, n)] || L['team' + n]; }
-function withDefaults(s) { return deepMerge(structuredClone(DEFAULT_STATE), s || {}); }
+function withDefaults(s) { const o = deepMerge(structuredClone(DEFAULT_STATE), s || {}); ensureXI(o.team1); ensureXI(o.team2); return o; }
 
 // Diferencia de reloj entre este equipo y el que envía los datos, para que el cronómetro
 // coincida aunque los relojes de los dispositivos no estén exactamente iguales.

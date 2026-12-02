@@ -187,6 +187,7 @@
   #lineup .pk.gk .sh { background:#fff; color:#111; border-color:var(--accent); }
   #lineup .pk .nm { background:rgba(0,0,0,.72); color:#fff; font-size:20px; line-height:1.15; font-weight:700; padding:3px 10px; border-radius:8px; text-align:center; overflow-wrap:anywhere; }
   #lineup .ftag { position:absolute; right:22px; top:18px; z-index:2; font-size:22px; font-weight:800; letter-spacing:3px; background:rgba(0,0,0,.65); color:var(--accent); padding:6px 16px; border-radius:8px; }
+  #lineup .pk.vac .sh { background:rgba(0,0,0,.25); border:4px dashed rgba(255,255,255,.8); box-shadow:none; }
   #lineup.in .pk { animation:popIn .5s cubic-bezier(.3,1.5,.5,1) both; }
   body.verde #lineup .pitch .g1 { fill:#1f4f6e; } body.verde #lineup .pitch .g2 { fill:#1a4560; }
   body.verde #lineup .pk .nm { background:#0b0f14; }
@@ -354,7 +355,7 @@
 <div id="nosala" class="hidden" style="position:absolute;left:40px;top:40px;background:#c0392b;padding:16px 22px;border-radius:10px;font-size:26px;font-weight:700">Falta el código de sala en la dirección. Copia el link del overlay desde el panel de control.</div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261202-6"></script>
+<script src="state.js?v=20261202-7"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -405,7 +406,7 @@
     safe(paintGoals);
     safe(() => {
       const lu = S.show.lineup || 0, plu = P ? (P.show.lineup || 0) : 0;
-      if (lu && (lu !== plu || !P || S['team' + lu].roster !== P['team' + lu].roster || S['team' + lu].name !== P['team' + lu].name || S.lineupMode !== P.lineupMode || S['team' + lu].formation !== P['team' + lu].formation || S['team' + lu].logo !== P['team' + lu].logo)) paintLineup(lu);
+      if (lu && (lu !== plu || !P || JSON.stringify([S['team' + lu].xi, S['team' + lu].subs]) !== JSON.stringify([P['team' + lu].xi, P['team' + lu].subs]) || S['team' + lu].name !== P['team' + lu].name || S.lineupMode !== P.lineupMode || S['team' + lu].formation !== P['team' + lu].formation || S['team' + lu].logo !== P['team' + lu].logo)) paintLineup(lu);
       if (lu && plu && lu !== plu) { const el = $('lineup'); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
       toggle($('lineup'), !!lu, !!plu);
     });
@@ -453,28 +454,28 @@
     });
   }
   function paintLineup(n) {
-    const t = S['team' + n], r = parseRoster(t.roster), el = $('lineup'), pitch = S.lineupMode === 'pitch';
+    const t = S['team' + n], el = $('lineup'), pitch = S.lineupMode === 'pitch';
     $('luLogo').src = teamLogo(S, L, n); $('luName').textContent = t.name;
     el.classList.toggle('pm', pitch);
-    const st = r.starters;
-    const POSN = { ARQUERO: 'ARQUERO', DEFENSA: 'DEFENSA', MEDIOCAMPO: 'MEDIOCAMPO', DELANTERO: 'DELANTERO' };
-    $('luList').innerHTML = st.map((p, i) => `<div class="pl" style="animation-delay:${.35 + i * .06}s"><div class="n">${esc(p.num)}</div><span>${esc(p.name)}</span><div class="ps">${esc(POSN[p.pos] || '')}</div></div>`).join('')
-      || '<div class="pl"><span>Carga la formación desde el panel</span></div>';
+    const X = xiLines(t);
+    const flat = XI_KEYS.flatMap(k => X[k].filter(p => p.name).map(p => Object.assign({ pos: XI_POS[k] }, p)));
+    $('luList').innerHTML = flat.map((p, i) => `<div class="pl" style="animation-delay:${.35 + i * .06}s"><div class="n">${esc(p.num)}</div><span>${esc(p.name)}</span><div class="ps">${esc(p.pos)}</div></div>`).join('')
+      || '<div class="pl"><span>Define el once titular en el panel</span></div>';
     if (pitch) {
-      const f = FORMATIONS[t.formation] ? t.formation : '4-3-3';
-      $('luForm').textContent = f;
+      $('luForm').textContent = t.formation;
       const g = document.querySelector('#luPitch .stripes');
       if (!g.childElementCount) g.innerHTML = Array.from({ length: 10 }, (_, i) => `<rect class="${i % 2 ? 'g2' : 'g1'}" x="0" y="${i * 78}" width="1040" height="78" fill="${i % 2 ? '#2f8a3c' : '#38994a'}"/>`).join('');
-      const rows = placeLineup(st, f), Y = [16, 39, 63, 84];   // % de alto: delanteros, medios, defensas, arquero
+      const rows = [X.fwd, X.mid, X.def, X.gk], Y = [16, 39, 63, 84];   // % de alto: delanteros, medios, defensas, arquero
       let k = 0;
       $('luPks').innerHTML = rows.map((ln, ri) => ln.map((p, i) => {
         const sp = 94 / (ln.length + 1), x = 3 + sp * (i + 1), edge = ln.length >= 4 && (i === 0 || i === ln.length - 1) && ri < 3 ? -3 : 0, mw = Math.min(230, Math.round(1040 * sp / 100) - 14);
-        const y = Y[ri] + edge;
-        return `<div class="pk${ri === 3 ? ' gk' : ''}" style="left:${x}%;top:${y}%;margin-top:-37px;animation-delay:${.4 + (k++) * .05}s"><div class="sh">${esc(p.num)}</div><div class="nm" style="max-width:${mw}px">${esc(p.name)}</div></div>`;
-      }).join('')).join('') || '';
+        return `<div class="pk${ri === 3 ? ' gk' : ''}${p.name ? '' : ' vac'}" style="left:${x}%;top:${Y[ri] + edge}%;margin-top:-37px;animation-delay:${.4 + (k++) * .05}s"><div class="sh">${esc(p.num)}</div>${p.name ? `<div class="nm" style="max-width:${mw}px">${esc(p.name)}</div>` : ''}</div>`;
+      }).join('')).join('');
     }
-    $('luSubs').innerHTML = r.subs.length ? '<b>SUPLENTES</b>' + r.subs.map(p => esc((p.num ? p.num + ' ' : '') + p.name)).join(' · ') : '';
+    const subs = (t.subs || []).filter(p => p.name);
+    $('luSubs').innerHTML = subs.length ? '<b>SUPLENTES</b>' + subs.map(p => esc((p.num ? p.num + ' ' : '') + p.name)).join(' · ') : '';
   }
+
 
 
   // ---------- holograma ----------

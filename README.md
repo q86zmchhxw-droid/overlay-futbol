@@ -43,11 +43,15 @@ Mientras uses el mismo código de sala, no tienes que volver a configurar OBS.
 
 Pega la nómina en el cuadro de texto. Debajo aparece cada jugador con un casillero de número a la izquierda. El número se detecta solo, esté al inicio o al final de la línea (`10 Juan`, `#10 Juan`, `N°10 Juan`, `10.- Juan`, `Juan 10`, `Juan (10)`). Si no viene, el casillero queda vacío para escribirlo ahí; en pantalla también sale el casillero vacío.
 
-## Formaciones: lista o cancha
+## Formaciones: plantel, once titular y suplentes
 
-- **Posición:** agrégala al final de cada línea (`10 Juan Pérez - Delantero`; también sirve Arq, Def, Med, Del, Volante, Punta) o elígela en el selector de cada jugador.
-- **Vista en pantalla:** *Lista* muestra N°, nombre y posición. *Cancha* muestra una cancha con los titulares ubicados según su posición y el esquema de cada equipo (4-3-3 o 4-4-2), solo con número y nombre. Los jugadores sin posición llenan los puestos libres.
-- Con `&fondo=verde` la cancha sale azul para que el chroma key no la borre.
+1. **Plantel:** pega la nómina (N°, nombre y, opcional, posición: `10 Juan Pérez - Delantero`). Es solo para cargar datos; no decide quién juega.
+2. **Once titular:** elige el esquema (4-3-3: 1-4-3-3 · 4-4-2: 1-4-4-2) y llena cada puesto eligiendo al jugador del plantel. El número y el nombre se completan solos y se pueden corregir; la posición la da el puesto. Un jugador ya usado no aparece en otros puestos. Al cambiar de esquema, el 3.er delantero pasa a 4.º medio (y al revés), sin perder a nadie.
+3. **Suplentes:** se agregan a mano desde el plantel.
+
+"Guardar en biblioteca" guarda plantel, once y suplentes con el nombre del equipo.
+
+**Vista en pantalla:** *Lista* (N°, nombre y posición, de arquero a delanteros) o *Cancha* (cada jugador en su puesto, con número y nombre; los puestos vacíos se ven como círculo punteado). Con `&fondo=verde` la cancha sale azul para el chroma key.
 
 ## Holograma (camino a la final)
 
