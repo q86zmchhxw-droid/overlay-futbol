@@ -69,6 +69,16 @@
   .glist .gr button { padding:6px 10px; }
   #tLu1.on, #tLu2.on { background:var(--green); }
   button:disabled { opacity:.45; cursor:not-allowed; }
+  .hgcol .gr { display:flex; gap:6px; align-items:center; margin:5px 0; }
+  .hgcol .gr input { min-width:0; }
+  .hghead { display:flex; gap:6px; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+  @media (max-width: 700px) {
+    .hghead { display:none; }
+    .hgcol .gr { flex-wrap: wrap; }
+    .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr input:nth-child(1) { flex: 1 1 100% !important; width: auto !important; }
+    .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
+  }
+  #tHg1.on, #tHg2.on, #hgGlass.on, #hgSolid.on { background:var(--green); }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
 </head>
@@ -106,6 +116,10 @@
     <div class="row">
       <button id="tLu1" class="grow">Formación local</button>
       <button id="tLu2" class="grow">Formación visita</button>
+    </div>
+    <div class="row">
+      <button id="tHg1" class="grow">Holograma local</button>
+      <button id="tHg2" class="grow">Holograma visita</button>
     </div>
     <div class="hint">Verde = visible. Cada botón muestra u oculta la pieza con su animación.</div>
   </section>
@@ -194,6 +208,39 @@
   </section>
 
   <section class="wide">
+    <h2>Holograma (camino a la final)</h2>
+    <div class="row">
+      <span>Estilo:</span>
+      <button id="hgGlass">Translúcido (OBS)</button>
+      <button id="hgSolid">Sólido (chroma key)</button>
+    </div>
+    <div class="two">
+      <div class="hgcol" data-hg="1">
+        <b class="hgname"></b>
+        <label>Camino a la final</label>
+        <div class="hghead"><span style="width:110px">Ronda</span><span style="flex:1">Rival</span><span style="width:50px">GF</span><span style="width:50px">GC</span><span style="width:70px">Penales</span></div>
+        <div class="hgpath"></div>
+        <label>Goleadores (hasta 3)</label>
+        <div class="hgscorers"></div><button data-hgadd="scorers">+ Agregar goleador</button>
+        <label>Cuerpo técnico</label>
+        <div class="hgstaff"></div><button data-hgadd="staff">+ Agregar integrante</button>
+      </div>
+      <div class="hgcol" data-hg="2">
+        <b class="hgname"></b>
+        <label>Camino a la final</label>
+        <div class="hghead"><span style="width:110px">Ronda</span><span style="flex:1">Rival</span><span style="width:50px">GF</span><span style="width:50px">GC</span><span style="width:70px">Penales</span></div>
+        <div class="hgpath"></div>
+        <label>Goleadores (hasta 3)</label>
+        <div class="hgscorers"></div><button data-hgadd="scorers">+ Agregar goleador</button>
+        <label>Cuerpo técnico</label>
+        <div class="hgstaff"></div><button data-hgadd="staff">+ Agregar integrante</button>
+      </div>
+    </div>
+    <datalist id="dlRoles"><option value="DIRECTOR TÉCNICO"><option value="AYUDANTE TÉCNICO"><option value="PREPARADOR FÍSICO"><option value="PREPARADOR DE ARQUEROS"><option value="KINESIÓLOGO"><option value="DELEGADO"><option value="UTILERO"><option value="MÉDICO"></datalist>
+    <div class="hint">GF y GC son los goles del equipo y del rival. En "Penales" escribe el resultado de la tanda (ej. 4-3) solo si se definió así. El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Los goleadores se eligen de la formación.</div>
+  </section>
+
+  <section class="wide">
     <h2>Penales</h2>
     <div class="pens">
       <div class="prow"><img id="pl1" alt=""><b id="pn1" class="pname"></b><div class="pdots" id="pdots1"></div><span class="pcnt" id="pcnt1">0</span>
@@ -261,7 +308,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261201-3"></script>
+<script src="state.js?v=20261202-1"></script>
 <script>
 {
   const PRESETS = [
@@ -270,7 +317,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261201-3') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-1') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -362,6 +409,9 @@
     $('startStop').className = (S.clock.running ? 'warn' : 'go') + ' grow';
     [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result'], ['tHalf', 'half'], ['tPens', 'pens']].forEach(([id, k]) => $(id).className = 'grow ' + (S.show[k] ? 'on' : 'off'));
     $('penShow').className = 'grow ' + (S.show.pens ? 'on' : '');
+    $('tHg1').className = 'grow ' + (S.show.holo === 1 ? 'on' : 'off'); $('tHg2').className = 'grow ' + (S.show.holo === 2 ? 'on' : 'off');
+    $('hgGlass').className = S.holoStyle !== 'solid' ? 'on' : ''; $('hgSolid').className = S.holoStyle === 'solid' ? 'on' : '';
+    paintHolo();
     $('tLu1').className = 'grow ' + (S.show.lineup === 1 ? 'on' : 'off'); $('tLu2').className = 'grow ' + (S.show.lineup === 2 ? 'on' : 'off');
     [1, 2].forEach(n => {
       const t = S['team' + n];
@@ -377,10 +427,10 @@
           const row = document.createElement('div'); row.className = 'gr';
           row.innerHTML = `<input type="text" placeholder="min" value=""><input type="text" list="dl${n}" placeholder="Jugador" value="" style="flex:1"><button class="warn">✕</button>`;
           const [mi, ni] = row.querySelectorAll('input'); mi.value = g.min || ''; ni.value = g.name || '';
-          mi.oninput = () => { t.goals[i].min = mi.value; publish(); };
-          ni.oninput = () => { t.goals[i].name = ni.value; publish(); };
-          ni.onchange = () => { ni.value = ni.value.toLocaleUpperCase('es-CL'); t.goals[i].name = ni.value; publish(); };
-          row.querySelector('button').onclick = () => { t.goals.splice(i, 1); commit(); };
+          mi.oninput = () => { const G = S['team' + n].goals[i]; if (!G) return; G.min = mi.value; publish(); };
+          ni.oninput = () => { const G = S['team' + n].goals[i]; if (!G) return; G.name = ni.value; publish(); };
+          ni.onchange = () => { ni.value = ni.value.toLocaleUpperCase('es-CL'); const G = S['team' + n].goals[i]; if (!G) return; G.name = ni.value; publish(); };
+          row.querySelector('button').onclick = () => { S['team' + n].goals.splice(i, 1); commit(); };
           gl.appendChild(row);
         });
       }
@@ -453,6 +503,67 @@
     if (!LIB[name]) return toast('No hay listas guardadas todavía');
     S['team' + n].roster = LIB[name]; commit();
   });
+
+  // ---- holograma ----
+  const UP = x => (x || '').toLocaleUpperCase('es-CL');
+  function holoOf(n) {
+    const t = S['team' + n];
+    t.holo = t.holo || {}; t.holo.path = t.holo.path || []; t.holo.scorers = t.holo.scorers || []; t.holo.staff = t.holo.staff || [];
+    return t.holo;
+  }
+  function inp(val, ph, style, list) { const i = document.createElement('input'); i.type = 'text'; i.value = val ?? ''; i.placeholder = ph; if (style) i.style.cssText = style; if (list) i.setAttribute('list', list); return i; }
+  function paintHolo(force) {
+    document.querySelectorAll('[data-hg]').forEach(col => {
+      const n = +col.dataset.hg, H = holoOf(n);
+      col.querySelector('.hgname').textContent = S['team' + n].name;
+      if (!force && col.contains(document.activeElement)) return;   // no redibujar mientras se escribe
+      const P = col.querySelector('.hgpath'); P.innerHTML = '';
+      H.path.forEach((r0, i) => {
+        const R = () => holoOf(n).path[i] || r0, r = r0;
+        const row = document.createElement('div'); row.className = 'gr';
+        const f = [inp(r.round, 'Ronda', 'width:110px;flex:none'), inp(r.rival, 'Rival', 'flex:1'), inp(r.gf, 'GF', 'width:50px;flex:none'), inp(r.gc, 'GC', 'width:50px;flex:none'), inp(r.pen, 'ej. 4-3', 'width:70px;flex:none')];
+        ['round', 'rival', 'gf', 'gc', 'pen'].forEach((k, j) => {
+          f[j].oninput = () => { const r = R(); r[k] = (k === 'gf' || k === 'gc') ? f[j].value.replace(/[^0-9]/g, '') : f[j].value; if (f[j].value !== r[k]) f[j].value = r[k]; publish(); };
+          if (k === 'round' || k === 'rival') f[j].onchange = () => { const r = R(); r[k] = UP(f[j].value); f[j].value = r[k]; publish(); };
+          row.appendChild(f[j]);
+        });
+        P.appendChild(row);
+      });
+      const SC = col.querySelector('.hgscorers'); SC.innerHTML = '';
+      H.scorers.forEach((x0, i) => {
+        const X = () => holoOf(n).scorers[i] || x0, x = x0;
+        const row = document.createElement('div'); row.className = 'gr';
+        const a = inp(x.name, 'Jugador', 'flex:1', 'dl' + n), b = inp(x.goals, 'Goles', 'width:70px;flex:none'), d = document.createElement('button');
+        d.className = 'warn'; d.textContent = '✕'; d.style.padding = '6px 10px';
+        a.oninput = () => { X().name = a.value; publish(); }; a.onchange = () => { const x = X(); x.name = UP(a.value).replace(/^\s*\d{1,3}\s*[-.)·:]?\s+/, ''); a.value = x.name; publish(); };
+        b.oninput = () => { const x = X(); x.goals = b.value.replace(/[^0-9]/g, ''); b.value = x.goals; publish(); };
+        d.onclick = () => { holoOf(n).scorers.splice(i, 1); commit(); paintHolo(true); };
+        row.append(a, b, d); SC.appendChild(row);
+      });
+      col.querySelector('[data-hgadd="scorers"]').disabled = H.scorers.length >= 3;
+      const SF = col.querySelector('.hgstaff'); SF.innerHTML = '';
+      H.staff.forEach((x0, i) => {
+        const X = () => holoOf(n).staff[i] || x0, x = x0;
+        const row = document.createElement('div'); row.className = 'gr';
+        const a = inp(x.role, 'Cargo', 'width:190px;flex:none', 'dlRoles'), b = inp(x.name, 'Nombre', 'flex:1'), d = document.createElement('button');
+        d.className = 'warn'; d.textContent = '✕'; d.style.padding = '6px 10px';
+        a.oninput = () => { X().role = a.value; publish(); }; a.onchange = () => { const x = X(); x.role = UP(a.value); a.value = x.role; publish(); };
+        b.oninput = () => { X().name = b.value; publish(); }; b.onchange = () => { const x = X(); x.name = UP(b.value); b.value = x.name; publish(); };
+        d.onclick = () => { holoOf(n).staff.splice(i, 1); commit(); paintHolo(true); };
+        row.append(a, b, d); SF.appendChild(row);
+      });
+    });
+  }
+  document.querySelectorAll('[data-hgadd]').forEach(b => b.onclick = () => {
+    const n = +b.closest('[data-hg]').dataset.hg, H = holoOf(n), k = b.dataset.hgadd;
+    if (k === 'scorers') { if (H.scorers.length < 3) H.scorers.push({ name: '', goals: '' }); }
+    else H.staff.push({ role: '', name: '' });
+    commit(); paintHolo(true);
+    const box = b.previousElementSibling, last = box.lastElementChild; if (last) last.querySelector('input').focus();
+  });
+  [1, 2].forEach(n => $('tHg' + n).onclick = () => { S.show.holo = S.show.holo === n ? 0 : n; commit(); });
+  $('hgGlass').onclick = () => { S.holoStyle = 'glass'; commit(); };
+  $('hgSolid').onclick = () => { S.holoStyle = 'solid'; commit(); };
 
   // ---- respaldo ----
   const LKEY = () => 'ofb_bk_' + room;

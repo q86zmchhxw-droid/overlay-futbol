@@ -39,6 +39,14 @@ Mientras uses el mismo código de sala, no tienes que volver a configurar OBS.
 - **Tiempo agregado**: +1 a +5 o un número a elección; aparece en un cuadro bajo el reloj. "Quitar" lo oculta.
 - Nombres, abreviaturas, logos, textos y colores se cambian en vivo.
 
+## Holograma (camino a la final)
+
+En la sección **Holograma** del panel cargas por equipo: los resultados de octavos, cuartos y semifinal (rival, goles a favor y en contra, y la tanda de penales si la hubo), hasta 3 goleadores y el cuerpo técnico (cargo y nombre). El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Se muestra con **Holograma local** / **Holograma visita**.
+
+- **Translúcido (OBS):** se ve el pasto a través del holograma.
+- **Sólido (chroma key):** sin transparencias, para fondo verde.
+- Para la YoloBox, usa el link del overlay agregando `&fondo=verde`: fondo verde puro y estilo sólido automático.
+
 ## Respaldo
 
 - **Descargar respaldo** (sección Respaldo del panel) guarda todo en un archivo `.json`: marcador, cronómetro, textos, colores, logos (también los subidos), goleadores, penales y biblioteca de formaciones.
