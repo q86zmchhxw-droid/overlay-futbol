@@ -33,7 +33,9 @@ function musPos(m, now) {
 function MusicEngine(opts) {
   const o = Object.assign({ muted: false, visual: false }, opts || {});
   let ctx, master, duckG, outG, an, anL, anR, live = null, cfg = MUS_DEF(), want = null, gen = 0, preT = 0;
+  let shift = null;   // { seq, s, at }: cuántos segundos se corrió el inicio por la carga (lo ajusta el panel)
   const bufs = new Map(), loopBufs = new Map(), loading = new Map();
+  const raw = new Map(), rawLoading = new Map();   // MP3 comprimidos ya descargados (pesan poco: ~3 MB c/u)
   const status = { state: 'idle', err: '' };   // idle | loading | playing | blocked | error
   function audio() {
     if (ctx) return ctx;
@@ -56,11 +58,20 @@ function MusicEngine(opts) {
     });
     return ctx;
   }
+  // descarga el MP3 una sola vez y lo guarda comprimido: después ya no depende de internet
+  function fetchRaw(t) {
+    if (raw.has(t.id)) return Promise.resolve(raw.get(t.id));
+    if (rawLoading.has(t.id)) return rawLoading.get(t.id);
+    const pr = fetch(t.file).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .then(ab => { raw.set(t.id, ab); rawLoading.delete(t.id); o.onChange && o.onChange(); return ab; })
+      .catch(e => { rawLoading.delete(t.id); throw e; });
+    rawLoading.set(t.id, pr); return pr;
+  }
   function load(t) {
     if (bufs.has(t.id)) return Promise.resolve(bufs.get(t.id));
     if (loading.has(t.id)) return loading.get(t.id);
-    const pr = fetch(t.file).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-      .then(ab => audio().decodeAudioData(ab))
+    const pr = fetchRaw(t)
+      .then(ab => audio().decodeAudioData(ab.slice(0)))   // copia: decodificar consume el original
       .then(b => {
         bufs.set(t.id, b); loading.delete(t.id);
         // se guardan como máximo 3 temas decodificados (cada uno ocupa bastante memoria)
@@ -136,7 +147,17 @@ function MusicEngine(opts) {
     const P = musPos(cfg, now);
     if (P.ended) { if (ctx) stopAll(0.4); status.state = 'idle'; return; }
     // mismo tema y misma "reproducción": solo puede haber cambiado el modo
-    if (live && live.t.id === t.id && live.seq === cfg.seq) { if (live.loop !== P.loop) switchMode(P.loop); return; }
+    if (live && live.t.id === t.id && live.seq === cfg.seq) {
+      if (live.loop !== P.loop) { switchMode(P.loop); return; }
+      // si quedó desfasado más de 0,4 s respecto de lo que dice el panel, se realinea con un cruce corto
+      const pend = shift && shift.seq === cfg.seq && shift.at === cfg.at ? shift.s : 0;   // el panel aún no corrió su barra
+      const want2 = musPos(Object.assign({}, cfg, { pos: (cfg.pos || 0) - pend }), o.now ? o.now() : Date.now());
+      const buf = bufs.get(t.id), here = headAt(live, ctx.currentTime);
+      let d = Math.abs(here - want2.p); if (live.loop) d = Math.min(d, (t.le - t.ls) - d);
+      if (buf && d > 0.4 && !want2.ended && want2.p >= 0) { const old = live; live = start(t, buf, want2.loop, want2.p, 0, 0.25, undefined); live.seq = cfg.seq; fadeOut(old, 0.25); }
+      return;
+    }
+    const arrived = musPos(cfg, o.now ? o.now() : Date.now()).p, t0 = performance.now();   // dónde iba el tema al llegar la orden
     const my = ++gen; want = cfg.seq;
     status.state = 'loading'; o.onChange && o.onChange();
     let buf;
@@ -146,14 +167,38 @@ function MusicEngine(opts) {
     const P2 = musPos(cfg, o.now ? o.now() : Date.now());
     if (P2.ended) return;
     const old = live;
-    const fresh = P2.p < 2;   // recién iniciado: entra con fundido largo; si es una conexión tardía, entra rápido
-    live = start(t, buf, P2.loop, P2.p, 0, fresh ? MUS_FADE : 0.35);
+    // orden nueva (no una conexión tardía): aunque la carga haya tardado, el tema entra desde donde iba al llegar la orden,
+    // sin saltarse el inicio; el retraso se informa al panel para que corra su barra y todos queden sincronizados
+    const isNew = !(cfg.pos > 0) && arrived < 5 && o.fromStart;
+    const off = isNew ? Math.min(arrived, P2.p) : P2.p;
+    if (isNew && P2.p - off > 0.15) shift = { seq: cfg.seq, s: +(P2.p - off).toFixed(3), at: cfg.at }; else if (isNew) shift = null;
+    const fresh = off < 2;   // recién iniciado: entra con fundido largo; si es una conexión tardía, entra rápido
+    live = start(t, buf, P2.loop, off, 0, fresh ? MUS_FADE : 0.35);
+    status.loadMs = Math.round((performance.now() - t0) );
     if (old) fadeOut(old, MUS_FADE * 1.6);
     status.state = ctx.state === 'running' ? 'playing' : 'blocked'; status.err = '';
     o.onChange && o.onChange();
   }
+  // 1 · deja los 6 temas descargados en segundo plano, uno tras otro (el elegido primero)
+  let preAll = false;
+  function preloadAll(delay) {
+    if (preAll || o.visual) return; preAll = true;
+    setTimeout(async () => {
+      const order = [musTrack(cfg.track), ...MUS_TRACKS.filter(t => t.id !== cfg.track)];
+      for (const t of order) { for (let k = 0; k < 3; k++) { try { await fetchRaw(t); break; } catch (e) { await new Promise(r => setTimeout(r, 3000)); } } }
+    }, delay || 0);
+  }
+  // 2 · audio siempre despierto: el motor se enciende al abrir el overlay y se reactiva si se suspende
+  function warm() {
+    if (o.visual) return;
+    audio(); if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    setInterval(() => { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); }, 5000);
+  }
   return {
-    apply, status,
+    apply, status, preloadAll, warm,
+    get shift() { return shift; },
+    get seq() { return live ? live.seq : null; },
+    get ready() { return raw.size; },
     setMuted(v) { o.muted = !!v; if (outG && ctx) outG.gain.setTargetAtTime(v ? 0 : 1, ctx.currentTime, 0.03); },
     get muted() { return o.muted; },
     get ctxState() { return ctx ? ctx.state : 'none'; },

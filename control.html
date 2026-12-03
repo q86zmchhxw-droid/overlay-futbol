@@ -206,6 +206,8 @@
   #muTm { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
   #muk .tdchk { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13px; color:var(--txt); } #muk .tdchk input { width:18px; height:18px; accent-color:#2f9c52; }
   #muk .muvol { margin-top:12px; } #muk .muvol span { color:var(--muted); font-size:13px; } #muk .muvol input { flex:1; accent-color:#f5d90a; }
+  #muk .munet { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; margin:-4px 0 12px; color:var(--muted); }
+  #muNetObs.ok { color:#8ff0b0; } #muNetObs.w { color:#ffe066; } #muNetObs.e { color:#ff8a80; font-weight:700; }
   #muMeter { margin:4px 0 10px; } #muCv { display:block; width:100%; height:44px; }
   #muMeter .mmrow { display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--muted); }
   #muDb { font-variant-numeric:tabular-nums; font-weight:700; color:#4cff4c; } #muDb.y { color:#ffff4c; } #muDb.r { color:#ff4c4c; } #muDb.clip { color:#fff; background:#d00; border-radius:4px; padding:0 4px; }
@@ -552,6 +554,7 @@
     <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Música de fondo</span><span class="sum" id="sum-musica"></span></h2>
     <div class="sbody"><div id="muk">
       <div id="muSt" class="must">⚪ Esperando noticias del overlay de OBS…</div>
+      <div id="muNet" class="munet"><span id="muNetObs">⚪ OBS: sin datos</span><span id="muNetMe"></span><span id="muNetOrd"></span></div>
       <div class="mucols">
         <div id="muTrks"></div>
         <div class="muctl">
@@ -614,9 +617,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-12"></script>
-<script src="tanda.js?v=20261203-12"></script>
-<script src="musica.js?v=20261203-12"></script>
+<script src="state.js?v=20261203-14"></script>
+<script src="tanda.js?v=20261203-14"></script>
+<script src="musica.js?v=20261203-14"></script>
 <script>
 {
   const PRESETS = [
@@ -625,7 +628,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-12') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-14') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -1557,13 +1560,25 @@
   // El panel solo guarda en el estado qué suena y desde cuándo; el overlay de OBS reproduce.
   const muM = () => { if (!S.music) S.music = MUS_DEF(); return S.music; };
   var MST = {};   // último informe de cada overlay de OBS conectado (var: el panel puede pintarse antes de llegar aquí)
-  function muOnSt(st, from) { if (!st) return; if (st.state === 'gone') delete MST[from || '?']; else MST[from || '?'] = { st, at: Date.now() }; muPaintSt(); }
-  function muPlay() { const m = muM(); m.on = true; m.seq = (m.seq || 0) + 1; m.at = now(); m.pos = 0; commit(); }
+  var MUP = {}, MUSHIFT = {}, MUORD = '';   // hora en que se presionó cada orden · corrimientos ya aplicados · última confirmación
+  function muOnSt(st, from) {
+    if (!st) return;
+    if (st.state === 'gone') delete MST[from || '?']; else MST[from || '?'] = { st, at: Date.now() };
+    const m = muM();
+    // 4 · OBS tardó en partir pero entró desde el inicio: se corre la barra del panel para seguir sincronizados
+    if (st.shift && st.shift.seq === m.seq && st.shift.at === m.at && m.on && !MUSHIFT[m.seq]) { MUSHIFT[m.seq] = 1; m.at += st.shift.s * 1000; commit(); }
+    // 5 · cuánto tardó OBS en sonar desde que presionaste el botón
+    if (st.state === 'playing' && st.seq === m.seq && MUP[m.seq]) {
+      MUORD = `▶ Última orden: OBS sonó en ${Math.round(performance.now() - MUP[m.seq])} ms` + (st.loadMs != null ? ` (preparar el tema: ${st.loadMs} ms)` : ''); delete MUP[m.seq];
+    }
+    muPaintSt();
+  }
+  function muPlay() { const m = muM(); m.on = true; m.seq = (m.seq || 0) + 1; m.at = now(); m.pos = 0; MUP[m.seq] = performance.now(); MUORD = '⏳ Orden enviada, esperando a OBS…'; commit(); }
   function muStop() { muM().on = false; commit(); }
   function muPick(id) {
     const m = muM(); if (m.track === id && m.on) return;
     m.track = id;
-    if (m.on) { m.seq = (m.seq || 0) + 1; m.at = now(); m.pos = 0; }   // cambio de tema: entra con fundido cruzado
+    if (m.on) { m.seq = (m.seq || 0) + 1; m.at = now(); m.pos = 0; MUP[m.seq] = performance.now(); MUORD = '⏳ Orden enviada, esperando a OBS…'; }   // cambio de tema: entra con fundido cruzado
     commit();
   }
   function muMode(mode) {
@@ -1643,6 +1658,18 @@
     else if (blocked.length) { txt = '⚠ El navegador del overlay bloqueó el sonido. En OBS no pasa; si lo abriste en una pestaña, haz clic en ella una vez.' + n; cls = 'e'; }
     else if (loading) txt = '⏳ El overlay está cargando el tema…';
     else txt = m.on ? '⏳ Esperando que el overlay empiece a sonar…' : '✔ Overlay de OBS conectado · en silencio' + n;
+    // 5 · indicador de respuesta: OBS en línea, su tiempo de respuesta y el de este panel
+    const last = Math.max(0, ...Object.values(MST || {}).map(x => x.at)), age = last ? (Date.now() - last) / 1000 : Infinity;
+    const ortt = all.map(x => x.rtt).filter(x => x >= 0), myr = conn ? conn.rtt() : -1;
+    const on2 = $('muNetObs');
+    const ot = !isFinite(age) ? '⚪ OBS: sin datos todavía' : age < 6 ? `🟢 OBS en línea` + (ortt.length ? ` · responde en ${Math.min(...ortt)} ms` : '') : age < 10 ? `🟡 OBS sin noticias hace ${Math.round(age)} s` : `🔴 OBS sin conexión desde hace ${Math.round(age)} s`;
+    if (on2.textContent !== ot) on2.textContent = ot;
+    on2.className = !isFinite(age) ? '' : age < 6 ? 'ok' : age < 10 ? 'w' : 'e';
+    const mt = online ? `🖥 Este panel: ${myr >= 0 ? myr + ' ms' : 'midiendo…'}` : '🔴 Este panel sin conexión';
+    if ($('muNetMe').textContent !== mt) $('muNetMe').textContent = mt;
+    if ($('muNetOrd').textContent !== MUORD) $('muNetOrd').textContent = MUORD;
+    const rd = all.filter(x => x.total).map(x => x.ready), mx = rd.length ? Math.min(...rd) : -1, tot = MUS_TRACKS.length;
+    if (all.length && mx >= 0) txt += mx >= tot ? ` · ✔ ${tot}/${tot} temas listos en OBS` : ` · ⏳ OBS preparando temas ${mx}/${tot}`;
     if (el.textContent !== txt) el.textContent = txt;
     el.className = 'must ' + cls;
   }

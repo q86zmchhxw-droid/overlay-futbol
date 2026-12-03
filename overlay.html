@@ -5,7 +5,7 @@
 <title>Overlay – Marcador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,700;0,800;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tanda.css?v=20261203-12">
+<link rel="stylesheet" href="tanda.css?v=20261203-14">
 <style>
   :root { --main:#0E4F22; --dark:#082812; --accent:#F9DF19; --ink:#0f0f0f; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -513,9 +513,9 @@
 <div id="np"><div class="disc">♪</div><div class="tx"><small>AHORA SUENA</small><b id="npName"></b></div><div class="eq" id="npEq"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-12"></script>
-<script src="tanda.js?v=20261203-12"></script>
-<script src="musica.js?v=20261203-12"></script>
+<script src="state.js?v=20261203-14"></script>
+<script src="tanda.js?v=20261203-14"></script>
+<script src="musica.js?v=20261203-14"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -1155,17 +1155,19 @@ function fanSVG(f, k, crest) {
   // ===== Música de fondo: el overlay de OBS es el que suena; la vista previa del panel queda en silencio =====
   const PREVIEW = new URLSearchParams(location.search).has('preview');
   // la vista previa del panel no descarga ni reproduce audio (el panel tiene su propio monitor y medidor)
-  const MUS = MusicEngine({ visual: PREVIEW, now: () => Date.now() - clockSkew, onChange: () => musReport(true) });
+  const MUS = MusicEngine({ visual: PREVIEW, fromStart: true, now: () => Date.now() - clockSkew, onChange: () => musReport(true) });
   window.MUS = MUS;
+  if (!PREVIEW) { MUS.warm(); MUS.preloadAll(2500); }   // audio encendido y los 6 temas listos de antemano
   $('npEq').innerHTML = '<i></i>'.repeat(9);
   function musApply() { if (!S) return; try { MUS.apply(S.music, Date.now() - clockSkew); } catch (e) { console.error('música:', e); } }
   let musLast = '', musLastAt = 0;
   function musReport(force) {   // informa al panel si el audio está sonando de verdad (solo el overlay de OBS, no la vista previa)
     if (!conn || PREVIEW) return;
-    const st = { state: MUS.status.state, ctx: MUS.ctxState, track: MUS.trackId, err: MUS.status.err, pos: +MUS.position().toFixed(1) };
+    const st = { state: MUS.status.state, ctx: MUS.ctxState, track: MUS.trackId, err: MUS.status.err, pos: +MUS.position().toFixed(1), ready: MUS.ready, total: MUS_TRACKS.length,
+      seq: MUS.seq, shift: MUS.shift, loadMs: MUS.status.loadMs, rtt: conn.rtt() };
     if (st.state === 'playing' && st.ctx !== 'running') st.state = 'blocked';
     if (st.state === 'blocked' && st.ctx === 'running') st.state = 'playing';
-    const key = st.state + st.ctx + st.track + st.err;
+    const key = st.state + st.ctx + st.track + st.err + st.ready + st.seq + JSON.stringify(st.shift);
     if (force || key !== musLast || Date.now() - musLastAt > 3000) { musLast = key; musLastAt = Date.now(); conn.publishMusicSt(st); }
   }
   function musTick() {

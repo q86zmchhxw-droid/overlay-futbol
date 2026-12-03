@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261203-12';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261203-14';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
@@ -209,12 +209,25 @@ function connectRoom(room, cb) {
   const me = 'ofb_' + Math.random().toString(16).slice(2, 10);
   const client = mqtt.connect(BROKER_URL, {
     clientId: me,
-    keepalive: 30, reconnectPeriod: 2000, connectTimeout: 10000, clean: true
+    keepalive: 10, reconnectPeriod: 1000, connectTimeout: 6000, clean: true   // detecta cortes en ~10 s y reintenta cada 1 s
   });
+  // Vigilancia propia: cada 4 s se manda un "ping" a sí mismo por el servidor. Si no vuelve en 12 s,
+  // la conexión quedó colgada (pasa con servidores públicos) y se fuerza una reconexión.
+  const pingT = base + '/ping/' + me; let lastPong = Date.now(), rtt = -1;
+  setInterval(() => {
+    if (!client.connected) { lastPong = Date.now(); return; }
+    if (Date.now() - lastPong > 12000) {
+      lastPong = Date.now(); status('Reconectando…', false);
+      try { client.end(true, () => { try { client.reconnect(); } catch (e) {} }); } catch (e) {}
+      return;
+    }
+    try { client.publish(pingT, JSON.stringify({ t: Date.now() }), { qos: 0 }); } catch (e) {}
+  }, 4000);
   status('Conectando…', false);
   client.on('connect', () => {
     status('Conectado', true);
-    client.subscribe([base + '/state', base + '/logos', base + '/tick', base + '/rosters', base + '/tanda', base + '/musicst'], { qos: 1 });
+    lastPong = Date.now();
+    client.subscribe([base + '/state', base + '/logos', base + '/tick', base + '/rosters', base + '/tanda', base + '/musicst', pingT], { qos: 1 });
   });
   client.on('reconnect', () => status('Reconectando…', false));
   client.on('offline', () => status('Sin conexión', false));
@@ -222,6 +235,7 @@ function connectRoom(room, cb) {
   client.on('message', (topic, payload, packet) => {
     let data;
     try { data = JSON.parse(payload.toString()); } catch (e) { return; }
+    if (topic === pingT) { lastPong = Date.now(); rtt = Math.max(0, Date.now() - (data.t || Date.now())); cb.onRtt && cb.onRtt(rtt); return; }
     if (data.from && data.from === me) return;   // eco de un mensaje propio: lo local ya está más nuevo
     const retained = !!(packet && packet.retain);
     if (!retained) noteSkew(data.sentAt);
@@ -235,7 +249,8 @@ function connectRoom(room, cb) {
   const pub = (sub, obj, retain, done) =>
     client.publish(base + sub, JSON.stringify(Object.assign({ sentAt: Date.now(), from: me }, obj)), { qos: 1, retain }, done);
   return {
-    client,
+    client, me,
+    rtt: () => rtt,   // tiempo de ida y vuelta al servidor (ms), -1 si aún no se mide
     publishState: (s, done) => pub('/state', { state: s }, true, done),
     publishLogos: (l, done) => pub('/logos', { logos: l }, true, done),
     publishRosters: (r, done) => pub('/rosters', { rosters: r }, true, done),
