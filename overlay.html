@@ -117,6 +117,18 @@
 
   /* aviso de tarjeta bajo el marcador */
   #cardNote { position:absolute; left:170px; top:184px; display:flex; align-items:center; gap:14px; background:rgba(8,12,10,.88); border-left:6px solid #FFD400; padding:10px 24px 10px 16px; border-radius:0 10px 10px 0; font-weight:800; font-size:28px; letter-spacing:.5px; box-shadow:0 10px 24px rgba(0,0,0,.45); }
+  /* ── Tamaños y formas del marcador ── (scale no choca con el transform de bugIn) */
+  #bug { transform-origin:0 0; }
+  body.bug-s #bug { scale:.8; } body.bug-l #bug { scale:1.2; }
+  body.bug-s #cardNote { top:157px; } body.bug-l #cardNote { top:211px; }
+  body.shape-pill #bug .league { border-radius:42px 0 0 42px; padding-left:8px; }
+  body.shape-pill #bug .clock { border-radius:0 42px 42px 0; padding-right:8px; }
+  body.shape-pill #added { border-radius:0 0 22px 22px; }
+  body.shape-pill #bug .sub { border-radius:0 0 18px 18px; }
+  body.shape-angular #bug .league { border-radius:0; clip-path:polygon(26px 0,100% 0,100% 100%,0 100%); padding-left:14px; }
+  body.shape-angular #bug .clock { border-radius:0; clip-path:polygon(0 0,100% 0,calc(100% - 26px) 100%,0 100%); padding-right:18px; }
+  body.shape-angular #added { border-radius:0; clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,16px 100%); }
+  body.shape-angular #bug .sub { clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,14px 100%); padding:6px 34px; }
   #cardNote.red { border-left-color:#E3202A; }
   #cardNote .ico { width:26px; height:36px; border-radius:4px; background:#FFD400; transform:rotate(-8deg); box-shadow:0 2px 6px rgba(0,0,0,.4); }
   #cardNote.red .ico { background:#E3202A; }
@@ -249,7 +261,13 @@
   body.lite #champ .shine { display:none; }
   #champ .cband { position:absolute; left:470px; width:980px; top:500px; display:flex; justify-content:center; }
   #champ .band { display:flex; align-items:center; gap:22px; background:var(--b1); color:var(--fg); font-size:54px; font-weight:800; letter-spacing:4px; padding:6px 40px; border-radius:14px; border:6px solid var(--ac); white-space:nowrap; clip-path:inset(0 50% 0 50%); animation:chOpen .7s cubic-bezier(.3,1,.4,1) 1.1s forwards; }
-  #champ .fb { position:absolute; inset:0; transform-origin:50% 100%; will-change:transform; animation:fzjump .62s cubic-bezier(.3,0,.7,1) infinite alternate; }
+  #champ .fb { position:absolute; inset:0; transform-origin:50% 100%; will-change:transform; animation:chJump 1.05s cubic-bezier(.45,.05,.55,.95) infinite alternate; }
+  @keyframes chJump { from { transform:translateY(0) } to { transform:translateY(-24px) } }
+  #champ .fan.rise { animation:fzrise 1.1s cubic-bezier(.22,1,.36,1) both; }
+  #champ .waveL { animation:chWaveL 1s ease-in-out infinite alternate; } #champ .waveR { animation:chWaveR 1s ease-in-out infinite alternate; }
+  @keyframes chWaveL { from { transform:rotate(-9deg) } to { transform:rotate(9deg) } } @keyframes chWaveR { from { transform:rotate(9deg) } to { transform:rotate(-9deg) } }
+  #champ .pump { animation:chPump .9s ease-in-out infinite alternate; } @keyframes chPump { from { transform:rotate(12deg) } to { transform:rotate(-6deg) } }
+  #champ .head { animation-duration:2.2s; animation-timing-function:ease-in-out; }
   #champ .pole { position:absolute; background:#6b4a2b; border-radius:4px; }
   #champ .flg { position:absolute; } #champ .flg .fs { position:absolute; will-change:transform; } #champ .flg .fs svg { display:block; } #champ .flg .fsh { position:absolute; inset:0; background:#000; opacity:0; }
   #champ .cfx { position:absolute; inset:0; overflow:hidden; z-index:6; }
@@ -483,7 +501,7 @@
 <div id="nosala" class="hidden" style="position:absolute;left:40px;top:40px;background:#c0392b;padding:16px 22px;border-radius:10px;font-size:26px;font-weight:700">Falta el código de sala en la dirección. Copia el link del overlay desde el panel de control.</div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-1"></script>
+<script src="state.js?v=20261203-2"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -504,6 +522,8 @@
     const P = prev;
     const safe = f => { try { f(); } catch (e) { console.error('overlay:', e); } };
     safe(() => document.body.classList.toggle('lite', !!S.lite));
+    safe(() => { const b = document.body.classList, z = ['s','m','l'].includes(S.bugSize) ? S.bugSize : 'm', f = ['classic','pill','angular'].includes(S.bugShape) ? S.bugShape : 'classic';
+      ['s','m','l'].forEach(k => b.toggle('bug-' + k, k === z)); ['classic','pill','angular'].forEach(k => b.toggle('shape-' + k, k === f)); });
     // 1. eventos primero (gol y tarjeta), así ningún otro error los puede bloquear
     safe(() => { if (fresh && P && S.goal && S.goal.id && S.goal.id !== (P.goal || {}).id) playGoal(S.goal.team); });
     safe(() => { if (fresh && P && S.show.bug && S.cardEv && S.cardEv.id && S.cardEv.id !== (P.cardEv || {}).id) playCard(S.cardEv); });
@@ -626,7 +646,8 @@ function fanSVG(f, k, crest) {
     wave:  { L: [[70, 250], [62, 165]], R: [[262, 250], [270, 165]], cl: ['waveL', 'waveR'] },
     clap:  { L: [[96, 238], [150, 182]], R: [[234, 238], [180, 182]], cl: ['clapL', 'clapR'] },
     flag:  { L: [[80, 380], [96, 440]], R: [[268, 245], [262, 150]], cl: ['', ''] },
-    pole:  { L: [[80, 380], [96, 440]], R: [[268, 245], [262, 150]], cl: ['', ''] },
+    pole:  { L: [[70, 250], [62, 165]], R: [[268, 245], [262, 150]], cl: ['waveL', ''] },
+    cheer: { L: [[70, 250], [62, 165]], R: [[270, 248], [255, 150]], cl: ['waveL', 'pump'] },
     scarf: { L: [[60, 250], [70, 160]], R: [[270, 250], [260, 160]], cl: ['', ''] },
     hold:  { L: [[60, 250], [70, 160]], R: [[270, 250], [260, 160]], cl: ['', ''] },
     pump:  { L: [[78, 380], [100, 450]], R: [[270, 248], [255, 150]], cl: ['', 'pump'] }
@@ -862,7 +883,7 @@ function fanSVG(f, k, crest) {
     const ORDER = [[2, 1, 0], [3, 4, 5]], zone = 600;
     ORDER.forEach((ids, side) => ids.forEach((id, j) => {
       const fan = Object.assign({}, FANS[id], { jump: 1 });
-      if (j === 0) fan.prop = 'pole'; else if (j === 2) fan.prop = id === 0 ? 'wave' : 'pump';
+      fan.prop = j === 0 ? 'pole' : (id === 0 || id === 1) ? 'wave' : 'cheer';   // todos con ambos brazos a la vista
       const sc = j === 1 ? .66 : .88, el = document.createElement('div'); el.className = 'fan rise';
       const w = 330 * sc, h = 470 * sc; el.style.width = w + 'px'; el.style.height = h + 'px';
       const x = j === 0 ? -10 : j === 1 ? zone * .5 - w / 2 : zone - w;
@@ -877,7 +898,7 @@ function fanSVG(f, k, crest) {
         const fl = document.createElement('div'); fl.className = 'flg'; fl.style.cssText = `left:${(side ? hx - 4 - 250 : hx + 4) * sc}px;top:${-120 * sc}px;width:${FW}px;height:${FH}px`;
         fl.innerHTML = waveFlag(0, 0, FW, FH, kit, cr, title, 6, .86);
         if (side) fl.querySelectorAll('.fs').forEach((st, k, all) => st.dataset.a = (+all[all.length - 1 - k].dataset.a).toFixed(2));   // ondula más en la punta (afuera)
-        fb.append(pole, fl); champWave(fl, 1150, .17);
+        fb.append(pole, fl); champWave(fl, 1500, .15);
       }
       el.appendChild(fb); box.appendChild(el);
     }));

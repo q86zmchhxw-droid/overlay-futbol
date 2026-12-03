@@ -126,7 +126,7 @@
     .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr select { flex: 1 1 100% !important; width: auto !important; }
     .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
   }
-  #tHg1.on, #tHg2.on, #tCh1.on, #tCh2.on, #tChM1.on, #tChM2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on, [data-pstyle].on { background:var(--green); }
+  #tHg1.on, #tHg2.on, #tCh1.on, #tCh2.on, #tChM1.on, #tChM2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on, [data-pstyle].on, [data-bsize].on, [data-bshape].on { background:var(--green); }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
 </head>
@@ -324,6 +324,8 @@
         <div class="cardrow"><span class="ci r"></span><button data-card="2,red,-1">−</button><b id="r2">0</b><button data-card="2,red,1">+</button></div>
       </div>
     </div>
+    <div class="row"><span>Tamaño:</span><button data-bsize="s">Chico</button><button data-bsize="m">Mediano</button><button data-bsize="l">Grande</button></div>
+    <div class="row"><span>Forma:</span><button data-bshape="classic">▭ Clásica</button><button data-bshape="pill">⬭ Cápsula</button><button data-bshape="angular">▱ Angular</button></div>
     <div class="hint">"¡GOL!" suma 1 y lanza la animación. Con + y − corriges sin animación. Las tarjetas aparecen junto a la abreviatura del equipo.</div>
   </div>
   </section>
@@ -441,7 +443,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-1"></script>
+<script src="state.js?v=20261203-2"></script>
 <script>
 {
   const PRESETS = [
@@ -450,7 +452,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-1') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-2') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -563,7 +565,7 @@
     set('mostrar', on.length ? 'En pantalla: ' + on.join(' · ') : 'Nada en pantalla');
     const oa = $('onair'); if (oa) oa.textContent = on.length ? '🔴 Al aire: ' + on.join(' · ') : 'Nada al aire';
     const lt = document.querySelector('.tabs [data-tab="live"]'); if (lt) lt.classList.toggle('air', on.some(x => x !== 'Marcador'));
-    set('marcador', `${t1.abbr} ${t1.score} – ${t2.score} ${t2.abbr}`);
+    set('marcador', `${t1.abbr} ${t1.score} – ${t2.score} ${t2.abbr} · ${({s:'Chico',l:'Grande'})[S.bugSize] || 'Mediano'} ${({pill:'cápsula',angular:'angular'})[S.bugShape] || 'clásico'}`);
     set('goles', `${(t1.goals || []).length + (t2.goals || []).length} goles registrados`);
     const pc = a => (a || []).filter(x => x === 'g').length; set('penales', `${pc(S.pens.t1)} – ${pc(S.pens.t2)} · ${S.pensStyle === 'bar' ? 'Barra TV' : 'Duelo central'}`);
     set('equipos', `${t1.name} vs ${t2.name}`);
@@ -603,6 +605,8 @@
       if (b.dataset.v !== v) { b.dataset.v = v; b.textContent = lab; const t = document.createElement('span'); t.className = 'tn'; t.textContent = name; b.appendChild(t); b.title = lab + ' ' + name; }
     }));
     [1, 2].forEach(n => { const b = $('tCh' + n), v = '🏆 Campeón: ' + S['team' + n].name; if (b.textContent !== v) b.textContent = v; b.className = 'grow ' + (S.show.champ === n ? 'on' : 'off'); });
+    document.querySelectorAll('[data-bsize]').forEach(b => b.className = (S.bugSize || 'm') === b.dataset.bsize ? 'on' : '');
+    document.querySelectorAll('[data-bshape]').forEach(b => b.className = (S.bugShape || 'classic') === b.dataset.bshape ? 'on' : '');
     document.querySelectorAll('[data-pstyle]').forEach(b => b.className = (S.pensStyle === 'bar' ? 'bar' : 'duel') === b.dataset.pstyle ? 'on' : '');
     $('liteTg').className = 'grow ' + (S.lite ? 'on' : '');
     document.querySelectorAll('[data-kit]').forEach(x => { if (document.activeElement !== x) x.value = S['team' + x.dataset.kit].kit || 'qui'; });
@@ -881,6 +885,8 @@
   [1, 2].forEach(n => $('tHg' + n).onclick = () => { S.show.holo = S.show.holo === n ? 0 : n; commit(); });
   $('hgGlass').onclick = () => { S.holoStyle = 'glass'; commit(); };
   $('hgSolid').onclick = () => { S.holoStyle = 'solid'; commit(); };
+  document.querySelectorAll('[data-bsize]').forEach(b => b.onclick = () => { S.bugSize = b.dataset.bsize; commit(); });
+  document.querySelectorAll('[data-bshape]').forEach(b => b.onclick = () => { S.bugShape = b.dataset.bshape; commit(); });
   document.querySelectorAll('[data-pstyle]').forEach(b => b.onclick = () => { S.pensStyle = b.dataset.pstyle; commit(); });
   $('liteTg').onclick = () => { S.lite = !S.lite; commit(); };
   [1, 2].forEach(n => $('tCh' + n).onclick = $('tChM' + n).onclick = () => { S.show.champ = S.show.champ === n ? 0 : n; commit(); });

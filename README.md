@@ -29,6 +29,7 @@ Mientras uses el mismo código de sala, no tienes que volver a configurar OBS.
 - **¡GOL!** suma un gol y lanza la animación. **+ / −** corrigen sin animación.
 - **Fijar** pone el reloj en un tiempo exacto (ej. `40:00` al empezar el 2T).
 - **Marcador / Presentación / Entretiempo / Resultado** muestran u ocultan cada pieza.
+- **Tamaño y forma del marcador** (sección Marcador): 3 tamaños (Chico 80 %, Mediano original, Grande 120 %) y 3 formas (Clásica, Cápsula con puntas redondas, Angular con cortes diagonales). Tarjetas, LED, adición, franja y aviso de tarjeta se ajustan solos. Versión anterior: rama `respaldo-antes-estilos`.
 - **Tarjetas** amarillas y rojas por equipo (aparecen junto a la abreviatura en el marcador).
 - **LED rojo** junto al reloj: encendido y parpadeando mientras el cronómetro corre.
 - **Aviso de tarjeta**: al sumar una amarilla o roja aparece bajo el marcador "TARJETA AMARILLA/ROJA · EQUIPO" por unos segundos.
@@ -73,7 +74,7 @@ En la sección Penales del panel eliges el diseño en pantalla: **⚔️ Duelo c
 
 ## Banner CAMPEÓN
 
-En la pestaña **Durante el partido → Campeón**, el botón **🏆 Campeón: [equipo]** muestra una cinta flameante con los colores del equipo campeón (según su "Camiseta de los hinchas"), sus escudos, la franja "SUB 17 · 2026", 6 hinchas saltando con banderas, gritos de alegría, papel picado en toda la pantalla y fuegos artificiales. El título y la franja se pueden editar. Con `&fondo=verde` el verde de Los Placeres sale oscuro para el chroma. Versión anterior: rama `respaldo-antes-campeon`.
+En la pestaña **Durante el partido → Campeón**, el botón **🏆 Campeón: [equipo]** muestra una cinta flameante con los colores del equipo campeón (según su "Camiseta de los hinchas"), sus escudos, la franja "SUB 17 · 2026", 6 hinchas saltando con banderas (todos con ambos brazos arriba, movimientos suaves), gritos de alegría, papel picado en toda la pantalla y fuegos artificiales. El título y la franja se pueden editar. Con `&fondo=verde` el verde de Los Placeres sale oscuro para el chroma. Versión anterior: rama `respaldo-antes-campeon`.
 
 ## Holograma (camino a la final)
 
