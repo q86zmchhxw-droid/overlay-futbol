@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261203-10';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261203-11';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
@@ -32,6 +32,7 @@ const DEFAULT_STATE = {
   cardEv: { team: 0, type: '', id: 0 },
   bugSize: 'm',         // tamaño del marcador: 's' chico · 'm' mediano · 'l' grande
   bugShape: 'classic',  // forma: 'classic' redondeado · 'pill' cápsula · 'angular' cortes diagonales
+  music: { on: false, track: 'ini1', mode: 'loop', seq: 0, at: 0, pos: 0, duck: false, vol: 0.8, np: true },   // música de fondo: tema, modo (loop/full), desde cuándo (at/pos), bajar para hablar, volumen, aviso "Ahora suena"
   tanda: { on: false, mode: 'manual', cur: '', at: 0, prof: 'ent' },   // prof: perfil al aire (ini = Comienzo, ent = Entretiempo, fin = Final)   // tanda comercial: encendida, modo, bloque (id) y hora de inicio
   pensStyle: 'duel',     // diseño del cuadro de penales: 'duel' (duelo central) | 'bar' (barra inferior TV)
   pens: { t1: [], t2: [], slots: 5 }
@@ -199,7 +200,8 @@ function clockMs(c) {
   return c.baseMs + (c.running ? (Date.now() - clockSkew) - c.startedAt : 0);
 }
 
-// Conecta a la sala. Callbacks: onState(state, retained), onLogos(logos), onRosters, onTanda(contenido de la tanda), onStatus(texto, ok)
+// Conecta a la sala. Callbacks: onState(state, retained), onLogos(logos), onRosters, onTanda(contenido de la tanda),
+// onMusicSt(estado del audio en el overlay de OBS), onStatus(texto, ok)
 function connectRoom(room, cb) {
   const base = TOPIC_BASE + room;
   const status = (t, ok) => cb.onStatus && cb.onStatus(t, ok);
@@ -212,7 +214,7 @@ function connectRoom(room, cb) {
   status('Conectando…', false);
   client.on('connect', () => {
     status('Conectado', true);
-    client.subscribe([base + '/state', base + '/logos', base + '/tick', base + '/rosters', base + '/tanda'], { qos: 1 });
+    client.subscribe([base + '/state', base + '/logos', base + '/tick', base + '/rosters', base + '/tanda', base + '/musicst'], { qos: 1 });
   });
   client.on('reconnect', () => status('Reconectando…', false));
   client.on('offline', () => status('Sin conexión', false));
@@ -227,6 +229,7 @@ function connectRoom(room, cb) {
     else if (topic.endsWith('/logos')) cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos), data.sentAt || 0);
     else if (topic.endsWith('/rosters')) cb.onRosters && cb.onRosters(data.rosters || {}, data.sentAt || 0);
     else if (topic.endsWith('/tanda')) cb.onTanda && cb.onTanda(data.tanda || null, data.sentAt || 0);
+    else if (topic.endsWith('/musicst')) cb.onMusicSt && cb.onMusicSt(data.st || null, data.from || '', data.sentAt || 0);
   });
   // done(err) se llama cuando el servidor confirma que recibió el mensaje (o si falla)
   const pub = (sub, obj, retain, done) =>
@@ -237,6 +240,7 @@ function connectRoom(room, cb) {
     publishLogos: (l, done) => pub('/logos', { logos: l }, true, done),
     publishRosters: (r, done) => pub('/rosters', { rosters: r }, true, done),
     publishTanda: (t, done) => pub('/tanda', { tanda: t }, true, done),
+    publishMusicSt: st => pub('/musicst', { st }, false),   // el overlay de OBS informa si está sonando (no se guarda)
     tick: () => pub('/tick', {}, false)
   };
 }

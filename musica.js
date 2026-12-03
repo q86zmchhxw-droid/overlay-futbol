@@ -1,0 +1,158 @@
+// Música de fondo (compartido por panel y overlay).
+// El panel solo guarda en el estado QUÉ suena y DESDE CUÁNDO; el overlay (la fuente de OBS) es el que reproduce.
+// Temas de Pixabay (licencia de contenido Pixabay: uso gratis, también comercial). ls/le = parte que se repite en loop,
+// encontrada por análisis (dos momentos que suenan igual), dur = duración total.
+const MUS_TRACKS = [
+  { id: 'ini1', prof: 'ini', ic: '🏟️', name: 'Epic Sport', by: 'Tunetank', desc: 'Épico orquestal', file: 'musica/epic-sport.mp3', ls: 45.9523, le: 135.4068, dur: 149.4988 },
+  { id: 'ini2', prof: 'ini', ic: '🎺', name: 'Sport Motivational', by: 'The_Mountain', desc: 'Orquestal motivador', file: 'musica/sport-motivational.mp3', ls: 10.24, le: 100.24, dur: 111.4645 },
+  { id: 'ent1', prof: 'ent', ic: '⚡', name: 'Energetic Action Sport', by: 'AlexGrohl', desc: 'Rock de acción', file: 'musica/energetic-action-sport.mp3', ls: 24.0327, le: 91.2327, dur: 106.24 },
+  { id: 'ent2', prof: 'ent', ic: '🎸', name: 'Action Rock', by: 'The_Mountain', desc: 'Hard rock', file: 'musica/action-rock.mp3', ls: 21.4785, le: 107.7706, dur: 124.7608 },
+  { id: 'fin1', prof: 'fin', ic: '🏆', name: 'Winner Champions Victory', by: 'MFCC', desc: 'Triunfal alegre', file: 'musica/winner-champions-victory.mp3', ls: 25.1008, le: 110.9955, dur: 121.7045 },
+  { id: 'fin2', prof: 'fin', ic: '🔥', name: 'Motivation Epic Rock', by: 'AlexGrohl', desc: 'Rock épico', file: 'musica/motivation-epic-rock.mp3', ls: 26.0992, le: 88.8685, dur: 119.1184 },
+];
+const MUS_PROFS = [['ini', 'Comienzo', '🟢'], ['ent', 'Entretiempo', '⏸️'], ['fin', 'Final', '🏁']];
+const MUS_DEF = () => ({ on: false, track: 'ini1', mode: 'loop', seq: 0, at: 0, pos: 0, duck: false, vol: 0.8, np: true });
+const MUS_XF = 0.25;      // cruce horneado en la unión del loop (s)
+const MUS_FADE = 1.2;     // fundido de entrada/salida (s)
+const MUS_DUCK = 0.25;    // nivel con "Bajar para hablar"
+const musTrack = id => MUS_TRACKS.find(t => t.id === id) || MUS_TRACKS[0];
+const musFmt = s => Math.floor(Math.max(0, s) / 60) + ':' + String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0');
+// ¿puede pasar a loop desde la posición p? (si ya pasó la parte que se repite, termina con su final)
+const musCanLoop = (t, p) => p < t.le - MUS_XF - 0.22;
+// Posición (segundos del tema) según el estado, en el instante "now" (ms, reloj ya corregido).
+function musPos(m, now) {
+  const t = musTrack(m.track);
+  let p = (m.pos || 0) + Math.max(0, (now - (m.at || now)) / 1000);
+  const loop = m.mode === 'loop' && (m.pos || 0) < t.le;
+  if (loop && p >= t.le) p = t.ls + ((p - t.le) % (t.le - t.ls));
+  return { p: Math.min(p, t.dur), ended: !loop && p >= t.dur, loop, t };
+}
+
+// ===================== Motor de audio (solo en el overlay) =====================
+function MusicEngine(opts) {
+  const o = Object.assign({ muted: false }, opts || {});
+  let ctx, master, duckG, outG, an, live = null, cfg = MUS_DEF(), want = null, gen = 0;
+  const bufs = new Map(), loopBufs = new Map(), loading = new Map();
+  const status = { state: 'idle', err: '' };   // idle | loading | playing | blocked | error
+  function audio() {
+    if (ctx) return ctx;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); duckG = ctx.createGain(); outG = ctx.createGain(); an = ctx.createAnalyser(); an.fftSize = 128;
+    master.gain.value = cfg.vol; duckG.gain.value = cfg.duck ? MUS_DUCK : 1; outG.gain.value = o.muted ? 0 : 1;
+    duckG.connect(master); master.connect(an); an.connect(outG); outG.connect(ctx.destination);
+    const wake = () => { if (ctx.state === 'suspended') ctx.resume(); };
+    addEventListener('pointerdown', wake); addEventListener('keydown', wake);
+    // si el navegador tenía el sonido bloqueado y se desbloquea, se vuelve a alinear con el momento correcto
+    ctx.addEventListener('statechange', () => {
+      o.onChange && o.onChange();
+      if (ctx.state !== 'running' || !live || !cfg.on) return;
+      const P = musPos(cfg, o.now ? o.now() : Date.now()), buf = bufs.get(live.t.id);
+      if (!buf || P.ended || live.t.id !== P.t.id) return;
+      if (Math.abs(headAt(live, ctx.currentTime) - P.p) > 0.5) { const old = live; live = start(live.t, buf, P.loop, P.p, 0, 0.35); fadeOut(old, 0.2); }
+    });
+    return ctx;
+  }
+  function load(t) {
+    if (bufs.has(t.id)) return Promise.resolve(bufs.get(t.id));
+    if (loading.has(t.id)) return loading.get(t.id);
+    const pr = fetch(t.file).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .then(ab => audio().decodeAudioData(ab))
+      .then(b => {
+        bufs.set(t.id, b); loading.delete(t.id);
+        // se guardan como máximo 3 temas decodificados (cada uno ocupa bastante memoria)
+        while (bufs.size > 3) { const k = [...bufs.keys()].find(k => !live || k !== live.t.id); bufs.delete(k); loopBufs.delete(k); }
+        return b;
+      })
+      .catch(e => { loading.delete(t.id); throw e; });
+    loading.set(t.id, pr); return pr;
+  }
+  function loopBuffer(t, buf) {
+    if (loopBufs.has(t.id)) return loopBufs.get(t.id);
+    const b = ctx.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate), sr = buf.sampleRate;
+    const a = Math.round(t.ls * sr), e = Math.round(t.le * sr), f = Math.round(MUS_XF * sr);
+    for (let c = 0; c < buf.numberOfChannels; c++) {
+      const s = buf.getChannelData(c), d = b.getChannelData(c); d.set(s);
+      for (let i = 0; i < f; i++) { const r = i / f; d[e - f + i] = s[e - f + i] * Math.sqrt(1 - r) + s[a - f + i] * Math.sqrt(r); }
+    }
+    loopBufs.set(t.id, b); return b;
+  }
+  function start(t, buf, loop, offset, at, fade, prevFadeStart) {
+    const g = ctx.createGain(), s = ctx.createBufferSource(), sr = buf.sampleRate;
+    s.buffer = loop ? loopBuffer(t, buf) : buf; s.connect(g); g.connect(duckG);
+    if (loop) { s.loop = true; s.loopStart = Math.round(t.ls * sr) / sr; s.loopEnd = Math.min(buf.length, Math.round(t.le * sr)) / sr; }
+    const when = at || ctx.currentTime + 0.06;
+    if (fade) { g.gain.setValueAtTime(0.0001, when); g.gain.exponentialRampToValueAtTime(1, when + fade); }
+    else if (prevFadeStart !== undefined && when < prevFadeStart + MUS_FADE) {
+      g.gain.setValueAtTime(0.0001 * Math.pow(1e4, (when - prevFadeStart) / MUS_FADE), when); g.gain.exponentialRampToValueAtTime(1, prevFadeStart + MUS_FADE);
+    } else g.gain.setValueAtTime(1, when);
+    s.start(when, Math.max(0, offset));
+    const L = { t, s, g, when, off: Math.max(0, offset), loop, seq: cfg.seq, fadeStart: fade ? when : prevFadeStart };
+    s.onended = () => { if (live === L) { live = null; status.state = 'idle'; o.onChange && o.onChange(); } };
+    return L;
+  }
+  function headAt(L, T) {
+    let p = L.off + Math.max(0, T - L.when);
+    if (L.loop) { const a = L.s.loopStart, b = L.s.loopEnd; if (p >= b) p = a + ((p - b) % (b - a)); }
+    return p;
+  }
+  function fadeOut(L, sec) {
+    if (!L) return; const now = ctx.currentTime;
+    L.g.gain.cancelScheduledValues(now); L.g.gain.setValueAtTime(Math.max(L.g.gain.value, 0.0001), now);
+    L.g.gain.exponentialRampToValueAtTime(0.0001, now + sec);
+    L.s.onended = null; try { L.s.stop(now + sec + 0.05); } catch (e) {}
+  }
+  // cambio de modo sin reiniciar: corte en la misma muestra
+  function switchMode(loop) {
+    const L = live, t = L.t, buf = bufs.get(t.id); if (!buf) return;
+    let T = ctx.currentTime + 0.08, ph = headAt(L, T);
+    const zone = t.le - MUS_XF - 0.02;
+    if (loop && !musCanLoop(t, ph)) return;
+    if (!loop && L.loop && ph >= zone && ph < t.le) T += (t.le - ph) + 0.03;
+    T = Math.round(T * ctx.sampleRate) / ctx.sampleRate; ph = headAt(L, T);
+    if (ph >= buf.duration - 0.05) return;
+    live = start(t, buf, loop, ph, T, 0, L.fadeStart);
+    L.s.onended = null; try { L.s.stop(T); } catch (e) {}
+  }
+  function stopAll(sec) { if (live) { fadeOut(live, sec); live = null; } }
+  // Aplica el estado que llega del panel. now = ms con el reloj corregido.
+  async function apply(m, now) {
+    const prev = cfg; cfg = Object.assign(MUS_DEF(), m || {});
+    if (ctx) {
+      const n = ctx.currentTime;
+      if (prev.vol !== cfg.vol) master.gain.setTargetAtTime(cfg.vol, n, 0.05);
+      if (prev.duck !== cfg.duck) { duckG.gain.cancelScheduledValues(n); duckG.gain.setValueAtTime(duckG.gain.value, n); duckG.gain.linearRampToValueAtTime(cfg.duck ? MUS_DUCK : 1, n + 0.6); }
+    }
+    const t = musTrack(cfg.track);
+    if (!cfg.on) { if (ctx) stopAll(MUS_FADE); want = null; status.state = 'idle'; load(t).catch(() => {}); return; }   // apagada: deja listo el tema elegido
+    const P = musPos(cfg, now);
+    if (P.ended) { if (ctx) stopAll(0.4); status.state = 'idle'; return; }
+    // mismo tema y misma "reproducción": solo puede haber cambiado el modo
+    if (live && live.t.id === t.id && live.seq === cfg.seq) { if (live.loop !== P.loop) switchMode(P.loop); return; }
+    const my = ++gen; want = cfg.seq;
+    status.state = 'loading'; o.onChange && o.onChange();
+    let buf;
+    try { audio(); buf = await load(t); } catch (e) { if (my === gen) { status.state = 'error'; status.err = String(e.message || e); o.onChange && o.onChange(); } return; }
+    if (my !== gen || !cfg.on || cfg.seq !== want) return;   // llegó otra orden mientras cargaba
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});   // sin esperar: si está bloqueado, sigue al desbloquearse
+    const P2 = musPos(cfg, o.now ? o.now() : Date.now());
+    if (P2.ended) return;
+    const old = live;
+    const fresh = P2.p < 2;   // recién iniciado: entra con fundido largo; si es una conexión tardía, entra rápido
+    live = start(t, buf, P2.loop, P2.p, 0, fresh ? MUS_FADE : 0.35);
+    if (old) fadeOut(old, MUS_FADE * 1.6);
+    status.state = ctx.state === 'running' ? 'playing' : 'blocked'; status.err = '';
+    o.onChange && o.onChange();
+  }
+  return {
+    apply, status,
+    setMuted(v) { o.muted = !!v; if (outG) outG.gain.setTargetAtTime(v ? 0 : 1, ctx.currentTime, 0.03); },
+    get muted() { return o.muted; },
+    get ctxState() { return ctx ? ctx.state : 'none'; },
+    get playing() { return !!live; },
+    get trackId() { return live ? live.t.id : null; },
+    position() { return live ? headAt(live, ctx.currentTime) : 0; },
+    levels() { if (!an) return null; const d = new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(d); return d; },
+    rms() { if (!an) return 0; const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); return Math.sqrt(b.reduce((a, v) => a + v * v, 0) / b.length); },
+    _debug: () => ({ live, ctx, bufs, loopBufs, headAt })
+  };
+}
