@@ -554,8 +554,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-6"></script>
-<script src="tanda.js?v=20261203-6"></script>
+<script src="state.js?v=20261203-7"></script>
+<script src="tanda.js?v=20261203-7"></script>
 <script>
 {
   const PRESETS = [
@@ -564,7 +564,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-6') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-7') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -839,6 +839,7 @@
     if (t === 'num') return `<div class="tdf"><label>${label}</label><input type="number" min="3" max="60" data-tdp="${p}" value="${e(v)}"></div>`;
     if (t === 'area') return `<div class="tdf"><label>${label}</label><textarea data-tdp="${p}">${e(v)}</textarea></div>`;
     if (t === 'color') return `<div class="tdf inl"><label>${label}</label><input type="color" data-tdp="${p}" value="${e(v || '#ffffff')}"></div>`;
+    if (t === 'sel') return `<div class="tdf"><label>${label}</label><select data-tdp="${p}">${f[3].map(([val, txt]) => `<option value="${val}" ${(v || f[3][0][0]) === val ? 'selected' : ''}>${txt}</option>`).join('')}</select>${k === 'media' ? `<div class="hint">🎬 Video: ${TND_VIDEOS.length} repeticiones optimizadas (720p, sin audio) que se reproducen una tras otra en bucle, solo mientras el bloque está al aire.</div>` : ''}</div>`;
     if (t === 'img') return `<div class="tdf"><label>${label}</label>${tdImgField(v, p)}</div>`;
     if (t === 'list') {
       const sub = f[3], max = f[4], arr = v || [];

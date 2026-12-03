@@ -14,7 +14,7 @@ const TND_TYPES = {
   avA:   { name: 'Aviso pantalla completa', f: [['brand', 'Negocio', 'text'], ['img', 'Foto del producto', 'img'], ['icon', 'Ícono si no hay foto (emoji)', 'text'], ['head', 'Título (Enter = 2ª línea)', 'area'], ['desc', 'Descripción', 'text'], ['pTop', 'Texto sobre el precio', 'text'], ['price', 'Precio u oferta', 'text'], ['pBot', 'Texto bajo el precio', 'text'], ['phone', 'Teléfono', 'text'], ['addr', 'Dirección', 'text'], ['circ', 'Color del círculo', 'color'], ['tag', 'Color del sello', 'color'], ['bar', 'Color de la barra inferior', 'color']] },
   avB:   { name: 'Aviso marco en L', f: [['logo', 'Logo', 'img'], ['icon', 'Ícono si no hay logo (emoji)', 'text'], ['name', 'Nombre (Enter = 2ª línea)', 'area'], ['slogan', 'Lema', 'text'], ['offers', 'Ofertas que rotan · una por línea: texto | destacado | texto chico', 'area'], ['ticker', 'Cinta inferior (separa con ·)', 'text'], ['contact', 'Contacto', 'text'], ['col', 'Color del marco', 'color'], ['col2', 'Color del marco (degradado)', 'color']] },
   avC:   { name: 'Muro de auspiciadores', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['items', 'Auspiciadores (hasta 9)', 'list', [['img', 'Logo', 'img'], ['icon', 'Ícono (emoji)', 'text'], ['name', 'Nombre', 'text'], ['cat', 'Rubro', 'text']], 9]] },
-  promo: { name: 'Autopromoción', f: [['q1', 'Pregunta', 'text'], ['q2', 'Pregunta (destacado)', 'text'], ['items', 'Lista (una por línea)', 'area'], ['img', 'Foto o captura (en vez de la maqueta)', 'img'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text']] },
+  promo: { name: 'Autopromoción', f: [['q1', 'Pregunta', 'text'], ['q2', 'Pregunta (destacado)', 'text'], ['items', 'Lista (una por línea)', 'area'], ['media', 'Pantalla inclinada', 'sel', [['draw', '🏟️ Dibujo: cancha con el marcador'], ['video', '🎬 Video: 2 repeticiones en secuencia y bucle'], ['photo', '🖼️ Foto: la que subas abajo']]], ['img', 'Foto (para la opción Foto)', 'img'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text']] },
   tor:   { name: 'Próximos partidos', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['items', 'Partidos (hasta 4)', 'list', [['date', 'Fecha', 'text'], ['time', 'Hora', 'text'], ['home', 'Local', 'text'], ['away', 'Visita', 'text']], 4], ['msg', 'Mensaje final', 'text']] },
   close: { name: 'Cortina de salida', sync: 'Los escudos son los de los equipos del marcador.', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['secs', 'Segundos de cuenta regresiva', 'num']] }
 };
@@ -27,7 +27,7 @@ const TND_BASE = {
   avC:   { dur: 10, small: 'GRACIAS A', title: 'AUSPICIAN ESTA TRANSMISIÓN', items: [
     { img: '', icon: '⚽', name: 'DEPORTES EL GOLAZO', cat: 'ARTÍCULOS DEPORTIVOS' }, { img: '', icon: '🥪', name: 'SANGUCHERÍA LA ESQUINA', cat: 'COMIDA RÁPIDA' }, { img: '', icon: '🔧', name: 'FERRETERÍA EL TORNILLO', cat: 'HERRAMIENTAS' },
     { img: '', icon: '🚗', name: 'TALLER DON LUCHO', cat: 'MECÁNICA' }, { img: '', icon: '🥖', name: 'PANADERÍA TRIGO DE ORO', cat: 'PAN AMASADO' }, { img: '', icon: '💊', name: 'FARMACIA DEL BARRIO', cat: 'SALUD' }] },
-  promo: { dur: 12, q1: '¿QUIERES TU PARTIDO', q2: 'TRANSMITIDO ASÍ?', items: 'Marcador y estadísticas en vivo\nRepeticiones de goles\nGráficos 3D, hologramas y celebraciones\nEn vivo por Instagram, YouTube o Facebook', img: '', ig: '@tu_cuenta', wa: '+56 9 XXXX XXXX' },
+  promo: { dur: 12, media: 'video', q1: '¿QUIERES TU PARTIDO', q2: 'TRANSMITIDO ASÍ?', items: 'Marcador y estadísticas en vivo\nRepeticiones de goles\nGráficos 3D, hologramas y celebraciones\nEn vivo por Instagram, YouTube o Facebook', img: '', ig: '@tu_cuenta', wa: '+56 9 XXXX XXXX' },
   tor:   { dur: 10, small: 'NO TE LO PIERDAS', title: 'PRÓXIMOS PARTIDOS', items: [
     { date: 'SÁB 12 DIC', time: '16:00 hrs', home: 'VILLA ALEMANA', away: 'LIMACHE' }, { date: 'DOM 13 DIC', time: '11:00 hrs', home: 'CONCÓN', away: 'QUILPUÉ' }, { date: 'DOM 13 DIC', time: '17:30 hrs', home: 'VIÑA DEL MAR', away: 'VALPARAÍSO' }], msg: '📺 Transmisiones en vivo por nuestro Instagram · ¡Gracias por acompañarnos!' },
   close: { dur: 11, small: 'VOLVEMOS A LA CANCHA', title: 'COMIENZA EL SEGUNDO TIEMPO', secs: 10 }
@@ -54,6 +54,9 @@ const TND_TPL = [
   { type: 'avC', ic: '🧱', desc: 'Logos de todos los auspiciadores', b: { small: 'GRACIAS A', title: 'AUSPICIAN ESTA TRANSMISIÓN', items: [{ img: '', icon: '⭐', name: 'AUSPICIADOR 1', cat: 'RUBRO' }, { img: '', icon: '⭐', name: 'AUSPICIADOR 2', cat: 'RUBRO' }, { img: '', icon: '⭐', name: 'AUSPICIADOR 3', cat: 'RUBRO' }] } }
 ];
 const TND_OTHER = ['open', 'res', 'promo', 'tor', 'close'];
+// Videos de la autopromoción (720p, sin audio): se reproducen uno tras otro, en bucle
+const TND_VIDEOS = ['videos/promo1.mp4', 'videos/promo2.mp4'];
+const TND_media = b => b.media || (b.img ? 'photo' : 'draw');
 const TND_OIC = { open: '🎬', res: '📊', promo: '📣', tor: '📅', close: '⏱️' };
 const TND_NOSTRIP = ['open', 'close', 'avA', 'avB', 'res'];
 
@@ -70,7 +73,7 @@ function TND_sig(b, S, L) {
   if (b.type === 'res') return JSON.stringify(m);
   if (b.type === 'close') return m[0].logo + '|' + m[1].logo;
   if (b.type === 'open') return b.logo ? '' : (L && L.league) || '';
-  if (b.type === 'promo') return m.map(x => x.abbr + x.score).join('|') + (L && L.league ? 'L' : '');
+  if (b.type === 'promo') return TND_media(b) === 'draw' ? m.map(x => x.abbr + x.score).join('|') + (L && L.league ? 'L' : '') : '';
   return '';
 }
 
@@ -118,7 +121,8 @@ function TND_render(b, S, L) {
     }
     case 'promo': return `<div class="q">${e(b.q1)} <em>${e(b.q2)}</em></div>
       <ul>${TND_lines(b.items).map((l, i) => `<li style="animation-delay:${.8 + i * .2}s">${e(l)}</li>`).join('')}</ul>
-      ${b.img ? `<div class="mock photo">${img(b.img)}</div>` : `<div class="mock"><div class="pitch"></div><div class="mb"><i class="y">${L && L.league ? `<img src="${e(L.league)}" alt="" style="height:30px">` : 'LIGA'}</i><i>${e(m[0].abbr)}</i><i class="y">${e(m[0].score)} - ${e(m[1].score)}</i><i>${e(m[1].abbr)}</i><i class="d">45:00</i></div><div class="rec">● EN VIVO</div><div class="pl">⚽</div></div>`}
+      ${TND_media(b) === 'video' ? `<div class="mock vid"><video muted playsinline preload="auto"></video><video muted playsinline preload="auto"></video><div class="rec">● EN VIVO</div></div>`
+        : TND_media(b) === 'photo' && b.img ? `<div class="mock photo">${img(b.img)}</div>` : `<div class="mock"><div class="pitch"></div><div class="mb"><i class="y">${L && L.league ? `<img src="${e(L.league)}" alt="" style="height:30px">` : 'LIGA'}</i><i>${e(m[0].abbr)}</i><i class="y">${e(m[0].score)} - ${e(m[1].score)}</i><i>${e(m[1].abbr)}</i><i class="d">45:00</i></div><div class="rec">● EN VIVO</div><div class="pl">⚽</div></div>`}
       <div class="ct">${b.ig ? `<div><span style="background:linear-gradient(45deg,#f9a03f,#d62976,#962fbf)">◎</span>${e(b.ig)}</div>` : ''}${b.wa ? `<div><span style="background:#25D366">✆</span>${e(b.wa)}</div>` : ''}</div>`;
     case 'tor': return `<div class="lead"><small>${e(b.small)}</small>${e(b.title)}</div>
       <div class="fxs">${(b.items || []).slice(0, 4).map((f, i) => `<div class="fx" style="animation-delay:${.3 + i * .2}s"><div class="dt">${e(f.date)}<small>${e(f.time)}</small></div><div class="t">${e(f.home)}</div><div class="vs">VS</div><div class="t r">${e(f.away)}</div></div>`).join('')}</div>
@@ -138,10 +142,15 @@ function TND_strip(T, S, L) {
 // Textos largos: se achican solos hasta caber (mide el texto real, sin afectar las animaciones)
 const TND_FIT = { open: [['.ttl', 1780], ['.sub', 1780]], res: [['.hd', 1260], ['.num', 470], ['.tm b', 400], ['.gl', 560], ['.crd', 560]], pres: [['.lead', 1800], ['.spn .nm', 560], ['.spn .nm small', 560], ['.info', 1800]],
   avA: [['.brand', 900], ['.h', 920], ['.d', 900], ['.tag b', 280], ['.bot span', 820]], avB: [['.lft .nm', 390], ['.lft .nm small', 390], ['.rot div', 360], ['.btm .ph', 1400]],
-  avC: [['.lead', 1700], ['.lg b', 400], ['.lg small', 400]], promo: [['.q', 1000], ['li', 960], ['.ct div', 560]], tor: [['.lead', 1700], ['.fx .t', 500], ['.fx .dt', 220], ['.msg', 1800]], close: [['.ttl', 1800]], strip: [['.s', 1100]] };
+  avC: [['.lead', 1700], ['.lg b', 400], ['.lg small', 400]], promo: [['.q', 1000, 330], ['li', 960], ['.ct div', 560]], tor: [['.lead', 1700], ['.fx .t', 500], ['.fx .dt', 220], ['.msg', 1800]], close: [['.ttl', 1800]], strip: [['.s', 1100]] };
 function TND_fit(e, ty) {
   ty = ty || (e.className.match(/k-(\w+)/) || [])[1]; if (!TND_FIT[ty]) return;
-  for (const [sel, max] of TND_FIT[ty]) e.querySelectorAll(sel).forEach(x => {
+  for (const [sel, max, maxH] of TND_FIT[ty]) e.querySelectorAll(sel).forEach(x => {
+    if (maxH) {   // texto que se corta en varias líneas: se achica solo si pasa del alto disponible
+      x.style.fontSize = ''; let fs = parseFloat(getComputedStyle(x).fontSize); const min = fs * .4;
+      while (x.offsetHeight > maxH && fs > min) { fs *= .94; x.style.fontSize = fs + 'px'; }
+      return;
+    }
     x.style.fontSize = ''; x.style.whiteSpace = 'nowrap'; x.style.width = 'max-content';
     let fs = parseFloat(getComputedStyle(x).fontSize); const min = fs * .4;
     while (x.offsetWidth > max && fs > min) { fs *= .94; x.style.fontSize = fs + 'px'; }
@@ -220,4 +229,21 @@ function TND_distribute(T, total) {
   ids.sort((a, b) => (out[b] - floor[b]) - (out[a] - floor[a]) || (TND_PRIO[byId[b].type] || 1) - (TND_PRIO[byId[a].type] || 1));
   for (let k = 0; rest > 0; k = (k + 1) % ids.length) { floor[ids[k]]++; rest--; }
   return { ok: true, durs: floor };
+}
+
+// Reproduce los videos de la pantalla inclinada en secuencia y bucle (dos reproductores alternados: sin cortes negros)
+function TND_vid(e, play) {
+  const box = e && e.querySelector('.mock.vid'); if (!box) return;
+  const vs = box.querySelectorAll('video'), list = TND_VIDEOS;
+  if (!play) { vs.forEach(v => v.pause()); return; }
+  if (!box._init) {
+    box._init = true; box._k = 0;
+    vs[0].src = list[0]; vs[1].src = list[1 % list.length]; vs[0].classList.add('show');
+    vs.forEach((v, j) => v.addEventListener('ended', () => {
+      const nxt = vs[1 - j]; box._k = (box._k + 1) % list.length;
+      nxt.currentTime = 0; nxt.play().catch(() => {}); nxt.classList.add('show'); v.classList.remove('show');
+      setTimeout(() => { v.src = list[(box._k + 1) % list.length]; v.load(); }, 400);   // deja listo el siguiente
+    }));
+  }
+  const cur = box.querySelector('video.show') || vs[0]; cur.play().catch(() => {});
 }
