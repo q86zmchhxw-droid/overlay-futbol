@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <title>Overlay – Marcador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,700;0,800;1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tanda.css?v=20261203-5">
 <style>
   :root { --main:#0E4F22; --dark:#082812; --accent:#F9DF19; --ink:#0f0f0f; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -499,9 +500,12 @@
   </div>
 
 <div id="nosala" class="hidden" style="position:absolute;left:40px;top:40px;background:#c0392b;padding:16px 22px;border-radius:10px;font-size:26px;font-weight:700">Falta el código de sala en la dirección. Copia el link del overlay desde el panel de control.</div>
+<div id="tanda" class="off"><div id="tbg"><div class="str"></div><img class="wm" id="twm" alt=""></div><div id="tblocks"></div><div id="strip"></div></div>
+<div id="wipe"><i></i><i></i></div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-4"></script>
+<script src="state.js?v=20261203-5"></script>
+<script src="tanda.js?v=20261203-5"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -517,6 +521,71 @@
 
   function paintLogos() {
     document.querySelectorAll('[data-l]').forEach(e => { const k = e.dataset.l, v = k === 'team1' ? teamLogo(S, L, 1) : k === 'team2' ? teamLogo(S, L, 2) : L[k]; if (v && e.getAttribute('src') !== v) e.src = v; });
+  }
+  // ---------- tanda comercial de entretiempo ----------
+  // El contenido (bloques, textos, imágenes) llega por su propio canal; S.tanda dice si está al aire, el modo y el bloque.
+  // Qué bloque se ve se calcula con la hora (TND_plan), así OBS, la vista previa y el celular muestran lo mismo.
+  let T = null, tOn = false, tTarget = false, tPowT = 0, tKey = '', tIdx = -1, tStart = 0, tSigs = [], tLastN = -1;
+  const tEl = i => document.getElementById('tb-' + i);
+  function tandaSet(t) {
+    T = t ? TND_fix(t) : null;
+    const box = $('tblocks'); if (!box) return;
+    if (!T) { box.innerHTML = ''; tTarget = tOn = false; $('tanda').classList.add('off'); return; }
+    const st = $('tanda').style, wp = $('wipe').style;
+    for (const [k, v] of [['--main', T.g.main], ['--dark', T.g.dark], ['--acc', T.g.acc]]) { st.setProperty(k, v); wp.setProperty(k, v); }
+    $('twm').src = T.g.wm || ''; $('twm').style.display = T.g.wm ? '' : 'none';
+    const onId = tIdx >= 0 && box.children[tIdx] ? box.children[tIdx].dataset.id : '';
+    box.innerHTML = T.blocks.map((b, i) => `<div class="blk k-${b.type}" id="tb-${i}" data-id="${b.id}"></div>`).join('');
+    tSigs = T.blocks.map((b, i) => { const e = tEl(i); e.innerHTML = TND_render(b, S, L); TND_fit(e); return TND_sig(b, S, L); });
+    // el bloque al aire sigue al aire (con su contenido nuevo) aunque cambie el orden
+    const ni = T.blocks.findIndex(b => b.id === onId);
+    if (tOn && ni >= 0) { tIdx = ni; const e = tEl(ni); e.classList.add('on'); tAfterEnter(e, T.blocks[ni]); } else if (tOn) { tKey = ''; tIdx = -1; }
+    tandaSync();
+  }
+  // datos del marcador global → bloques que los muestran (resumen, cortinas, franja)
+  function tandaSync() {
+    if (!T || !S) return;
+    T.blocks.forEach((b, i) => {
+      const sg = TND_sig(b, S, L); if (sg === tSigs[i]) return;
+      tSigs[i] = sg; const e = tEl(i); if (!e) return;
+      e.innerHTML = TND_render(b, S, L); TND_fit(e);
+      if (i === tIdx && tOn) tAfterEnter(e, b);
+    });
+    const sp = $('strip'); sp.innerHTML = TND_strip(T, S, L); TND_fit(sp, 'strip');
+  }
+  function tAfterEnter(e, b) {
+    $('tbg').classList.toggle('show', b.type !== 'avB');
+    $('strip').classList.toggle('show', !!T.g.strip && !TND_NOSTRIP.includes(b.type));
+    tLastN = -1;
+  }
+  function tandaUpdate() {
+    if (!S || !T) return;
+    const now = Date.now() - clockSkew, p = TND_plan(T, S.tanda, now), want = p.idx >= 0;
+    if (want !== tTarget) {   // encender / apagar con cortina
+      tTarget = want; const w = $('wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go');
+      clearTimeout(tPowT);
+      tPowT = setTimeout(() => {
+        tOn = tTarget; document.querySelectorAll('#tblocks .blk').forEach(b => b.classList.remove('on', 'leave'));
+        $('tanda').classList.toggle('off', !tOn); $('tbg').classList.remove('show'); $('strip').classList.remove('show'); tKey = ''; tIdx = -1;
+        tandaUpdate();
+      }, 480);
+      return;
+    }
+    if (!tOn || !want) return;
+    if (p.key !== tKey) {
+      const prev = tIdx >= 0 && tIdx !== p.idx ? tEl(tIdx) : null, e = tEl(p.idx), b = T.blocks[p.idx];
+      tKey = p.key; tIdx = p.idx; tStart = p.start;
+      document.querySelectorAll('#tblocks .blk.on').forEach(x => { if (x !== e && x !== prev) x.classList.remove('on'); });
+      const enter = () => { if (tIdx !== p.idx || !e) return; document.querySelectorAll('#tblocks .blk.on').forEach(x => { if (x !== e) x.classList.remove('on'); }); e.classList.remove('leave', 'on'); void e.offsetWidth; e.classList.add('on'); TND_fit(e); tAfterEnter(e, b); };
+      if (prev && prev.classList.contains('on')) { prev.classList.remove('on'); prev.classList.add('leave'); setTimeout(() => prev.classList.remove('leave'), 460); setTimeout(enter, 260); }
+      else enter();
+    }
+    const b = T.blocks[tIdx], e = tEl(tIdx);
+    if (b && b.type === 'close' && e) {   // cuenta regresiva según la hora (igual en todos los equipos)
+      const S0 = Math.max(1, +b.secs || 10), el = (now - tStart) / 1000, n = Math.max(0, Math.ceil(S0 - el)), N = e.querySelector('.n'), A = e.querySelector('.arc');
+      if (N && n !== tLastN) { tLastN = n; N.textContent = n; N.classList.remove('tickA'); void N.offsetWidth; N.classList.add('tickA'); }
+      if (A) A.style.strokeDashoffset = 1193.8 * Math.min(1, el / S0);
+    }
   }
   function render(fresh) {
     const P = prev;
@@ -563,6 +632,7 @@
     });
     safe(() => renderHolo(P));
     safe(syncPlayer);
+    safe(tandaSync);
     safe(() => {
       const ad = $('added'), was = P ? P.added : 0;
       if (S.added > 0) { ad.textContent = '+' + S.added; if (!(was > 0)) { ad.classList.remove('hidden', 'show'); void ad.offsetWidth; ad.classList.add('show'); } }
@@ -1053,9 +1123,11 @@ function fanSVG(f, k, crest) {
   else connectRoom(room, {
     onState: (s, retained) => { S = s; render(!retained); },
     onLogos: l => { L = l; paintLogos(); if (S && S.show.lineup) paintLineup(S.show.lineup); if (S && S.show.holo && hgTeam) fillHolo(hgTeam); if (S) { try { syncPlayer(); } catch (e) { console.warn(e); } } },
+    onTanda: t => { try { tandaSet(t); } catch (e) { console.error('tanda:', e); } },
     onStatus: (t, ok) => { if (new URLSearchParams(location.search).has('debug')) console.log('MQTT:', t); }
   });
   tick();
+  setInterval(() => { try { tandaUpdate(); } catch (e) { console.error('tanda:', e); } }, 150);
 }
 </script>
 </body>

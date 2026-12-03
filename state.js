@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261203-4';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261203-5';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
@@ -32,6 +32,7 @@ const DEFAULT_STATE = {
   cardEv: { team: 0, type: '', id: 0 },
   bugSize: 'm',         // tamaño del marcador: 's' chico · 'm' mediano · 'l' grande
   bugShape: 'classic',  // forma: 'classic' redondeado · 'pill' cápsula · 'angular' cortes diagonales
+  tanda: { on: false, mode: 'manual', cur: '', at: 0 },   // tanda comercial: encendida, modo, bloque (id) y hora de inicio
   pensStyle: 'duel',     // diseño del cuadro de penales: 'duel' (duelo central) | 'bar' (barra inferior TV)
   pens: { t1: [], t2: [], slots: 5 }
 };
@@ -198,7 +199,7 @@ function clockMs(c) {
   return c.baseMs + (c.running ? (Date.now() - clockSkew) - c.startedAt : 0);
 }
 
-// Conecta a la sala. Callbacks: onState(state, retained), onLogos(logos), onStatus(texto, ok)
+// Conecta a la sala. Callbacks: onState(state, retained), onLogos(logos), onRosters, onTanda(contenido de la tanda), onStatus(texto, ok)
 function connectRoom(room, cb) {
   const base = TOPIC_BASE + room;
   const status = (t, ok) => cb.onStatus && cb.onStatus(t, ok);
@@ -211,7 +212,7 @@ function connectRoom(room, cb) {
   status('Conectando…', false);
   client.on('connect', () => {
     status('Conectado', true);
-    client.subscribe([base + '/state', base + '/logos', base + '/tick', base + '/rosters'], { qos: 1 });
+    client.subscribe([base + '/state', base + '/logos', base + '/tick', base + '/rosters', base + '/tanda'], { qos: 1 });
   });
   client.on('reconnect', () => status('Reconectando…', false));
   client.on('offline', () => status('Sin conexión', false));
@@ -225,6 +226,7 @@ function connectRoom(room, cb) {
     if (topic.endsWith('/state')) cb.onState && cb.onState(withDefaults(data.state), retained);
     else if (topic.endsWith('/logos')) cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos));
     else if (topic.endsWith('/rosters')) cb.onRosters && cb.onRosters(data.rosters || {});
+    else if (topic.endsWith('/tanda')) cb.onTanda && cb.onTanda(data.tanda || null);
   });
   const pub = (sub, obj, retain) =>
     client.publish(base + sub, JSON.stringify(Object.assign({ sentAt: Date.now(), from: me }, obj)), { qos: 1, retain });
@@ -233,6 +235,7 @@ function connectRoom(room, cb) {
     publishState: s => pub('/state', { state: s }, true),
     publishLogos: l => pub('/logos', { logos: l }, true),
     publishRosters: r => pub('/rosters', { rosters: r }, true),
+    publishTanda: t => pub('/tanda', { tanda: t }, true),
     tick: () => pub('/tick', {}, false)
   };
 }

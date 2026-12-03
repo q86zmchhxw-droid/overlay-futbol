@@ -129,6 +129,43 @@
   .hpstat { font-size:13px; opacity:.85; } .hpstat.err { color:#ff8a80; opacity:1; font-weight:700; } .hpstat.okk { color:#7be495; }
   #tHg1.on, #tHg2.on, #tCh1.on, #tCh2.on, #tChM1.on, #tChM2.on, #hgGlass.on, #hgSolid.on, #hpOn.on, #hpOff.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on, [data-pstyle].on, [data-bsize].on, [data-bshape].on { background:var(--green); }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
+  /* ── pestaña Tanda ── */
+  #tdk .tdtabs { display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; } #tdk .tdtabs button { flex:1; } #tdk .tdtabs button.on { background:var(--green); }
+  #tdk .tdpane { display:none; } #tdk .tdpane.on { display:block; }
+  #tdk .tdl { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:1px; margin:12px 0 4px; }
+  #tdPw { width:100%; font-size:17px; padding:13px; background:#3a1414; }
+  #tdPw.on { background:#c62828; box-shadow:0 0 18px rgba(255,60,60,.45); }
+  #tdk [data-tdmode].on, #tdStrip.on, #tdEnd.on { background:var(--green); }
+  #tdProg { height:4px; background:#24332a; border-radius:3px; overflow:hidden; margin:8px 0; } #tdProg i { display:block; height:100%; width:0; background:var(--accent, #f5d90a); }
+  #tdList .bl { display:flex; align-items:center; gap:6px; background:#1b252b; border:1px solid var(--line); border-radius:9px; padding:5px 6px; margin:4px 0; }
+  #tdList .bl.cur { border-color:#f5d90a; box-shadow:inset 3px 0 0 #f5d90a; background:#22381f; }
+  #tdList .bl.dis { opacity:.5; } #tdList .bl.asking { border-color:#c62828; background:#2a1616; }
+  #tdList .bl .nm { flex:1; cursor:pointer; font-size:14px; line-height:1.2; font-weight:700; } #tdList .bl .nm small { display:block; color:var(--muted); font-size:11px; font-weight:500; }
+  #tdList .bl input[type=checkbox] { width:20px; height:20px; accent-color:#2f9c52; flex:none; }
+  #tdList .bl button, #tdk .mini { padding:5px 9px; font-size:13px; }
+  #tdList .ask { display:flex; gap:4px; align-items:center; font-size:12px; color:#ffb3b3; font-weight:700; }
+  #tdList .ask .yes { background:#c62828; }
+  #tdNew { width:100%; margin-top:8px; border:1px dashed var(--line); background:#1f3d2a; }
+  #tdTpl { display:none; margin-top:8px; border:1px solid var(--line); border-radius:10px; padding:8px; background:#121a1f; } #tdTpl.open { display:block; }
+  #tdTpl .tg { color:#f5d90a; font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin:8px 2px 6px; }
+  #tdTpl .tgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; }
+  #tdTpl .tc { position:relative; text-align:left; display:flex; flex-direction:column; gap:3px; padding:9px; border-radius:10px; background:#1b252b; border:1px solid var(--line); }
+  #tdTpl .tc .ti { font-size:22px; line-height:1; } #tdTpl .tc b { font-size:13px; } #tdTpl .tc small { color:var(--muted); font-size:11px; font-weight:500; line-height:1.25; }
+  #tdTpl .tc .x { position:absolute; right:4px; top:4px; padding:1px 6px; font-size:11px; background:#3a1414; border-radius:6px; }
+  #tdk .tdf { margin:8px 0; } #tdk .tdf label { display:block; color:var(--muted); font-size:12px; margin-bottom:3px; font-weight:600; }
+  #tdk .tdf input[type=text], #tdk .tdf input[type=number], #tdk .tdf textarea, #tdk select { width:100%; }
+  #tdk .tdf textarea { min-height:64px; resize:vertical; font:inherit; background:#0f1519; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; }
+  #tdk .tdf input[type=color] { width:56px; height:34px; padding:0; border:1px solid var(--line); border-radius:8px; background:none; }
+  #tdk .tdf.inl { display:inline-block; margin-right:12px; }
+  #tdk .imgf { display:flex; align-items:center; gap:8px; flex-wrap:wrap; } #tdk .imgf .th { width:54px; height:54px; border-radius:8px; background:#0f1519 center/contain no-repeat; border:1px solid var(--line); flex:none; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:11px; text-align:center; }
+  #tdk .imgf label.up { display:inline-block; background:#2c3a43; border-radius:8px; padding:7px 11px; cursor:pointer; color:var(--txt); font-size:13px; margin:0; font-weight:700; } #tdk .imgf input[type=file] { display:none; }
+  #tdk .lst { border:1px solid var(--line); border-radius:10px; padding:8px; margin:4px 0; background:#121a1f; }
+  #tdk .lst .it { border-bottom:1px dashed var(--line); padding:6px 0; } #tdk .lst .it:last-of-type { border:0; }
+  #tdk .lst .ith { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#f5d90a; font-weight:700; }
+  #tdk .tdcols { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; } @media (max-width:520px) { #tdk .tdcols { grid-template-columns:1fr; } }
+  #tdSync:empty { display:none; } #tdSync { background:#13261a; border:1px solid #2f6b3f; border-radius:8px; padding:8px 10px; color:#bfe8c9; }
+  #tdToast { display:none; align-items:center; justify-content:space-between; gap:8px; background:#2b2f1a; border:1px solid #f5d90a; border-radius:10px; padding:8px 10px; font-size:13px; margin-top:10px; position:sticky; bottom:8px; }
+  #tdToast.show { display:flex; }
 </style>
 </head>
 <body>
@@ -142,6 +179,7 @@
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="pre">📋 Pre-partido</button>
       <button role="tab" data-tab="live">🔴 Durante el partido<span class="airdot" title="Hay gráficos al aire"></span></button>
+      <button role="tab" data-tab="tanda">📺 Tanda<span class="airdot" title="Tanda al aire"></span></button>
       <button role="tab" data-tab="sys">⚙️ Sistema</button>
     </nav>
     <div class="uibar"><span class="onair" id="onair"></span><button id="expandAll">▾ Expandir todo</button><button id="collapseAll">▸ Contraer todo</button></div>
@@ -409,6 +447,46 @@
     </div>
   </section>
     </div>
+    <div class="tabpanel" data-panel="tanda" role="tabpanel">
+  <section class="wide" data-sec="tanda">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Tanda comercial de entretiempo</span><span class="sum" id="sum-tanda"></span></h2>
+    <div class="sbody"><div id="tdk">
+      <div class="tdtabs"><button data-tds="ctl" class="on">📺 Control</button><button data-tds="ed">✏️ Editar bloques</button><button data-tds="gen">⚙️ General</button></div>
+      <div class="tdpane on" id="tdp-ctl">
+        <button id="tdPw">⏻ TANDA APAGADA — encender</button>
+        <div class="tdl">Modo</div>
+        <div class="row"><button data-tdmode="manual">✋ Manual</button><button data-tdmode="auto">▶ Automático</button></div>
+        <div id="tdProg"><i></i></div>
+        <div class="row"><button id="tdPrev">◀ Anterior</button><button id="tdNext">Siguiente ▶</button></div>
+        <div class="tdl">Bloques · clic en el nombre para ponerlo al aire · ☑ = incluido en el modo automático</div>
+        <div id="tdList"></div>
+        <button id="tdNew">＋ Nuevo bloque desde plantilla</button>
+        <div id="tdTpl"></div>
+      </div>
+      <div class="tdpane" id="tdp-ed">
+        <div class="tdf"><label>Bloque a editar</label><select id="tdSel"></select></div>
+        <div class="row"><button id="tdView">👁 Poner al aire</button><button id="tdDup">⧉ Duplicar</button><button id="tdDel" class="warn">🗑 Eliminar</button><button id="tdSaveTpl">💾 Guardar como plantilla</button></div>
+        <div class="tdcols"><div class="tdf"><label>Nombre en la lista</label><input type="text" id="tdLabel"></div><div class="tdf"><label>Duración en modo automático (seg)</label><input type="number" id="tdDur" min="2" max="120"></div></div>
+        <div id="tdSync" class="hint"></div>
+        <div id="tdFields"></div>
+      </div>
+      <div class="tdpane" id="tdp-gen">
+        <div class="tdl">Colores de la tanda</div>
+        <div class="row"><div class="tdf"><label>Principal</label><input type="color" data-tdg="main"></div><div class="tdf"><label>Oscuro</label><input type="color" data-tdg="dark"></div><div class="tdf"><label>Acento</label><input type="color" data-tdg="acc"></div></div>
+        <div class="tdf"><label>Marca de agua del fondo</label><div id="tdWm"></div></div>
+        <div class="tdl">Franja inferior con el marcador</div>
+        <div class="row"><button id="tdStrip">Mostrar franja</button></div>
+        <div class="tdf"><label>Texto de la franja</label><input type="text" data-tdg="stripT"></div>
+        <div class="hint">El marcador, los nombres y los escudos de la franja se toman automáticamente del marcador global: <b id="tdScore"></b></div>
+        <div class="tdl">Final</div>
+        <div class="row"><button id="tdEnd">Apagar sola al terminar la cuenta regresiva</button></div>
+        <div class="tdl">Ejemplo</div>
+        <div class="row"><button id="tdReset" class="warn">↺ Restablecer todos los bloques al ejemplo</button></div>
+      </div>
+      <div id="tdToast"><span></span><button></button></div>
+    </div></div>
+  </section>
+    </div>
     <div class="tabpanel" data-panel="sys" role="tabpanel">
   <section class="wide lnksec" data-sec="sala">
     <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Sala y links</span><span class="sum" id="sum-sala"></span></h2>
@@ -451,7 +529,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-4"></script>
+<script src="state.js?v=20261203-5"></script>
+<script src="tanda.js?v=20261203-5"></script>
 <script>
 {
   const PRESETS = [
@@ -460,7 +539,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-4') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-5') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -509,6 +588,7 @@
     onState: s => { S = s; ready = true; paint(); },
     onLogos: l => { L = l; paint(); },
     onRosters: r => { LIB = r || {}; paint(); },
+    onTanda: t => { if (t) tdOnRemote(t); },
     onStatus: (t, ok) => { online = ok; $('status').textContent = t; $('status').className = 'st' + (ok ? ' ok' : ''); }
   });
   if (conn) conn.client.on('connect', () => setTimeout(() => {
@@ -520,6 +600,7 @@
         toast('Se recuperaron los datos guardados en este navegador', true);
       } else { conn.publishState(S); conn.publishLogos(L); }   // sala nueva: valores iniciales
     }
+    if (!TT) { const local = loadLocal(); TT = TND_fix(local && local.tanda ? local.tanda : TND_EX()); tdPublish(true); tdPaintAll(); }   // tanda: copia local o ejemplo
   }, 1500));
 
   let pubTimer;
@@ -569,10 +650,13 @@
     const t1 = S.team1, t2 = S.team2, set = (k, v) => { const e = $('sum-' + k); if (e && e.textContent !== v) e.textContent = v; };
     const on = [];
     if (S.show.bug) on.push('Marcador'); if (S.show.intro) on.push('Presentación'); if (S.show.half) on.push('Entretiempo'); if (S.show.result) on.push('Resultado');
+    if (S.tanda && S.tanda.on && TT && !TND_plan(TT, S.tanda, now()).ended) on.push('Tanda');
     if (S.show.pens) on.push('Penales'); if (S.show.lineup) on.push('Formación ' + S['team' + S.show.lineup].abbr); if (S.show.holo) on.push('Holograma ' + S['team' + S.show.holo].abbr); if (S.show.champ) on.push('Campeón ' + S['team' + S.show.champ].abbr);
     set('mostrar', on.length ? 'En pantalla: ' + on.join(' · ') : 'Nada en pantalla');
     const oa = $('onair'); if (oa) oa.textContent = on.length ? '🔴 Al aire: ' + on.join(' · ') : 'Nada al aire';
-    const lt = document.querySelector('.tabs [data-tab="live"]'); if (lt) lt.classList.toggle('air', on.some(x => x !== 'Marcador'));
+    const lt = document.querySelector('.tabs [data-tab="live"]'); if (lt) lt.classList.toggle('air', on.some(x => x !== 'Marcador' && x !== 'Tanda'));
+    const tt = document.querySelector('.tabs [data-tab="tanda"]'); if (tt) tt.classList.toggle('air', on.includes('Tanda'));
+    if (TT) { const p = TND_plan(TT, S.tanda, now()); set('tanda', p.idx >= 0 ? '🔴 Al aire: ' + tdName(TT.blocks[p.idx]) + (S.tanda.mode === 'auto' ? ' (automático)' : '') : `Apagada · ${TT.blocks.length} bloques`); }
     set('marcador', `${t1.abbr} ${t1.score} – ${t2.score} ${t2.abbr} · ${({s:'Chico',l:'Grande'})[S.bugSize] || 'Mediano'} ${({pill:'cápsula',angular:'angular'})[S.bugShape] || 'clásico'}`);
     set('goles', `${(t1.goals || []).length + (t2.goals || []).length} goles registrados`);
     const pc = a => (a || []).filter(x => x === 'g').length; set('penales', `${pc(S.pens.t1)} – ${pc(S.pens.t2)} · ${S.pensStyle === 'bar' ? 'Barra TV' : 'Duelo central'}`);
@@ -596,7 +680,201 @@
     const txt = !$('pvf').getAttribute('src') ? 'Estado: abre la vista previa para verlo' : st === 'listo' ? '✔ Jugador 3D listo' : st === 'cargando' ? '⏳ Cargando modelo 3D…' : st.startsWith('error') ? '⚠ ' + st : 'Estado: en espera';
     if (el.textContent !== txt) { el.textContent = txt; el.className = 'hpstat' + (st.startsWith('error') ? ' err' : st === 'listo' ? ' okk' : ''); }
   }, 1000);
+
+  // ======================= TANDA COMERCIAL =======================
+  // TT = contenido (bloques, textos, imágenes) → canal propio "/tanda".  S.tanda = encendido, modo, bloque e inicio → estado general.
+  let TT = null, tdEd = 0, tdAsk = -1, tdSub = 'ctl', tdPubT = 0, tdWarn = false, tdBusy = false;
+  const tdq = id => document.getElementById(id);
+  const tdC = () => S.tanda || (S.tanda = { on: false, mode: 'manual', cur: '', at: 0 });
+  const tdEnabled = () => TT.blocks.map((b, i) => b.on ? i : -1).filter(i => i >= 0);
+  const tdPlan = () => TT ? TND_plan(TT, S.tanda, now()) : { idx: -1 };
+  const tdName = b => b.label || TND_TYPES[b.type].name;
+  function tdOnRemote(t) {
+    TT = TND_fix(t);
+    const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('#tdp-ed, #tdp-gen');
+    tdPaintList(); if (!typing) { tdPaintEditor(); tdPaintGen(); }
+  }
+  function tdPublish(now_) {   // contenido de la tanda → overlay (con pausa corta para no saturar al escribir)
+    clearTimeout(tdPubT);
+    const go = () => {
+      if (!conn || !TT) return;
+      const size = JSON.stringify(TT).length;
+      if (size > 900000 && !tdWarn) { tdWarn = true; tdToast('⚠ La tanda pesa ' + Math.round(size / 1024) + ' KB: usa imágenes más livianas o quita algunas para que llegue bien a OBS.'); }
+      if (size <= 900000) tdWarn = false;
+      conn.publishTanda(TT); saveLocal();
+    };
+    if (now_) go(); else tdPubT = setTimeout(go, 350);
+  }
+  function tdChanged(full) { tdPublish(); tdPaintListSoft(); if (full) tdPaintEditor(); }
+  let tdToastT = 0;
+  function tdToast(msg, btn, fn) {
+    const t = tdq('tdToast'), b = t.querySelector('button'); t.querySelector('span').textContent = msg;
+    b.style.display = btn ? '' : 'none'; b.textContent = btn || ''; b.onclick = () => { t.classList.remove('show'); fn && fn(); };
+    t.classList.add('show'); clearTimeout(tdToastT); tdToastT = setTimeout(() => t.classList.remove('show'), 7000);
+  }
+  // ── control ──
+  function tdShow(i) { const c = tdC(), b = TT.blocks[i]; if (!b) return; c.cur = b.id; c.at = now(); c.on = true; commit(); }
+  function tdPower() {
+    const c = tdC(), p = tdPlan();
+    if (c.on && !p.ended) c.on = false;
+    else { const en = tdEnabled(); c.cur = TT.blocks[en.length ? en[0] : 0].id; c.at = now(); c.on = true; }
+    commit();
+  }
+  function tdStep(dir) {
+    const p = tdPlan(), en = tdEnabled(); if (!en.length) return;
+    if (p.idx < 0) { tdShow(en[dir > 0 ? 0 : en.length - 1]); return; }
+    let k = en.indexOf(p.idx);
+    if (k < 0) { k = dir > 0 ? en.findIndex(i => i > p.idx) : en.length - 1 - [...en].reverse().findIndex(i => i < p.idx); if (k < 0 || k >= en.length) k = dir > 0 ? 0 : en.length - 1; tdShow(en[k]); return; }
+    tdShow(en[(k + dir + en.length) % en.length]);
+  }
+  function tdMode(m) { const c = tdC(), p = tdPlan(); c.mode = m; if (c.on && p.idx >= 0) { c.cur = TT.blocks[p.idx].id; c.at = now(); } commit(); }
+  // ── lista ──
+  function tdPaintList() {
+    if (!TT) return;
+    const p = tdPlan();
+    tdq('tdList').innerHTML = TT.blocks.map((b, i) => `<div class="bl${i === p.idx ? ' cur' : ''}${b.on ? '' : ' dis'}${tdAsk === i ? ' asking' : ''}" data-i="${i}">
+      <input type="checkbox" ${b.on ? 'checked' : ''} title="Incluir en el modo automático"><div class="nm">${i + 1} · ${TND_esc(tdName(b))}<small>${TND_esc(TND_TYPES[b.type].name)} · ${b.dur}s</small></div>
+      ${tdAsk === i ? `<span class="ask">¿Eliminar? <button class="yes">Sí</button><button class="no">No</button></span>`
+        : `<button class="up" title="Subir">↑</button><button class="dn" title="Bajar">↓</button><button class="ed" title="Editar">✎</button><button class="del" title="Eliminar">🗑</button>`}</div>`).join('');
+    tdPaintCtl();
+  }
+  function tdPaintListSoft() {
+    document.querySelectorAll('#tdList .bl').forEach((r, i) => { const b = TT.blocks[i]; if (!b) return; r.querySelector('.nm').innerHTML = `${i + 1} · ${TND_esc(tdName(b))}<small>${TND_esc(TND_TYPES[b.type].name)} · ${b.dur}s</small>`; });
+    const sel = tdq('tdSel'); if (sel && sel.options[tdEd]) sel.options[tdEd].textContent = `${tdEd + 1} · ${tdName(TT.blocks[tdEd])}`;
+  }
+  function tdPaintCtl() {
+    if (!TT) return;
+    const c = tdC(), p = tdPlan(), on = !!c.on && !p.ended;
+    const pw = tdq('tdPw'); pw.classList.toggle('on', on); const tx = on ? '⏻ TANDA AL AIRE — apagar' : '⏻ TANDA APAGADA — encender'; if (pw.textContent !== tx) pw.textContent = tx;
+    document.querySelectorAll('[data-tdmode]').forEach(b => b.classList.toggle('on', (c.mode || 'manual') === b.dataset.tdmode));
+    document.querySelectorAll('#tdList .bl').forEach((r, i) => r.classList.toggle('cur', on && i === p.idx));
+    tdq('tdProg').firstElementChild.style.width = on && c.mode === 'auto' && p.prog != null ? Math.min(100, p.prog * 100) + '%' : '0';
+  }
+  tdq('tdList').onclick = ev => {
+    const row = ev.target.closest('.bl'); if (!row || !TT) return; const i = +row.dataset.i, B = TT.blocks;
+    if (ev.target.matches('input')) { B[i].on = ev.target.checked; tdPublish(); tdPaintList(); return; }
+    if (ev.target.matches('.up, .dn')) { const j = i + (ev.target.matches('.up') ? -1 : 1); if (j < 0 || j >= B.length) return; [B[i], B[j]] = [B[j], B[i]]; if (tdEd === i) tdEd = j; else if (tdEd === j) tdEd = i; tdPublish(); tdPaintAll(); return; }
+    if (ev.target.matches('.ed')) { tdEd = i; tdSubTab('ed'); return; }
+    if (ev.target.matches('.del')) { tdAsk = i; tdPaintList(); return; }
+    if (ev.target.matches('.no')) { tdAsk = -1; tdPaintList(); return; }
+    if (ev.target.matches('.yes')) { tdAsk = -1; tdDelete(i); return; }
+    if (tdAsk === i) return;
+    tdShow(i);
+  };
+  function tdDelete(i) {
+    if (TT.blocks.length <= 1) { tdToast('Debe quedar al menos un bloque.'); return; }
+    const p = tdPlan(), wasOn = p.idx === i, [rm] = TT.blocks.splice(i, 1);
+    if (tdEd > i || tdEd >= TT.blocks.length) tdEd = Math.max(0, tdEd - 1);
+    tdPublish(true); tdPaintAll();
+    if (wasOn) { const en = tdEnabled(), nx = en.find(k => k >= i) ?? en[0]; if (nx != null) tdShow(nx); else { tdC().on = false; commit(); } }
+    tdToast(`Se eliminó «${tdName(rm)}».`, 'Deshacer', () => { TT.blocks.splice(Math.min(i, TT.blocks.length), 0, rm); tdEd = i; tdPublish(true); tdPaintAll(); });
+  }
+  tdq('tdPw').onclick = tdPower;
+  tdq('tdNext').onclick = () => tdStep(1);
+  tdq('tdPrev').onclick = () => tdStep(-1);
+  document.querySelectorAll('[data-tdmode]').forEach(b => b.onclick = () => tdMode(b.dataset.tdmode));
+  // ── plantillas ──
+  function tdPaintTpl() {
+    const my = TT.tpl || [];
+    tdq('tdTpl').innerHTML = `<div class="tg">Plantillas de auspiciadores</div><div class="tgrid">${TND_TPL.map((t, k) => `<button class="tc" data-t="b${k}"><span class="ti">${t.ic}</span><b>${TND_TYPES[t.type].name}</b><small>${t.desc}</small></button>`).join('')}</div>
+      <div class="tg">Mis plantillas</div>${my.length ? `<div class="tgrid">${my.map((t, k) => `<button class="tc" data-t="m${k}"><span class="ti">⭐</span><b>${TND_esc(t.label || TND_TYPES[t.type].name)}</b><small>${TND_esc(TND_TYPES[t.type].name)}</small><span class="x" data-rmt="${k}" title="Quitar plantilla">✕</span></button>`).join('')}</div>` : '<div class="hint">Aún no tienes. En ✏️ Editar bloques usa "💾 Guardar como plantilla" para reutilizar un aviso.</div>'}
+      <div class="tg">Otros bloques</div><div class="tgrid">${TND_OTHER.map(k => `<button class="tc" data-t="o${k}"><span class="ti">${TND_OIC[k]}</span><b>${TND_TYPES[k].name}</b></button>`).join('')}</div>`;
+  }
+  tdq('tdNew').onclick = () => { tdPaintTpl(); tdq('tdTpl').classList.toggle('open'); };
+  tdq('tdTpl').onclick = ev => {
+    const rm = ev.target.closest('[data-rmt]'); if (rm) { TT.tpl.splice(+rm.dataset.rmt, 1); tdPublish(); tdPaintTpl(); return; }
+    const c = ev.target.closest('[data-t]'); if (!c) return; const t = c.dataset.t;
+    let nb;
+    if (t[0] === 'b') { const P = TND_TPL[+t.slice(1)]; nb = Object.assign(TND_block(P.type), JSON.parse(JSON.stringify(P.b))); }
+    else if (t[0] === 'm') { nb = JSON.parse(JSON.stringify(TT.tpl[+t.slice(1)])); nb.id = TND_id(); nb.on = true; }
+    else nb = TND_block(t.slice(1));
+    const p = tdPlan(), at = p.idx >= 0 ? p.idx + 1 : TT.blocks.length;   // queda justo después del bloque al aire
+    TT.blocks.splice(at, 0, nb); tdEd = at; tdq('tdTpl').classList.remove('open');
+    tdPublish(true); tdSubTab('ed');
+    tdToast(`Nuevo bloque «${tdName(nb)}» agregado en la posición ${at + 1}. Complétalo aquí.`);
+  };
+  // ── editor ──
+  function tdSubTab(t) {
+    tdSub = t; document.querySelectorAll('#tdk [data-tds]').forEach(b => b.classList.toggle('on', b.dataset.tds === t));
+    document.querySelectorAll('#tdk .tdpane').forEach(p => p.classList.toggle('on', p.id === 'tdp-' + t));
+    tdPaintAll();
+  }
+  document.querySelectorAll('#tdk [data-tds]').forEach(b => b.onclick = () => tdSubTab(b.dataset.tds));
+  const tdImgField = (val, p) => `<div class="imgf" data-tdp="${p}"><div class="th" style="${val ? `background-image:url('${TND_esc(val)}')` : ''}">${val ? '' : 'sin imagen'}</div><label class="up">📁 Subir<input type="file" accept="image/*"></label>${val ? '<button class="mini rm">Quitar</button>' : ''}</div>`;
+  function tdField(f, v, path) {
+    const [k, label, t] = f, p = path + k, e = TND_esc;
+    if (t === 'text') return `<div class="tdf"><label>${label}</label><input type="text" data-tdp="${p}" value="${e(v)}"></div>`;
+    if (t === 'num') return `<div class="tdf"><label>${label}</label><input type="number" min="3" max="60" data-tdp="${p}" value="${e(v)}"></div>`;
+    if (t === 'area') return `<div class="tdf"><label>${label}</label><textarea data-tdp="${p}">${e(v)}</textarea></div>`;
+    if (t === 'color') return `<div class="tdf inl"><label>${label}</label><input type="color" data-tdp="${p}" value="${e(v || '#ffffff')}"></div>`;
+    if (t === 'img') return `<div class="tdf"><label>${label}</label>${tdImgField(v, p)}</div>`;
+    if (t === 'list') {
+      const sub = f[3], max = f[4], arr = v || [];
+      return `<div class="tdf"><label>${label}</label><div class="lst">${arr.map((it, j) => `<div class="it"><div class="ith">#${j + 1}<span><button class="mini" data-mv="${p}|${j}|-1">↑</button> <button class="mini" data-mv="${p}|${j}|1">↓</button> <button class="mini" data-rmi="${p}|${j}">✕</button></span></div>${sub.map(sf => tdField(sf, it[sf[0]], `${p}.${j}.`)).join('')}</div>`).join('')}
+        ${arr.length < max ? `<button class="mini" data-addi="${p}">＋ Agregar</button>` : ''}</div></div>`;
+    }
+    return '';
+  }
+  function tdPaintEditor() {
+    if (!TT) return;
+    if (tdEd >= TT.blocks.length) tdEd = TT.blocks.length - 1;
+    tdq('tdSel').innerHTML = TT.blocks.map((b, i) => `<option value="${i}" ${i === tdEd ? 'selected' : ''}>${i + 1} · ${TND_esc(tdName(b))}</option>`).join('');
+    const b = TT.blocks[tdEd]; if (!b) { tdq('tdFields').innerHTML = ''; return; }
+    tdq('tdLabel').value = b.label || ''; tdq('tdLabel').placeholder = TND_TYPES[b.type].name; tdq('tdDur').value = b.dur;
+    tdq('tdSync').textContent = TND_TYPES[b.type].sync ? '🔗 ' + TND_TYPES[b.type].sync : '';
+    tdq('tdFields').innerHTML = TND_TYPES[b.type].f.map(f => tdField(f, b[f[0]], '')).join('');
+  }
+  const tdGet = (o, p) => p.split('.').reduce((a, k) => a[k], o);
+  const tdSet = (o, p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
+  tdq('tdSel').onchange = () => { tdEd = +tdq('tdSel').value; tdPaintEditor(); };
+  tdq('tdLabel').oninput = () => { TT.blocks[tdEd].label = tdq('tdLabel').value; tdChanged(); };
+  tdq('tdDur').oninput = () => { TT.blocks[tdEd].dur = Math.max(2, +tdq('tdDur').value || 8); tdChanged(); };
+  tdq('tdView').onclick = () => tdShow(tdEd);
+  tdq('tdDup').onclick = () => { const c = JSON.parse(JSON.stringify(TT.blocks[tdEd])); c.id = TND_id(); c.label = tdName(c) + ' (copia)'; TT.blocks.splice(tdEd + 1, 0, c); tdEd++; tdPublish(true); tdPaintAll(); };
+  tdq('tdDel').onclick = e => confirmClick(e.currentTarget, () => tdDelete(tdEd));
+  tdq('tdSaveTpl').onclick = () => { const c = JSON.parse(JSON.stringify(TT.blocks[tdEd])); c.label = tdName(c); TT.tpl.push(c); tdPublish(); tdToast(`«${c.label}» guardado en Mis plantillas.`); };
+  tdq('tdFields').addEventListener('input', ev => { const p = ev.target.dataset.tdp; if (!p || ev.target.type === 'file') return; tdSet(TT.blocks[tdEd], p, ev.target.type === 'number' ? +ev.target.value : ev.target.value); tdChanged(); });
+  tdq('tdFields').addEventListener('change', ev => { if (ev.target.type !== 'file') return; const box = ev.target.closest('.imgf'), i = tdEd; tdReadImg(ev.target.files[0], u => { tdSet(TT.blocks[i], box.dataset.tdp, u); tdChanged(true); }); });
+  tdq('tdFields').addEventListener('click', ev => {
+    const t = ev.target, b = TT.blocks[tdEd];
+    if (t.matches('.rm')) { tdSet(b, t.closest('.imgf').dataset.tdp, ''); tdChanged(true); }
+    if (t.dataset.addi) { const arr = tdGet(b, t.dataset.addi), tpl = JSON.parse(JSON.stringify(arr[arr.length - 1] || {})); Object.keys(tpl).forEach(k => tpl[k] = k === 'icon' ? '⭐' : ''); arr.push(tpl); tdChanged(true); }
+    if (t.dataset.rmi) { const [p, j] = t.dataset.rmi.split('|'); tdGet(b, p).splice(+j, 1); tdChanged(true); }
+    if (t.dataset.mv) { const [p, j, d] = t.dataset.mv.split('|'), a = tdGet(b, p), x = +j, y = x + +d; if (y < 0 || y >= a.length) return; [a[x], a[y]] = [a[y], a[x]]; tdChanged(true); }
+  });
+  function tdReadImg(file, cb, max = 640) {   // reduce la imagen y la pasa a WebP (mantiene transparencia y pesa mucho menos)
+    if (!file) return; const fr = new FileReader();
+    fr.onload = () => { const im = new Image(); im.onload = () => {
+      const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+      let url = c.toDataURL('image/webp', .9); if (!url.startsWith('data:image/webp')) url = c.toDataURL(/png|gif|webp|svg/.test(file.type) ? 'image/png' : 'image/jpeg', .86);
+      cb(url); }; im.src = fr.result; };
+    fr.readAsDataURL(file);
+  }
+  // ── general ──
+  function tdPaintGen() {
+    if (!TT) return;
+    document.querySelectorAll('[data-tdg]').forEach(x => { if (document.activeElement !== x) x.value = TT.g[x.dataset.tdg] ?? ''; });
+    tdq('tdWm').innerHTML = tdImgField(TT.g.wm, 'wm');
+    tdq('tdStrip').classList.toggle('on', !!TT.g.strip); tdq('tdEnd').classList.toggle('on', !!TT.g.endOff);
+    tdq('tdScore').textContent = `${S.team1.name} ${S.team1.score} – ${S.team2.score} ${S.team2.name}`;
+  }
+  tdq('tdp-gen').addEventListener('input', ev => { const k = ev.target.dataset.tdg; if (!k) return; TT.g[k] = ev.target.value; tdPublish(); });
+  tdq('tdp-gen').addEventListener('change', ev => { if (ev.target.type !== 'file') return; tdReadImg(ev.target.files[0], u => { TT.g.wm = u; tdPublish(); tdPaintGen(); }, 1000); });
+  tdq('tdp-gen').addEventListener('click', ev => { if (ev.target.matches('.rm')) { TT.g.wm = ''; tdPublish(); tdPaintGen(); } });
+  tdq('tdStrip').onclick = () => { TT.g.strip = !TT.g.strip; tdPublish(); tdPaintGen(); };
+  tdq('tdEnd').onclick = () => { TT.g.endOff = !TT.g.endOff; tdPublish(); tdPaintGen(); };
+  tdq('tdReset').onclick = e => confirmClick(e.currentTarget, () => { const my = TT.tpl; TT = TND_EX(); TT.tpl = my; tdEd = 0; tdC().on = false; commit(); tdPublish(true); tdPaintAll(); tdToast('Bloques restablecidos al ejemplo.'); });
+  function tdPaintAll() { if (!TT) return; tdAsk = -1; tdPaintList(); tdPaintEditor(); tdPaintGen(); }
+  // seguimiento: bloque al aire, barra de progreso y apagado al terminar (igual que lo calcula el overlay)
+  setInterval(() => {
+    if (!TT || !ready) return;
+    const c = tdC(), p = tdPlan();
+    if (c.on && p.ended && !tdBusy) { tdBusy = true; c.on = false; commit(); setTimeout(() => tdBusy = false, 1500); }
+    tdPaintCtl();
+  }, 300);
   function paint() {
+    try { if (TT) { tdPaintCtl(); const e = tdq('tdScore'); if (e) e.textContent = `${S.team1.name} ${S.team1.score} – ${S.team2.score} ${S.team2.name}`; } } catch (e) { console.error(e); }
     try { paintPanel(); }
     catch (e) {
       console.error('panel:', e);
@@ -924,7 +1202,7 @@
   }
   function loadLocal() { try { return JSON.parse(localStorage.getItem(LKEY())); } catch (e) { return null; } }
   function makeBackup() {
-    return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos: L, rosters: LIB };
+    return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos: L, rosters: LIB, tanda: TT };
   }
   function applyBackup(data, mergeLib) {
     const st = withDefaults(JSON.parse(JSON.stringify(data.state)));
@@ -935,8 +1213,9 @@
     S = st;
     L = Object.assign({}, DEFAULT_LOGOS, data.logos || {});
     LIB = mergeLib ? Object.assign({}, LIB, data.rosters || {}) : Object.assign({}, data.rosters || {}, LIB);
-    if (conn) { conn.publishState(S); conn.publishLogos(L); conn.publishRosters(LIB); }
-    saveLocal(); paint();
+    if (data.tanda) TT = TND_fix(JSON.parse(JSON.stringify(data.tanda)));
+    if (conn) { conn.publishState(S); conn.publishLogos(L); conn.publishRosters(LIB); if (TT) conn.publishTanda(TT); }
+    saveLocal(); paint(); tdPaintAll();
   }
   $('bkDown').onclick = () => {
     const d = new Date(), pad = n => String(n).padStart(2, '0');
