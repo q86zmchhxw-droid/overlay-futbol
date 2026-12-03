@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261203-7';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261203-8';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
@@ -223,19 +223,20 @@ function connectRoom(room, cb) {
     if (data.from && data.from === me) return;   // eco de un mensaje propio: lo local ya está más nuevo
     const retained = !!(packet && packet.retain);
     if (!retained) noteSkew(data.sentAt);
-    if (topic.endsWith('/state')) cb.onState && cb.onState(withDefaults(data.state), retained);
-    else if (topic.endsWith('/logos')) cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos));
-    else if (topic.endsWith('/rosters')) cb.onRosters && cb.onRosters(data.rosters || {});
-    else if (topic.endsWith('/tanda')) cb.onTanda && cb.onTanda(data.tanda || null);
+    if (topic.endsWith('/state')) cb.onState && cb.onState(withDefaults(data.state), retained, data.sentAt || 0);
+    else if (topic.endsWith('/logos')) cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos), data.sentAt || 0);
+    else if (topic.endsWith('/rosters')) cb.onRosters && cb.onRosters(data.rosters || {}, data.sentAt || 0);
+    else if (topic.endsWith('/tanda')) cb.onTanda && cb.onTanda(data.tanda || null, data.sentAt || 0);
   });
-  const pub = (sub, obj, retain) =>
-    client.publish(base + sub, JSON.stringify(Object.assign({ sentAt: Date.now(), from: me }, obj)), { qos: 1, retain });
+  // done(err) se llama cuando el servidor confirma que recibió el mensaje (o si falla)
+  const pub = (sub, obj, retain, done) =>
+    client.publish(base + sub, JSON.stringify(Object.assign({ sentAt: Date.now(), from: me }, obj)), { qos: 1, retain }, done);
   return {
     client,
-    publishState: s => pub('/state', { state: s }, true),
-    publishLogos: l => pub('/logos', { logos: l }, true),
-    publishRosters: r => pub('/rosters', { rosters: r }, true),
-    publishTanda: t => pub('/tanda', { tanda: t }, true),
+    publishState: (s, done) => pub('/state', { state: s }, true, done),
+    publishLogos: (l, done) => pub('/logos', { logos: l }, true, done),
+    publishRosters: (r, done) => pub('/rosters', { rosters: r }, true, done),
+    publishTanda: (t, done) => pub('/tanda', { tanda: t }, true, done),
     tick: () => pub('/tick', {}, false)
   };
 }

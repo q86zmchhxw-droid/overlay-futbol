@@ -177,12 +177,15 @@
   #tdList .bl .lk.on { background:#6b5a10; }
   #tdToast { display:none; align-items:center; justify-content:space-between; gap:8px; background:#2b2f1a; border:1px solid #f5d90a; border-radius:10px; padding:8px 10px; font-size:13px; margin-top:10px; position:sticky; bottom:8px; }
   #tdToast.show { display:flex; }
+  .sy { font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px; margin-right:8px; background:#1d2a22; color:#9be7b0; white-space:nowrap; }
+  .sy.wait { background:#2b2f1a; color:#f5d90a; } .sy.off { background:#3a1414; color:#ffb3b3; }
+  @media (max-width:520px) { .sy { font-size:11px; padding:4px 8px; white-space:normal; } }
 </style>
 </head>
 <body>
 <header>
   <h1>⚽ Panel de control – Marcador</h1>
-  <span id="status" class="st">Conectando…</span>
+  <span id="syncSt" class="sy" title="Estado del guardado"></span><span id="status" class="st">Conectando…</span>
 </header>
 <main>
   <div class="layout">
@@ -554,8 +557,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-7"></script>
-<script src="tanda.js?v=20261203-7"></script>
+<script src="state.js?v=20261203-8"></script>
+<script src="tanda.js?v=20261203-8"></script>
 <script>
 {
   const PRESETS = [
@@ -564,7 +567,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-7') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-8') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -609,13 +612,51 @@
 
   // ---- estado y conexión ----
   let S = withDefaults(), L = Object.assign({}, DEFAULT_LOGOS), ready = false, online = false, LIB = {};
+  // ---- guardado seguro: cada cambio queda "pendiente" en este equipo hasta que el servidor confirma que lo recibió ----
+  // Si se corta internet o se refresca la página, al volver gana la versión más nueva y lo pendiente se reenvía solo.
+  const SYNC_KEYS = ['state', 'logos', 'rosters', 'tanda'], SYK = 'ofb_sync_' + room;
+  let SY = (() => { try { return JSON.parse(localStorage.getItem(SYK)) || {}; } catch (e) { return {}; } })();
+  SYNC_KEYS.forEach(k => { if (!SY[k] || typeof SY[k].t !== 'number') SY[k] = { t: 0, ok: true }; });
+  const saveSY = () => { try { localStorage.setItem(SYK, JSON.stringify(SY)); } catch (e) {} };
+  const pendingKeys = () => SYNC_KEYS.filter(k => !SY[k].ok);
+  const markDirty = k => { SY[k] = { t: Date.now(), ok: false }; saveSY(); paintSync(); };
+  const remoteWins = (k, sentAt) => SY[k].ok || !(SY[k].t > (sentAt || 0));   // lo del servidor solo gana si es más nuevo que lo pendiente
+  function paintSync() {
+    const e = document.getElementById('syncSt'); if (!e) return;
+    const n = pendingKeys().length;
+    const [txt, cls] = !n ? ['✓ Guardado', 'sy'] : online ? ['⏳ Guardando…', 'sy wait'] : ['⚠ Sin conexión · cambios guardados en este equipo, se enviarán al reconectar', 'sy off'];
+    if (e.textContent !== txt) e.textContent = txt; if (e.className !== cls) e.className = cls;
+  }
+  // al abrir, se muestra al tiro lo último guardado en este equipo (después llega lo del servidor)
+  let tdSeen = false;
+  const LOCAL0 = (() => { try { return JSON.parse(localStorage.getItem('ofb_bk_' + room)); } catch (e) { return null; } })();
+  if (LOCAL0 && LOCAL0.state) {
+    S = withDefaults(JSON.parse(JSON.stringify(LOCAL0.state))); L = Object.assign({}, DEFAULT_LOGOS, LOCAL0.logos || {}); LIB = LOCAL0.rosters || {};
+  }
   const conn = connectRoom(room, {
-    onState: s => { S = s; ready = true; paint(); },
-    onLogos: l => { L = l; paint(); },
-    onRosters: r => { LIB = r || {}; paint(); },
-    onTanda: t => { if (t) tdOnRemote(t); },
-    onStatus: (t, ok) => { online = ok; $('status').textContent = t; $('status').className = 'st' + (ok ? ' ok' : ''); }
+    onState: (s, retained, at) => { ready = true; if (!remoteWins('state', at)) { resend('state'); paint(); return; } S = s; paint(); },
+    onLogos: (l, at) => { if (!remoteWins('logos', at)) { resend('logos'); return; } L = l; paint(); },
+    onRosters: (r, at) => { if (!remoteWins('rosters', at)) { resend('rosters'); return; } LIB = r || {}; paint(); },
+    onTanda: (t, at) => {
+      if (!t) return; tdSeen = true;
+      if (!remoteWins('tanda', at)) {   // lo de este equipo es más nuevo: se conserva y se reenvía
+        if (!TT) { const l = loadLocal(); TT = TND_fix(l && l.tanda ? l.tanda : t); tdPaintAll(); }
+        resend('tanda'); return;
+      }
+      tdOnRemote(t);
+    },
+    onStatus: (t, ok) => { online = ok; $('status').textContent = t; $('status').className = 'st' + (ok ? ' ok' : ''); paintSync(); }
   });
+  if (conn) for (const [k, fn] of [['state', 'publishState'], ['logos', 'publishLogos'], ['rosters', 'publishRosters'], ['tanda', 'publishTanda']]) {
+    const orig = conn[fn];
+    conn[fn] = v => { const t = Date.now(); SY[k] = { t, ok: false }; saveSY(); paintSync(); orig(v, err => { if (!err && SY[k].t === t) { SY[k].ok = true; saveSY(); } paintSync(); }); };
+  }
+  function resend(k) {
+    if (!conn) return;
+    if (k === 'state') conn.publishState(S); else if (k === 'logos') conn.publishLogos(L); else if (k === 'rosters') conn.publishRosters(LIB); else if (k === 'tanda' && TT) conn.publishTanda(TT);
+  }
+  if (conn) conn.client.on('connect', () => { pendingKeys().forEach(resend); });   // al reconectar: reenvía lo pendiente
+  paintSync();
   if (conn) conn.client.on('connect', () => setTimeout(() => {
     if (!ready) {
       ready = true;
@@ -626,6 +667,7 @@
       } else { conn.publishState(S); conn.publishLogos(L); }   // sala nueva: valores iniciales
     }
     if (!TT) { const local = loadLocal(); TT = TND_fix(local && local.tanda ? local.tanda : TND_EX()); tdPublish(true); tdPaintAll(); }   // tanda: copia local o ejemplo
+    else if (!tdSeen) tdPublish(true);   // el servidor no tenía la tanda: se envía la de este equipo
   }, 1500));
 
   let pubTimer;
@@ -633,7 +675,7 @@
     if (!conn) return;
     if (!online) toast('Sin conexión: el cambio se enviará al reconectar');
     clearTimeout(pubTimer);
-    if (now) conn.publishState(S); else pubTimer = setTimeout(() => conn.publishState(S), 250);
+    if (now) conn.publishState(S); else { markDirty('state'); pubTimer = setTimeout(() => { pubTimer = 0; conn.publishState(S); }, 250); }
     saveLocal();
   }
   // primero se envía al overlay y después se dibuja el panel: un error de dibujo nunca bloquea el envío
@@ -726,9 +768,9 @@
       const size = JSON.stringify(TT).length;
       if (size > 900000 && !tdWarn) { tdWarn = true; tdToast('⚠ La tanda pesa ' + Math.round(size / 1024) + ' KB: usa imágenes más livianas o quita algunas para que llegue bien a OBS.'); }
       if (size <= 900000) tdWarn = false;
-      conn.publishTanda(TT); saveLocal();
+      tdPubT = 0; conn.publishTanda(TT); saveLocal();
     };
-    if (now_) go(); else tdPubT = setTimeout(go, 350);
+    if (now_) go(); else { if (TT) { markDirty('tanda'); saveLocal(); } tdPubT = setTimeout(go, 350); }
   }
   function tdChanged(full) { tdPublish(); tdPaintListSoft(); if (full) tdPaintEditor(); }
   let tdToastT = 0;
@@ -1280,8 +1322,18 @@
   let saveT;
   function saveLocal() {
     clearTimeout(saveT);
-    saveT = setTimeout(() => { try { localStorage.setItem(LKEY(), JSON.stringify(makeBackup())); } catch (e) {} }, 400);
+    saveT = setTimeout(saveLocalNow, 400);
   }
+  function saveLocalNow() { clearTimeout(saveT); try { localStorage.setItem(LKEY(), JSON.stringify(makeBackup())); } catch (e) {} }
+  // al refrescar, cerrar o cambiar de pestaña: se envía y se guarda todo al instante
+  function flushAll() {
+    if (pubTimer) { clearTimeout(pubTimer); pubTimer = 0; if (conn) conn.publishState(S); }
+    if (tdPubT) { tdPublish(true); tdPubT = 0; }
+    saveLocalNow(); saveSY();
+  }
+  addEventListener('pagehide', flushAll);
+  addEventListener('beforeunload', flushAll);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushAll(); });
   function loadLocal() { try { return JSON.parse(localStorage.getItem(LKEY())); } catch (e) { return null; } }
   function makeBackup() {
     return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos: L, rosters: LIB, tanda: TT };
