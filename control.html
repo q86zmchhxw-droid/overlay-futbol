@@ -125,7 +125,7 @@
     .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr select { flex: 1 1 100% !important; width: auto !important; }
     .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
   }
-  #tHg1.on, #tHg2.on, #tCh1.on, #tCh2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on, [data-pstyle].on { background:var(--green); }
+  #tHg1.on, #tHg2.on, #tCh1.on, #tCh2.on, #tChM1.on, #tChM2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on, [data-pstyle].on { background:var(--green); }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
 </head>
@@ -294,6 +294,10 @@
       <button id="tHg1" class="grow">Holograma local</button>
       <button id="tHg2" class="grow">Holograma visita</button>
     </div>
+    <div class="row">
+      <button id="tChM1" class="grow">🏆 Campeón local</button>
+      <button id="tChM2" class="grow">🏆 Campeón visita</button>
+    </div>
     <div class="hint">Verde = visible. Cada botón muestra u oculta la pieza con su animación.</div>
   </div>
   </section>
@@ -373,6 +377,15 @@
         <button class="go" data-pen="1,g">✓ Gol</button><button class="warn" data-pen="1,m">✕ Falló</button><button data-undo="1">↶</button></div>
       <div class="prow"><img id="pl2" alt=""><b id="pn2" class="pname"></b><div class="pdots" id="pdots2"></div><span class="pcnt" id="pcnt2">0</span>
         <button class="go" data-pen="2,g">✓ Gol</button><button class="warn" data-pen="2,m">✕ Falló</button><button data-undo="2">↶</button></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="penSlot">+ Agregar posición</button>
+      <button id="penReset" class="warn">Reiniciar penales</button>
+      <button id="penShow" class="grow">Mostrar / ocultar penales</button>
+    </div>
+    <div class="hint">"✓ Gol" y "✕ Falló" marcan el siguiente lanzamiento. También puedes hacer clic en un círculo para cambiarlo (vacío → gol → falló → vacío). Si se completan las posiciones, se agrega una nueva automáticamente.</div>
+  </div>
+  </section>
   <section class="wide" data-sec="campeon">
     <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Campeón</span><span class="sum" id="sum-campeon"></span></h2>
     <div class="sbody">
@@ -383,15 +396,6 @@
     </div>
     <div class="hint">Muestra la cinta flameante con los colores del equipo campeón (según su "Camiseta de los hinchas"), sus hinchas saltando con banderas, gritos de alegría, papel picado y fuegos artificiales. Vuelve a presionar el botón para ocultarlo.</div>
     </div>
-  </section>
-    </div>
-    <div class="row" style="margin-top:12px">
-      <button id="penSlot">+ Agregar posición</button>
-      <button id="penReset" class="warn">Reiniciar penales</button>
-      <button id="penShow" class="grow">Mostrar / ocultar penales</button>
-    </div>
-    <div class="hint">"✓ Gol" y "✕ Falló" marcan el siguiente lanzamiento. También puedes hacer clic en un círculo para cambiarlo (vacío → gol → falló → vacío). Si se completan las posiciones, se agrega una nueva automáticamente.</div>
-  </div>
   </section>
     </div>
     <div class="tabpanel" data-panel="sys" role="tabpanel">
@@ -592,6 +596,7 @@
     $('tHg1').className = 'grow ' + (S.show.holo === 1 ? 'on' : 'off'); $('tHg2').className = 'grow ' + (S.show.holo === 2 ? 'on' : 'off');
     $('hgGlass').className = S.holoStyle !== 'solid' ? 'on' : ''; $('hgSolid').className = S.holoStyle === 'solid' ? 'on' : '';
     $('fansTg').className = S.lineupFans !== false ? 'on' : '';
+    [1, 2].forEach(n => $('tChM' + n).className = 'grow ' + (S.show.champ === n ? 'on' : 'off'));
     [1, 2].forEach(n => { const b = $('tCh' + n), v = '🏆 Campeón: ' + S['team' + n].name; if (b.textContent !== v) b.textContent = v; b.className = 'grow ' + (S.show.champ === n ? 'on' : 'off'); });
     document.querySelectorAll('[data-pstyle]').forEach(b => b.className = (S.pensStyle === 'bar' ? 'bar' : 'duel') === b.dataset.pstyle ? 'on' : '');
     $('liteTg').className = 'grow ' + (S.lite ? 'on' : '');
@@ -873,7 +878,7 @@
   $('hgSolid').onclick = () => { S.holoStyle = 'solid'; commit(); };
   document.querySelectorAll('[data-pstyle]').forEach(b => b.onclick = () => { S.pensStyle = b.dataset.pstyle; commit(); });
   $('liteTg').onclick = () => { S.lite = !S.lite; commit(); };
-  [1, 2].forEach(n => $('tCh' + n).onclick = () => { S.show.champ = S.show.champ === n ? 0 : n; commit(); });
+  [1, 2].forEach(n => $('tCh' + n).onclick = $('tChM' + n).onclick = () => { S.show.champ = S.show.champ === n ? 0 : n; commit(); });
   $('fansTg').onclick = () => { S.lineupFans = S.lineupFans === false; commit(); };
   document.querySelectorAll('[data-kit]').forEach(x => x.onchange = () => { S['team' + x.dataset.kit].kit = x.value; commit(); });
   document.querySelectorAll('[data-lumode]').forEach(b => b.onclick = () => { S.lineupMode = b.dataset.lumode; commit(); });
