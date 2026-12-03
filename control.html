@@ -125,7 +125,7 @@
     .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr select { flex: 1 1 100% !important; width: auto !important; }
     .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
   }
-  #tHg1.on, #tHg2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on, [data-pstyle].on { background:var(--green); }
+  #tHg1.on, #tHg2.on, #tCh1.on, #tCh2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on, [data-pstyle].on { background:var(--green); }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
 </head>
@@ -373,6 +373,17 @@
         <button class="go" data-pen="1,g">✓ Gol</button><button class="warn" data-pen="1,m">✕ Falló</button><button data-undo="1">↶</button></div>
       <div class="prow"><img id="pl2" alt=""><b id="pn2" class="pname"></b><div class="pdots" id="pdots2"></div><span class="pcnt" id="pcnt2">0</span>
         <button class="go" data-pen="2,g">✓ Gol</button><button class="warn" data-pen="2,m">✕ Falló</button><button data-undo="2">↶</button></div>
+  <section class="wide" data-sec="campeon">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Campeón</span><span class="sum" id="sum-campeon"></span></h2>
+    <div class="sbody">
+    <div class="row"><button id="tCh1" class="grow">🏆 Campeón local</button><button id="tCh2" class="grow">🏆 Campeón visita</button></div>
+    <div class="two">
+      <div><label>Título de la cinta</label><input type="text" data-f="champTitle" placeholder="CAMPEÓN"></div>
+      <div><label>Franja inferior</label><input type="text" data-f="champSub" placeholder="SUB 17 · 2026"></div>
+    </div>
+    <div class="hint">Muestra la cinta flameante con los colores del equipo campeón (según su "Camiseta de los hinchas"), sus hinchas saltando con banderas, gritos de alegría, papel picado y fuegos artificiales. Vuelve a presionar el botón para ocultarlo.</div>
+    </div>
+  </section>
     </div>
     <div class="row" style="margin-top:12px">
       <button id="penSlot">+ Agregar posición</button>
@@ -425,7 +436,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261202-11"></script>
+<script src="state.js?v=20261203-1"></script>
 <script>
 {
   const PRESETS = [
@@ -434,7 +445,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-11') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-1') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -543,7 +554,7 @@
     const t1 = S.team1, t2 = S.team2, set = (k, v) => { const e = $('sum-' + k); if (e && e.textContent !== v) e.textContent = v; };
     const on = [];
     if (S.show.bug) on.push('Marcador'); if (S.show.intro) on.push('Presentación'); if (S.show.half) on.push('Entretiempo'); if (S.show.result) on.push('Resultado');
-    if (S.show.pens) on.push('Penales'); if (S.show.lineup) on.push('Formación ' + (S.show.lineup === 1 ? 'local' : 'visita')); if (S.show.holo) on.push('Holograma ' + (S.show.holo === 1 ? 'local' : 'visita'));
+    if (S.show.pens) on.push('Penales'); if (S.show.lineup) on.push('Formación ' + (S.show.lineup === 1 ? 'local' : 'visita')); if (S.show.holo) on.push('Holograma ' + (S.show.holo === 1 ? 'local' : 'visita')); if (S.show.champ) on.push('Campeón ' + S['team' + S.show.champ].abbr);
     set('mostrar', on.length ? 'En pantalla: ' + on.join(' · ') : 'Nada en pantalla');
     const oa = $('onair'); if (oa) oa.textContent = on.length ? '🔴 Al aire: ' + on.join(' · ') : 'Nada al aire';
     const lt = document.querySelector('.tabs [data-tab="live"]'); if (lt) lt.classList.toggle('air', on.some(x => x !== 'Marcador'));
@@ -554,7 +565,8 @@
     const xi = t => { const X = xiLines(t); return XI_KEYS.reduce((n, k) => n + X[k].filter(p => p.name).length, 0); };
     set('formaciones', `Local ${xi(t1)}/11 · Visita ${xi(t2)}/11 · ${S.lineupMode === 'pitch' ? 'Cancha' : 'Lista'}`);
     set('holograma', S.show.holo ? 'En pantalla: ' + (S.show.holo === 1 ? 'local' : 'visita') : 'Oculto');
-    set('textos', S.texts.subtitle || '');
+    set('textos', S.subtitle || '');
+    set('campeon', S.show.champ ? '🏆 En pantalla: ' + S['team' + S.show.champ].name : 'Oculto');
     set('sala', 'Sala ' + room);
     set('rendimiento', S.lite ? '⚡ Modo liviano activado' : 'Normal');
     paintClockSummary();
@@ -580,6 +592,7 @@
     $('tHg1').className = 'grow ' + (S.show.holo === 1 ? 'on' : 'off'); $('tHg2').className = 'grow ' + (S.show.holo === 2 ? 'on' : 'off');
     $('hgGlass').className = S.holoStyle !== 'solid' ? 'on' : ''; $('hgSolid').className = S.holoStyle === 'solid' ? 'on' : '';
     $('fansTg').className = S.lineupFans !== false ? 'on' : '';
+    [1, 2].forEach(n => { const b = $('tCh' + n), v = '🏆 Campeón: ' + S['team' + n].name; if (b.textContent !== v) b.textContent = v; b.className = 'grow ' + (S.show.champ === n ? 'on' : 'off'); });
     document.querySelectorAll('[data-pstyle]').forEach(b => b.className = (S.pensStyle === 'bar' ? 'bar' : 'duel') === b.dataset.pstyle ? 'on' : '');
     $('liteTg').className = 'grow ' + (S.lite ? 'on' : '');
     document.querySelectorAll('[data-kit]').forEach(x => { if (document.activeElement !== x) x.value = S['team' + x.dataset.kit].kit || 'qui'; });
@@ -860,6 +873,7 @@
   $('hgSolid').onclick = () => { S.holoStyle = 'solid'; commit(); };
   document.querySelectorAll('[data-pstyle]').forEach(b => b.onclick = () => { S.pensStyle = b.dataset.pstyle; commit(); });
   $('liteTg').onclick = () => { S.lite = !S.lite; commit(); };
+  [1, 2].forEach(n => $('tCh' + n).onclick = () => { S.show.champ = S.show.champ === n ? 0 : n; commit(); });
   $('fansTg').onclick = () => { S.lineupFans = S.lineupFans === false; commit(); };
   document.querySelectorAll('[data-kit]').forEach(x => x.onchange = () => { S['team' + x.dataset.kit].kit = x.value; commit(); });
   document.querySelectorAll('[data-lumode]').forEach(b => b.onclick = () => { S.lineupMode = b.dataset.lumode; commit(); });
