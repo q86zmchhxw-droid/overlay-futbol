@@ -164,6 +164,17 @@
   #tdk .lst .ith { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#f5d90a; font-weight:700; }
   #tdk .tdcols { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; } @media (max-width:520px) { #tdk .tdcols { grid-template-columns:1fr; } }
   #tdSync:empty { display:none; } #tdSync { background:#13261a; border:1px solid #2f6b3f; border-radius:8px; padding:8px 10px; color:#bfe8c9; }
+  #tdTime { margin:10px 0 2px; background:#141c21; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  #tdTime .tdtl { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; } #tdTotal { font-size:20px; } #tdTotTxt { color:var(--muted); font-size:13px; }
+  #tdProgAll { height:7px; background:#24332a; border-radius:4px; overflow:hidden; margin-top:8px; } #tdProgAll i { display:block; height:100%; width:0; background:linear-gradient(90deg,#2f9c52,#f5d90a); }
+  #tdDistBtn { width:100%; margin-top:6px; background:#1f3d2a; }
+  #tdDist { display:none; margin-top:8px; border:1px solid #f5d90a; border-radius:10px; padding:10px; background:#161f14; } #tdDist.open { display:block; }
+  #tdDist [data-tdt].on, #tdDist [data-tdc].on { background:var(--green); }
+  #tdDist .tdq { font-weight:700; margin:2px 0 4px; }
+  #tdDist input[type=text], #tdDist input[type=number] { background:#0f1519; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; font-weight:700; }
+  #tdDistSum { margin:10px 0 6px; font-size:15px; font-weight:700; } #tdDistSum.err { color:#ff9c9c; } #tdDistSum.okk { color:#9be7b0; }
+  #tdDist .tdchk { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13px; } #tdDist .tdchk input { width:18px; height:18px; accent-color:#2f9c52; }
+  #tdList .bl .lk.on { background:#6b5a10; }
   #tdToast { display:none; align-items:center; justify-content:space-between; gap:8px; background:#2b2f1a; border:1px solid #f5d90a; border-radius:10px; padding:8px 10px; font-size:13px; margin-top:10px; position:sticky; bottom:8px; }
   #tdToast.show { display:flex; }
 </style>
@@ -456,7 +467,21 @@
         <button id="tdPw">⏻ TANDA APAGADA — encender</button>
         <div class="tdl">Modo</div>
         <div class="row"><button data-tdmode="manual">✋ Manual</button><button data-tdmode="auto">▶ Automático</button></div>
-        <div id="tdProg"><i></i></div>
+        <div id="tdTime"><div class="tdtl"><b id="tdTotal">⏱ 0:00</b><span id="tdTotTxt"></span></div><div id="tdProgAll" title="Avance de toda la tanda"><i></i></div></div>
+        <div id="tdProg" title="Avance del bloque actual"><i></i></div>
+        <button id="tdDistBtn">⏱ Asignar tiempo total y repartirlo</button>
+        <div id="tdDist">
+          <div class="tdl">1 · Tiempo para los bloques (sin la cortina de salida)</div>
+          <div class="row"><button data-tdt="60">1:00</button><button data-tdt="90">1:30</button><button data-tdt="120">2:00</button><button data-tdt="180">3:00</button><button data-tdt="300">5:00</button><input type="text" id="tdTotIn" placeholder="m:ss" style="width:90px"></div>
+          <div class="tdl">2 · Cortina de salida</div>
+          <div id="tdCloseQ"><div class="tdq">¿Cuántos segundos de cuenta regresiva tendrá la cortina de salida? Se suman al total.</div>
+          <div class="row"><button data-tdc="5">5 s</button><button data-tdc="10">10 s</button><button data-tdc="15">15 s</button><input type="number" id="tdCloseIn" min="1" max="60" style="width:80px"> <span>segundos</span></div></div>
+          <div id="tdCloseNo" class="hint">No hay una cortina de salida incluida (☑) en la tanda.</div>
+          <div id="tdDistSum"></div>
+          <label class="tdchk"><input type="checkbox" id="tdKeep"> Mantener el total al agregar, quitar o desmarcar bloques</label>
+          <div class="hint">Reparto proporcional. <b>Autopromoción, Presentado por y Muro de auspiciadores reciben más tiempo.</b> Los bloques con 🔒 conservan su duración. Cada bloque recibe al menos lo necesario para que su animación se vea completa.</div>
+          <div class="row"><button id="tdDistOk" class="go">✔ Aplicar reparto</button><button id="tdDistNo">Cancelar</button></div>
+        </div>
         <div class="row"><button id="tdPrev">◀ Anterior</button><button id="tdNext">Siguiente ▶</button></div>
         <div class="tdl">Bloques · clic en el nombre para ponerlo al aire · ☑ = incluido en el modo automático</div>
         <div id="tdList"></div>
@@ -529,8 +554,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-5"></script>
-<script src="tanda.js?v=20261203-5"></script>
+<script src="state.js?v=20261203-6"></script>
+<script src="tanda.js?v=20261203-6"></script>
 <script>
 {
   const PRESETS = [
@@ -539,7 +564,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-5') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-6') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -656,7 +681,7 @@
     const oa = $('onair'); if (oa) oa.textContent = on.length ? '🔴 Al aire: ' + on.join(' · ') : 'Nada al aire';
     const lt = document.querySelector('.tabs [data-tab="live"]'); if (lt) lt.classList.toggle('air', on.some(x => x !== 'Marcador' && x !== 'Tanda'));
     const tt = document.querySelector('.tabs [data-tab="tanda"]'); if (tt) tt.classList.toggle('air', on.includes('Tanda'));
-    if (TT) { const p = TND_plan(TT, S.tanda, now()); set('tanda', p.idx >= 0 ? '🔴 Al aire: ' + tdName(TT.blocks[p.idx]) + (S.tanda.mode === 'auto' ? ' (automático)' : '') : `Apagada · ${TT.blocks.length} bloques`); }
+    if (TT) { const p = TND_plan(TT, S.tanda, now()); set('tanda', p.idx >= 0 ? '🔴 Al aire: ' + tdName(TT.blocks[p.idx]) + (S.tanda.mode === 'auto' ? ' (automático)' : '') : `Apagada · ${TT.blocks.length} bloques · ${TND_fmt(TND_total(TT).total)}`); }
     set('marcador', `${t1.abbr} ${t1.score} – ${t2.score} ${t2.abbr} · ${({s:'Chico',l:'Grande'})[S.bugSize] || 'Mediano'} ${({pill:'cápsula',angular:'angular'})[S.bugShape] || 'clásico'}`);
     set('goles', `${(t1.goals || []).length + (t2.goals || []).length} goles registrados`);
     const pc = a => (a || []).filter(x => x === 'g').length; set('penales', `${pc(S.pens.t1)} – ${pc(S.pens.t2)} · ${S.pensStyle === 'bar' ? 'Barra TV' : 'Duelo central'}`);
@@ -733,13 +758,13 @@
     if (!TT) return;
     const p = tdPlan();
     tdq('tdList').innerHTML = TT.blocks.map((b, i) => `<div class="bl${i === p.idx ? ' cur' : ''}${b.on ? '' : ' dis'}${tdAsk === i ? ' asking' : ''}" data-i="${i}">
-      <input type="checkbox" ${b.on ? 'checked' : ''} title="Incluir en el modo automático"><div class="nm">${i + 1} · ${TND_esc(tdName(b))}<small>${TND_esc(TND_TYPES[b.type].name)} · ${b.dur}s</small></div>
+      <input type="checkbox" ${b.on ? 'checked' : ''} title="Incluir en el modo automático"><div class="nm">${i + 1} · ${TND_esc(tdName(b))}<small>${TND_esc(TND_TYPES[b.type].name)} · ${TND_secs(b)} s${b.lock ? ' · fijo' : ''}</small></div>
       ${tdAsk === i ? `<span class="ask">¿Eliminar? <button class="yes">Sí</button><button class="no">No</button></span>`
-        : `<button class="up" title="Subir">↑</button><button class="dn" title="Bajar">↓</button><button class="ed" title="Editar">✎</button><button class="del" title="Eliminar">🗑</button>`}</div>`).join('');
+        : `<button class="lk${b.lock ? ' on' : ''}" title="${b.lock ? 'Duración fija (no se reparte)' : 'Fijar duración'}">${b.lock ? '🔒' : '🔓'}</button><button class="up" title="Subir">↑</button><button class="dn" title="Bajar">↓</button><button class="ed" title="Editar">✎</button><button class="del" title="Eliminar">🗑</button>`}</div>`).join('');
     tdPaintCtl();
   }
   function tdPaintListSoft() {
-    document.querySelectorAll('#tdList .bl').forEach((r, i) => { const b = TT.blocks[i]; if (!b) return; r.querySelector('.nm').innerHTML = `${i + 1} · ${TND_esc(tdName(b))}<small>${TND_esc(TND_TYPES[b.type].name)} · ${b.dur}s</small>`; });
+    document.querySelectorAll('#tdList .bl').forEach((r, i) => { const b = TT.blocks[i]; if (!b) return; r.querySelector('.nm').innerHTML = `${i + 1} · ${TND_esc(tdName(b))}<small>${TND_esc(TND_TYPES[b.type].name)} · ${TND_secs(b)} s${b.lock ? ' · fijo' : ''}</small>`; });
     const sel = tdq('tdSel'); if (sel && sel.options[tdEd]) sel.options[tdEd].textContent = `${tdEd + 1} · ${tdName(TT.blocks[tdEd])}`;
   }
   function tdPaintCtl() {
@@ -749,10 +774,17 @@
     document.querySelectorAll('[data-tdmode]').forEach(b => b.classList.toggle('on', (c.mode || 'manual') === b.dataset.tdmode));
     document.querySelectorAll('#tdList .bl').forEach((r, i) => r.classList.toggle('cur', on && i === p.idx));
     tdq('tdProg').firstElementChild.style.width = on && c.mode === 'auto' && p.prog != null ? Math.min(100, p.prog * 100) + '%' : '0';
+    const tt = TND_total(TT), tot = tdq('tdTotal'), txt = tdq('tdTotTxt'); let a, b2, w = 0;
+    if (on && c.mode === 'auto' && p.total) { const el = p.elapsed / 1000, all = p.total / 1000; a = `▶ ${TND_fmt(el)} de ${TND_fmt(all)}`; b2 = `quedan ${TND_fmt(all - el)}`; w = Math.min(100, el / all * 100); }
+    else if (on) { a = `✋ Al aire hace ${TND_fmt((now() - (c.at || now())) / 1000)}`; b2 = `en automático duraría ${TND_fmt(tt.total)}`; }
+    else { a = `⏱ Duración total: ${TND_fmt(tt.total)}`; b2 = `${tt.n} bloques incluidos · bloques ${TND_fmt(tt.blocks)}${tt.close ? ` + cortina de salida ${TND_fmt(tt.close)}` : ''}${TT.g.keepTotal ? ' · total fijo' : ''}`; }
+    if (tot.textContent !== a) tot.textContent = a; if (txt.textContent !== b2) txt.textContent = b2;
+    tdq('tdProgAll').firstElementChild.style.width = w + '%';
   }
   tdq('tdList').onclick = ev => {
     const row = ev.target.closest('.bl'); if (!row || !TT) return; const i = +row.dataset.i, B = TT.blocks;
-    if (ev.target.matches('input')) { B[i].on = ev.target.checked; tdPublish(); tdPaintList(); return; }
+    if (ev.target.matches('input')) { B[i].on = ev.target.checked; tdKeepTotal(); tdPublish(); tdPaintList(); return; }
+    if (ev.target.matches('.lk')) { B[i].lock = !B[i].lock; tdPublish(); tdPaintList(); return; }
     if (ev.target.matches('.up, .dn')) { const j = i + (ev.target.matches('.up') ? -1 : 1); if (j < 0 || j >= B.length) return; [B[i], B[j]] = [B[j], B[i]]; if (tdEd === i) tdEd = j; else if (tdEd === j) tdEd = i; tdPublish(); tdPaintAll(); return; }
     if (ev.target.matches('.ed')) { tdEd = i; tdSubTab('ed'); return; }
     if (ev.target.matches('.del')) { tdAsk = i; tdPaintList(); return; }
@@ -763,11 +795,11 @@
   };
   function tdDelete(i) {
     if (TT.blocks.length <= 1) { tdToast('Debe quedar al menos un bloque.'); return; }
-    const p = tdPlan(), wasOn = p.idx === i, [rm] = TT.blocks.splice(i, 1);
+    const p = tdPlan(), wasOn = p.idx === i, [rm] = TT.blocks.splice(i, 1); tdKeepTotal();
     if (tdEd > i || tdEd >= TT.blocks.length) tdEd = Math.max(0, tdEd - 1);
     tdPublish(true); tdPaintAll();
     if (wasOn) { const en = tdEnabled(), nx = en.find(k => k >= i) ?? en[0]; if (nx != null) tdShow(nx); else { tdC().on = false; commit(); } }
-    tdToast(`Se eliminó «${tdName(rm)}».`, 'Deshacer', () => { TT.blocks.splice(Math.min(i, TT.blocks.length), 0, rm); tdEd = i; tdPublish(true); tdPaintAll(); });
+    tdToast(`Se eliminó «${tdName(rm)}».`, 'Deshacer', () => { TT.blocks.splice(Math.min(i, TT.blocks.length), 0, rm); tdKeepTotal(); tdEd = i; tdPublish(true); tdPaintAll(); });
   }
   tdq('tdPw').onclick = tdPower;
   tdq('tdNext').onclick = () => tdStep(1);
@@ -789,7 +821,7 @@
     else if (t[0] === 'm') { nb = JSON.parse(JSON.stringify(TT.tpl[+t.slice(1)])); nb.id = TND_id(); nb.on = true; }
     else nb = TND_block(t.slice(1));
     const p = tdPlan(), at = p.idx >= 0 ? p.idx + 1 : TT.blocks.length;   // queda justo después del bloque al aire
-    TT.blocks.splice(at, 0, nb); tdEd = at; tdq('tdTpl').classList.remove('open');
+    TT.blocks.splice(at, 0, nb); tdEd = at; tdq('tdTpl').classList.remove('open'); tdKeepTotal();
     tdPublish(true); tdSubTab('ed');
     tdToast(`Nuevo bloque «${tdName(nb)}» agregado en la posición ${at + 1}. Complétalo aquí.`);
   };
@@ -829,8 +861,9 @@
   tdq('tdSel').onchange = () => { tdEd = +tdq('tdSel').value; tdPaintEditor(); };
   tdq('tdLabel').oninput = () => { TT.blocks[tdEd].label = tdq('tdLabel').value; tdChanged(); };
   tdq('tdDur').oninput = () => { TT.blocks[tdEd].dur = Math.max(2, +tdq('tdDur').value || 8); tdChanged(); };
+  tdq('tdDur').onchange = () => { if (TT.g.keepTotal && TT.blocks[tdEd].type !== 'close') { TT.blocks[tdEd].lock = true; tdKeepTotal(); tdPublish(); tdPaintList(); tdPaintEditor(); tdToast('Este bloque quedó con duración fija 🔒 y el resto se repartió para mantener el total.'); } };
   tdq('tdView').onclick = () => tdShow(tdEd);
-  tdq('tdDup').onclick = () => { const c = JSON.parse(JSON.stringify(TT.blocks[tdEd])); c.id = TND_id(); c.label = tdName(c) + ' (copia)'; TT.blocks.splice(tdEd + 1, 0, c); tdEd++; tdPublish(true); tdPaintAll(); };
+  tdq('tdDup').onclick = () => { const c = JSON.parse(JSON.stringify(TT.blocks[tdEd])); c.id = TND_id(); c.label = tdName(c) + ' (copia)'; c.lock = false; TT.blocks.splice(tdEd + 1, 0, c); tdKeepTotal(); tdEd++; tdPublish(true); tdPaintAll(); };
   tdq('tdDel').onclick = e => confirmClick(e.currentTarget, () => tdDelete(tdEd));
   tdq('tdSaveTpl').onclick = () => { const c = JSON.parse(JSON.stringify(TT.blocks[tdEd])); c.label = tdName(c); TT.tpl.push(c); tdPublish(); tdToast(`«${c.label}» guardado en Mis plantillas.`); };
   tdq('tdFields').addEventListener('input', ev => { const p = ev.target.dataset.tdp; if (!p || ev.target.type === 'file') return; tdSet(TT.blocks[tdEd], p, ev.target.type === 'number' ? +ev.target.value : ev.target.value); tdChanged(); });
@@ -865,6 +898,54 @@
   tdq('tdStrip').onclick = () => { TT.g.strip = !TT.g.strip; tdPublish(); tdPaintGen(); };
   tdq('tdEnd').onclick = () => { TT.g.endOff = !TT.g.endOff; tdPublish(); tdPaintGen(); };
   tdq('tdReset').onclick = e => confirmClick(e.currentTarget, () => { const my = TT.tpl; TT = TND_EX(); TT.tpl = my; tdEd = 0; tdC().on = false; commit(); tdPublish(true); tdPaintAll(); tdToast('Bloques restablecidos al ejemplo.'); });
+  // reparto del tiempo total: pide el tiempo de los bloques y la cuenta regresiva de la cortina de salida (se suma al total)
+  let tdDistT = 0, tdDistC = 10;
+  const tdCloseB = () => TT.blocks.find(b => b.on && b.type === 'close');
+  function tdDistOpen() {
+    const tt = TND_total(TT), cb = tdCloseB();
+    tdDistT = TT.g.blocksTotal || tt.blocks; tdDistC = cb ? TND_secs(cb) : 0;
+    tdq('tdTotIn').value = TND_fmt(tdDistT); tdq('tdCloseIn').value = tdDistC || '';
+    tdq('tdCloseQ').style.display = cb ? '' : 'none'; tdq('tdCloseNo').style.display = cb ? 'none' : '';
+    tdq('tdKeep').checked = !!TT.g.keepTotal;
+    tdq('tdDist').classList.add('open'); tdDistPreview();
+  }
+  function tdDistPreview() {
+    const cb = tdCloseB(), r = TND_distribute(TT, tdDistT), el = tdq('tdDistSum');
+    document.querySelectorAll('#tdDist [data-tdt]').forEach(b => b.classList.toggle('on', +b.dataset.tdt === tdDistT));
+    document.querySelectorAll('#tdDist [data-tdc]').forEach(b => b.classList.toggle('on', +b.dataset.tdc === tdDistC));
+    if (!r.ok) { el.className = 'err'; el.textContent = '⚠ ' + r.msg; tdq('tdDistOk').disabled = true; return r; }
+    el.className = 'okk'; tdq('tdDistOk').disabled = false;
+    el.textContent = `Total de la tanda: ${TND_fmt(tdDistT + (cb ? tdDistC : 0))}  (bloques ${TND_fmt(tdDistT)}${cb ? ` + cortina de salida ${TND_fmt(tdDistC)}` : ''})`;
+    return r;
+  }
+  function tdDistApply(total, closeSecs, silent) {
+    const r = TND_distribute(TT, total); if (!r.ok) { if (!silent) tdToast('⚠ ' + r.msg); return false; }
+    const before = TT.blocks.map(b => [b.id, b.dur, b.secs]);
+    TT.blocks.forEach(b => { if (r.durs[b.id] != null) b.dur = r.durs[b.id]; if (b.type === 'close' && b.on && closeSecs) b.secs = closeSecs; });
+    TT.g.blocksTotal = total;
+    tdPublish(); tdPaintList(); tdPaintEditor();
+    if (!silent) tdToast(`Tiempo repartido: la tanda dura ${TND_fmt(TND_total(TT).total)}.`, 'Deshacer', () => {
+      before.forEach(([id, d, sc]) => { const b = TT.blocks.find(x => x.id === id); if (b) { b.dur = d; if (sc != null) b.secs = sc; } }); tdPublish(); tdPaintList(); tdPaintEditor(); });
+    return true;
+  }
+  // "Mantener el total": al agregar, quitar o desmarcar bloques se vuelve a repartir el mismo tiempo
+  function tdKeepTotal() {
+    if (!TT || !TT.g.keepTotal || !TT.g.blocksTotal) return;
+    const r = TND_distribute(TT, TT.g.blocksTotal);
+    if (!r.ok) { tdToast('⚠ No se pudo mantener el total: ' + r.msg); return; }
+    TT.blocks.forEach(b => { if (r.durs[b.id] != null) b.dur = r.durs[b.id]; });
+  }
+  tdq('tdDistBtn').onclick = () => tdq('tdDist').classList.contains('open') ? tdq('tdDist').classList.remove('open') : tdDistOpen();
+  tdq('tdDistNo').onclick = () => tdq('tdDist').classList.remove('open');
+  document.querySelectorAll('#tdDist [data-tdt]').forEach(b => b.onclick = () => { tdDistT = +b.dataset.tdt; tdq('tdTotIn').value = TND_fmt(tdDistT); tdDistPreview(); });
+  document.querySelectorAll('#tdDist [data-tdc]').forEach(b => b.onclick = () => { tdDistC = +b.dataset.tdc; tdq('tdCloseIn').value = tdDistC; tdDistPreview(); });
+  tdq('tdTotIn').oninput = () => { const v = TND_parseTime(tdq('tdTotIn').value); tdDistT = isFinite(v) ? v : 0; tdDistPreview(); };
+  tdq('tdCloseIn').oninput = () => { tdDistC = Math.max(1, Math.min(60, Math.round(+tdq('tdCloseIn').value || 0))) || 0; tdDistPreview(); };
+  tdq('tdDistOk').onclick = () => {
+    const cb = tdCloseB(); if (cb && !(tdDistC >= 1)) { tdq('tdDistSum').className = 'err'; tdq('tdDistSum').textContent = '⚠ Indica los segundos de la cortina de salida.'; return; }
+    TT.g.keepTotal = tdq('tdKeep').checked;
+    if (tdDistApply(tdDistT, cb ? tdDistC : 0)) tdq('tdDist').classList.remove('open');
+  };
   function tdPaintAll() { if (!TT) return; tdAsk = -1; tdPaintList(); tdPaintEditor(); tdPaintGen(); }
   // seguimiento: bloque al aire, barra de progreso y apagado al terminar (igual que lo calcula el overlay)
   setInterval(() => {

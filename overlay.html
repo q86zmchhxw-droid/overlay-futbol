@@ -5,7 +5,7 @@
 <title>Overlay – Marcador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,700;0,800;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tanda.css?v=20261203-5">
+<link rel="stylesheet" href="tanda.css?v=20261203-6">
 <style>
   :root { --main:#0E4F22; --dark:#082812; --accent:#F9DF19; --ink:#0f0f0f; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -504,8 +504,8 @@
 <div id="wipe"><i></i><i></i></div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-5"></script>
-<script src="tanda.js?v=20261203-5"></script>
+<script src="state.js?v=20261203-6"></script>
+<script src="tanda.js?v=20261203-6"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -582,7 +582,7 @@
     }
     const b = T.blocks[tIdx], e = tEl(tIdx);
     if (b && b.type === 'close' && e) {   // cuenta regresiva según la hora (igual en todos los equipos)
-      const S0 = Math.max(1, +b.secs || 10), el = (now - tStart) / 1000, n = Math.max(0, Math.ceil(S0 - el)), N = e.querySelector('.n'), A = e.querySelector('.arc');
+      const S0 = TND_secs(b), el = (now - tStart) / 1000, n = Math.max(1, S0 - Math.floor(el)), N = e.querySelector('.n'), A = e.querySelector('.arc');
       if (N && n !== tLastN) { tLastN = n; N.textContent = n; N.classList.remove('tickA'); void N.offsetWidth; N.classList.add('tickA'); }
       if (A) A.style.strokeDashoffset = 1193.8 * Math.min(1, el / S0);
     }

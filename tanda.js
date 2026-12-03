@@ -151,7 +151,9 @@ function TND_fit(e, ty) {
 
 // ── Secuencia: qué bloque corresponde en un instante (igual en todos los equipos conectados) ──
 // ctl = S.tanda = { on, mode:'manual'|'auto', cur:<id de bloque>, at:<ms inicio> }
-const TND_segDur = b => b.type === 'close' ? (Math.max(1, +b.secs || 10) * 1000 + 700) : Math.max(2, +b.dur || 8) * 1000;
+// la cortina de salida dura exactamente sus segundos de cuenta regresiva; el resto, su duración
+const TND_secs = b => b.type === 'close' ? Math.max(1, Math.round(+b.secs || 10)) : Math.max(2, Math.round(+b.dur || 8));
+const TND_segDur = b => TND_secs(b) * 1000;
 function TND_plan(T, c, now) {
   if (!T || !c || !c.on || !T.blocks.length) return { idx: -1 };
   const B = T.blocks;
@@ -162,12 +164,60 @@ function TND_plan(T, c, now) {
     if (b.type === 'close' && T.g.endOff && t > TND_segDur(b)) return { idx: -1, ended: true };
     return { idx: i, start, key: b.id + '@' + start };
   }
+  // duración total de la secuencia que arrancó en el bloque elegido
+  let total = 0; for (let k = i, first = true; k < B.length; k++) if (first || B[k].on) { total += TND_segDur(B[k]); first = false; }
+  const t0 = t;
   for (let guard = 0; guard < 500; guard++) {
     const b = B[i], d = TND_segDur(b);
-    if (t < d) return { idx: i, start, key: b.id + '@' + start, prog: t / d };
+    if (t < d) return { idx: i, start, key: b.id + '@' + start, prog: t / d, elapsed: t0, total };
     let j = i + 1; while (j < B.length && !B[j].on) j++;
-    if (j >= B.length) return T.g.endOff ? { idx: -1, ended: true } : { idx: i, start, key: b.id + '@' + start, prog: 1 };
+    if (j >= B.length) return T.g.endOff ? { idx: -1, ended: true } : { idx: i, start, key: b.id + '@' + start, prog: 1, elapsed: total, total };
     t -= d; start += d; i = j;
   }
   return { idx: -1, ended: true };
+}
+
+// ── Tiempo total y reparto automático ──
+const TND_fmt = sec => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
+const TND_parseTime = v => { v = String(v || '').trim(); const m = v.match(/^(\d+)\s*[:.]\s*(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2]; const n = parseFloat(v.replace(',', '.')); return isFinite(n) ? Math.round(n) : NaN; };
+// Suma de los bloques incluidos (☑): bloques + cortina de salida por separado
+function TND_total(T) {
+  let blocks = 0, close = 0, n = 0;
+  (T.blocks || []).forEach(b => { if (!b.on) return; n++; if (b.type === 'close') close += TND_secs(b); else blocks += TND_secs(b); });
+  return { blocks, close, total: blocks + close, n };
+}
+// Más tiempo para autopromoción, presentado por y muro de auspiciadores
+const TND_PRIO = { promo: 1.6, pres: 1.6, avC: 1.6 };
+// Mínimo por tipo para que la animación de cada bloque alcance a verse completa
+const TND_MIN = { open: 5, res: 6, pres: 6, avA: 7, avB: 9, avC: 7, promo: 7, tor: 6 };
+const TND_weight = b => TND_BASE[b.type].dur * (TND_PRIO[b.type] || 1);
+// Reparte "total" segundos entre los bloques incluidos (sin la cortina de salida y sin los que tienen candado 🔒).
+// Proporcional a un peso fijo por tipo (no se acumula al repetir), respeta mínimos y suma exacto.
+// Devuelve { ok, durs: {id: seg}, min, msg }
+function TND_distribute(T, total) {
+  total = Math.round(+total);
+  const inc = T.blocks.filter(b => b.on && b.type !== 'close');
+  const locked = inc.filter(b => b.lock), free = inc.filter(b => !b.lock);
+  const fixed = locked.reduce((a, b) => a + TND_secs(b), 0);
+  const minFree = free.reduce((a, b) => a + (TND_MIN[b.type] || 5), 0);
+  if (!free.length) return { ok: false, msg: 'No hay bloques para repartir: todos los incluidos tienen candado 🔒 o no hay bloques marcados ☑.' };
+  if (!(total > 0)) return { ok: false, msg: 'Escribe un tiempo válido (por ejemplo 2:00).' };
+  if (fixed + minFree > total) return { ok: false, min: fixed + minFree, msg: `El tiempo no alcanza: con estos bloques el mínimo es ${TND_fmt(fixed + minFree)} (para que cada animación se vea completa).` };
+  let avail = total - fixed, pool = free.slice(), out = {};
+  // mínimos: el bloque que quedaría bajo su mínimo se fija en el mínimo y se vuelve a repartir el resto
+  for (let guard = 0; guard < 50; guard++) {
+    const W = pool.reduce((a, b) => a + TND_weight(b), 0);
+    const low = pool.filter(b => avail * TND_weight(b) / W < (TND_MIN[b.type] || 5));
+    if (!low.length) { pool.forEach(b => out[b.id] = avail * TND_weight(b) / W); break; }
+    low.forEach(b => { out[b.id] = TND_MIN[b.type] || 5; avail -= out[b.id]; }); pool = pool.filter(b => !low.includes(b));
+    if (!pool.length) break;
+  }
+  // segundos enteros con suma exacta: la diferencia va a los de mayor fracción (prioridad a los destacados)
+  const ids = Object.keys(out), floor = {}; let sum = 0;
+  ids.forEach(id => { floor[id] = Math.floor(out[id] + 1e-9); sum += floor[id]; });
+  let rest = total - fixed - sum;
+  const byId = Object.fromEntries(T.blocks.map(b => [b.id, b]));
+  ids.sort((a, b) => (out[b] - floor[b]) - (out[a] - floor[a]) || (TND_PRIO[byId[b].type] || 1) - (TND_PRIO[byId[a].type] || 1));
+  for (let k = 0; rest > 0; k = (k + 1) % ids.length) { floor[ids[k]]++; rest--; }
+  return { ok: true, durs: floor };
 }
