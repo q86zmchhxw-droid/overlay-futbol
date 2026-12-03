@@ -126,7 +126,7 @@
   .k-promo .mock .pl { position:absolute; bottom:40px; left:220px; font-size:120px; }
   .k-promo .ct { position:absolute; right:110px; top:650px; width:600px; display:flex; flex-direction:column; gap:18px; }
   .k-promo .ct div { background:#fff; color:#111; border-radius:18px; padding:18px 26px; font-weight:800; font-size:38px; display:flex; align-items:center; gap:18px; opacity:0; box-shadow:0 14px 30px rgba(0,0,0,.35); }
-  .k-promo .ct div span { width:62px; height:62px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:38px; color:#fff; }
+  .k-promo .ct div img.ic { width:62px; height:62px; flex:none; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.25)); }
   .k-promo.on .ct div { animation:tnfadeUp .5s ease-out 1.7s forwards; } .k-promo.on .ct div + div { animation-delay:1.9s; }
   /* 8 · Torneo: próximos partidos */
   .k-tor .lead { position:absolute; left:0; right:0; top:110px; text-align:center; font-weight:800; font-size:70px; letter-spacing:6px; opacity:0; } .k-tor.on .lead { animation:tnfadeUp .6s ease-out forwards; }

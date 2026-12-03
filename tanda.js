@@ -123,7 +123,7 @@ function TND_render(b, S, L) {
       <ul>${TND_lines(b.items).map((l, i) => `<li style="animation-delay:${.8 + i * .2}s">${e(l)}</li>`).join('')}</ul>
       ${TND_media(b) === 'video' ? `<div class="mock vid"><video muted playsinline preload="auto"></video><video muted playsinline preload="auto"></video><div class="rec">● EN VIVO</div></div>`
         : TND_media(b) === 'photo' && b.img ? `<div class="mock photo">${img(b.img)}</div>` : `<div class="mock"><div class="pitch"></div><div class="mb"><i class="y">${L && L.league ? `<img src="${e(L.league)}" alt="" style="height:30px">` : 'LIGA'}</i><i>${e(m[0].abbr)}</i><i class="y">${e(m[0].score)} - ${e(m[1].score)}</i><i>${e(m[1].abbr)}</i><i class="d">45:00</i></div><div class="rec">● EN VIVO</div><div class="pl">⚽</div></div>`}
-      <div class="ct">${b.ig ? `<div><span style="background:linear-gradient(45deg,#f9a03f,#d62976,#962fbf)">◎</span>${e(b.ig)}</div>` : ''}${b.wa ? `<div><span style="background:#25D366">✆</span>${e(b.wa)}</div>` : ''}</div>`;
+      <div class="ct">${b.ig ? `<div><img class="ic" src="icons/instagram.png" alt="Instagram">${e(b.ig)}</div>` : ''}${b.wa ? `<div><img class="ic" src="icons/whatsapp.png" alt="WhatsApp">${e(b.wa)}</div>` : ''}</div>`;
     case 'tor': return `<div class="lead"><small>${e(b.small)}</small>${e(b.title)}</div>
       <div class="fxs">${(b.items || []).slice(0, 4).map((f, i) => `<div class="fx" style="animation-delay:${.3 + i * .2}s"><div class="dt">${e(f.date)}<small>${e(f.time)}</small></div><div class="t">${e(f.home)}</div><div class="vs">VS</div><div class="t r">${e(f.away)}</div></div>`).join('')}</div>
       <div class="msg">${e(b.msg)}</div>`;
