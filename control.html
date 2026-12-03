@@ -126,6 +126,7 @@
     .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr select { flex: 1 1 100% !important; width: auto !important; }
     .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
   }
+  .hpstat { font-size:13px; opacity:.85; } .hpstat.err { color:#ff8a80; opacity:1; font-weight:700; } .hpstat.okk { color:#7be495; }
   #tHg1.on, #tHg2.on, #tCh1.on, #tCh2.on, #tChM1.on, #tChM2.on, #hgGlass.on, #hgSolid.on, #hpOn.on, #hpOff.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on, [data-pstyle].on, [data-bsize].on, [data-bshape].on { background:var(--green); }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
@@ -229,6 +230,7 @@
       <span>Jugador 3D a un costado:</span>
       <button id="hpOn">🧍 Mostrar</button>
       <button id="hpOff">No mostrar</button>
+      <span id="hpStat" class="hpstat"></span>
     </div>
     <div class="hint">El jugador aparece en el espacio libre junto al holograma, con la camiseta y el escudo del equipo (según "Camiseta de los hinchas"). Holograma a la izquierda → jugador a la derecha, y viceversa.</div>
     <div class="two">
@@ -449,7 +451,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-3"></script>
+<script src="state.js?v=20261203-4"></script>
 <script>
 {
   const PRESETS = [
@@ -458,7 +460,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-3') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-4') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -586,6 +588,14 @@
   }
   function paintClockSummary() { const e = $('sum-crono'); if (e) { const v = `${fmtClock(clockMs(S.clock))} ${S.clock.running ? '▶' : '⏸'} ${S.period || ''}`; if (e.textContent !== v) e.textContent = v; } }
 
+  // estado del jugador 3D, leído desde la vista previa (misma página que OBS)
+  setInterval(() => {
+    const el = $('hpStat'); if (!el) return;
+    let st = '';
+    try { const w = $('pvf').contentWindow; st = w && w.P3D_STATUS || ''; } catch (e) {}
+    const txt = !$('pvf').getAttribute('src') ? 'Estado: abre la vista previa para verlo' : st === 'listo' ? '✔ Jugador 3D listo' : st === 'cargando' ? '⏳ Cargando modelo 3D…' : st.startsWith('error') ? '⚠ ' + st : 'Estado: en espera';
+    if (el.textContent !== txt) { el.textContent = txt; el.className = 'hpstat' + (st.startsWith('error') ? ' err' : st === 'listo' ? ' okk' : ''); }
+  }, 1000);
   function paint() {
     try { paintPanel(); }
     catch (e) {

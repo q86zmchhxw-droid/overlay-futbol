@@ -15,7 +15,10 @@ cv.id = 'p3d';
 Object.assign(cv.style, { position: 'absolute', top: '200px', width: W + 'px', height: H + 'px', pointerEvents: 'none', display: 'none', zIndex: 2 });
 document.body.appendChild(cv);
 
-const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
+window.P3D_STATUS = 'cargando';
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+catch (e) { cv.remove(); throw new Error('sin WebGL: activa la aceleración por hardware del navegador (en OBS: Ajustes → Avanzado → Aceleración por hardware de la fuente de navegador)'); }
 renderer.setClearColor(0x000000, 0);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.localClippingEnabled = true;
@@ -37,7 +40,9 @@ const U = { uTrim: { value: new THREE.Color(0xf2da45) }, uCross: { value: 1 } };
 
 const root = new THREE.Group(); scene.add(root);
 const mats = {};
-const gltf = await new GLTFLoader().loadAsync(new URL('./jugador.glb', import.meta.url).href);
+let gltf;
+try { gltf = await new GLTFLoader().loadAsync(new URL('./jugador.glb', import.meta.url).href); }
+catch (e) { cv.remove(); throw new Error('no se pudo descargar el modelo 3D (lib3d/jugador.glb): ' + (e.message || e)); }
 const model = gltf.scene; model.scale.setScalar(.01); root.add(model);
 model.traverse(o => {
   if (!o.isMesh) return;
@@ -154,3 +159,4 @@ export const P3D = {
   state: () => ({ shown: shown.team, kit: shown.kit, prog, dir, anim: cur, left: cv.style.left, display: cv.style.display, crest: crest.visible, shirt: '#' + mats.shirt.color.getHexString() })
 };
 window.P3D = P3D;
+window.P3D_STATUS = 'listo';

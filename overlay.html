@@ -501,7 +501,7 @@
 <div id="nosala" class="hidden" style="position:absolute;left:40px;top:40px;background:#c0392b;padding:16px 22px;border-radius:10px;font-size:26px;font-weight:700">Falta el código de sala en la dirección. Copia el link del overlay desde el panel de control.</div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-3"></script>
+<script src="state.js?v=20261203-4"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -1001,9 +1001,17 @@ function fanSVG(f, k, crest) {
     const n = S.show.holo || 0, on = !!n && S.holoPlayer !== false;
     p3dW = on ? { team: n, kit: S['team' + n].kit || (n === 1 ? 'qui' : 'aflp'), crest: teamLogo(S, L, n), side: S.holoPos || 'left', lite: !!S.lite, verde: VERDE, delay: .55 } : { team: 0 };
     if (window.P3D) { window.P3D.set(p3dW); return; }
-    if (on && !p3dLoad) p3dLoad = import('./lib3d/player3d.js?v=' + STATE_VERSION)
+    if (S.holoPlayer === false || p3dLoad) return;
+    if (on) loadPlayer();
+    else if (!p3dPre) p3dPre = setTimeout(loadPlayer, 4000);   // precarga en segundo plano: listo antes de mostrar el holograma
+  }
+  let p3dPre = 0;
+  function loadPlayer() {
+    if (p3dLoad || window.P3D) return;
+    window.P3D_STATUS = 'cargando';
+    p3dLoad = import('./lib3d/player3d.js?v=' + STATE_VERSION)
       .then(() => window.P3D && window.P3D.set(p3dW))
-      .catch(e => { console.warn('Jugador 3D no disponible:', e); p3dLoad = null; });
+      .catch(e => { window.P3D_STATUS = 'error: ' + (e && e.message || e); console.warn('Jugador 3D no disponible:', e); });
   }
   function renderHolo(P) {
     const el = $('hg'), n = S.show.holo || 0, pn = P ? (P.show.holo || 0) : 0;
