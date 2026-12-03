@@ -55,11 +55,11 @@ Pega la nómina en el cuadro de texto. Debajo aparece cada jugador con un casill
 
 **Vista en pantalla:** *Lista* (N°, nombre y posición, de arquero a delanteros) o *Cancha* (cada jugador en su puesto, con número y nombre; los puestos vacíos se ven como círculo punteado). Con `&fondo=verde` la cancha sale azul para el chroma key.
 
-## Panel ordenado por categorías
+## Panel con pestañas
 
-El panel se divide en 4 categorías plegables: **Durante el partido** (Mostrar en pantalla, Marcador, Cronómetro, Goleadores, Penales), **Preparación del partido** (Equipos, Formaciones, Holograma), **Textos y colores** y **Sistema** (Sala y links, Vista previa, Respaldo). Cada categoría y cada sección se abre o cierra con un clic en su título; una sección cerrada muestra un resumen (marcador, reloj, qué está en pantalla, etc.). "Expandir todo" / "Contraer todo" arriba. Lo abierto/cerrado se recuerda en cada dispositivo.
+El panel tiene 3 pestañas: **📋 Pre-partido** (Equipos, Formaciones, Holograma, Textos, Colores), **🔴 Durante el partido** (Mostrar en pantalla, Marcador, Cronómetro, Goleadores, Penales) y **⚙️ Sistema** (Sala y links, Respaldo, Rendimiento). La pestaña "Durante el partido" muestra un punto rojo cuando hay gráficos al aire, y arriba se indica qué está en pantalla. La **vista previa en vivo** queda fija arriba a la derecha (en el celular, arriba de las pestañas) y se puede ocultar para ahorrar recursos. Cada sección se pliega con un clic en su título; "Expandir todo" / "Contraer todo" actúan sobre la pestaña abierta. La pestaña elegida se recuerda en cada dispositivo.
 
-Volver al panel anterior: la versión previa quedó guardada en la rama `respaldo-antes-categorias` del repositorio.
+Volver a la versión anterior: rama `respaldo-antes-pestanas`.
 
 ## Rendimiento
 
