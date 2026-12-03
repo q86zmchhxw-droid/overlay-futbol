@@ -67,6 +67,10 @@ Las animaciones del holograma y de los hinchas usan transformaciones que ejecuta
 
 Volver a la versión anterior a esta optimización: rama `respaldo-antes-optimizacion`.
 
+## Penales: dos diseños
+
+En la sección Penales del panel eliges el diseño en pantalla: **⚔️ Duelo central** (tarjeta ancha abajo, cada equipo con sus colores y el marcador grande al medio) o **📺 Barra inferior TV** (barra delgada estilo transmisión). Ambos marcan el tiro que viene, animan cada gol o falla, agregan casilleros para la muerte súbita y destacan al ganador al definirse la tanda. Versión anterior guardada en la rama `respaldo-antes-penales`.
+
 ## Holograma (camino a la final)
 
 En la sección **Holograma** del panel cargas por equipo: los resultados de octavos, cuartos y semifinal (rival, goles a favor y en contra, y la tanda de penales si la hubo), hasta 3 goleadores y el cuerpo técnico (cargo y nombre). El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Se muestra con **Holograma local** / **Holograma visita**.

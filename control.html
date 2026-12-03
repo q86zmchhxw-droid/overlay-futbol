@@ -115,7 +115,7 @@
     .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr select { flex: 1 1 100% !important; width: auto !important; }
     .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
   }
-  #tHg1.on, #tHg2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on { background:var(--green); }
+  #tHg1.on, #tHg2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on, [data-pstyle].on { background:var(--green); }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
 </head>
@@ -220,6 +220,7 @@
   <section class="wide" data-sec="penales">
     <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Penales</span><span class="sum" id="sum-penales"></span></h2>
     <div class="sbody">
+    <div class="row"><span>Diseño en pantalla:</span><button data-pstyle="duel">⚔️ Duelo central</button><button data-pstyle="bar">📺 Barra inferior TV</button></div>
     <div class="pens">
       <div class="prow"><img id="pl1" alt=""><b id="pn1" class="pname"></b><div class="pdots" id="pdots1"></div><span class="pcnt" id="pcnt1">0</span>
         <button class="go" data-pen="1,g">✓ Gol</button><button class="warn" data-pen="1,m">✕ Falló</button><button data-undo="1">↶</button></div>
@@ -420,7 +421,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261202-10"></script>
+<script src="state.js?v=20261202-11"></script>
 <script>
 {
   const PRESETS = [
@@ -429,7 +430,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-10') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261202-11') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -533,7 +534,7 @@
     set('mostrar', on.length ? 'En pantalla: ' + on.join(' · ') : 'Nada en pantalla');
     set('marcador', `${t1.abbr} ${t1.score} – ${t2.score} ${t2.abbr}`);
     set('goles', `${(t1.goals || []).length + (t2.goals || []).length} goles registrados`);
-    const pc = a => (a || []).filter(x => x === 'g').length; set('penales', `${pc(S.pens.t1)} – ${pc(S.pens.t2)}`);
+    const pc = a => (a || []).filter(x => x === 'g').length; set('penales', `${pc(S.pens.t1)} – ${pc(S.pens.t2)} · ${S.pensStyle === 'bar' ? 'Barra TV' : 'Duelo central'}`);
     set('equipos', `${t1.name} vs ${t2.name}`);
     const xi = t => { const X = xiLines(t); return XI_KEYS.reduce((n, k) => n + X[k].filter(p => p.name).length, 0); };
     set('formaciones', `Local ${xi(t1)}/11 · Visita ${xi(t2)}/11 · ${S.lineupMode === 'pitch' ? 'Cancha' : 'Lista'}`);
@@ -564,6 +565,7 @@
     $('tHg1').className = 'grow ' + (S.show.holo === 1 ? 'on' : 'off'); $('tHg2').className = 'grow ' + (S.show.holo === 2 ? 'on' : 'off');
     $('hgGlass').className = S.holoStyle !== 'solid' ? 'on' : ''; $('hgSolid').className = S.holoStyle === 'solid' ? 'on' : '';
     $('fansTg').className = S.lineupFans !== false ? 'on' : '';
+    document.querySelectorAll('[data-pstyle]').forEach(b => b.className = (S.pensStyle === 'bar' ? 'bar' : 'duel') === b.dataset.pstyle ? 'on' : '');
     $('liteTg').className = 'grow ' + (S.lite ? 'on' : '');
     document.querySelectorAll('[data-kit]').forEach(x => { if (document.activeElement !== x) x.value = S['team' + x.dataset.kit].kit || 'qui'; });
     document.querySelectorAll('[data-lumode]').forEach(b => b.className = (S.lineupMode || 'list') === b.dataset.lumode ? 'on' : '');
@@ -841,6 +843,7 @@
   [1, 2].forEach(n => $('tHg' + n).onclick = () => { S.show.holo = S.show.holo === n ? 0 : n; commit(); });
   $('hgGlass').onclick = () => { S.holoStyle = 'glass'; commit(); };
   $('hgSolid').onclick = () => { S.holoStyle = 'solid'; commit(); };
+  document.querySelectorAll('[data-pstyle]').forEach(b => b.onclick = () => { S.pensStyle = b.dataset.pstyle; commit(); });
   $('liteTg').onclick = () => { S.lite = !S.lite; commit(); };
   $('fansTg').onclick = () => { S.lineupFans = S.lineupFans === false; commit(); };
   document.querySelectorAll('[data-kit]').forEach(x => x.onchange = () => { S['team' + x.dataset.kit].kit = x.value; commit(); });

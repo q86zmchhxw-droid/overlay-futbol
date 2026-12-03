@@ -127,24 +127,55 @@
   @keyframes noteOut { to { transform:translateY(-20px); opacity:0 } }
 
   /* ---------- 5. PENALES ---------- */
-  #pens { position:absolute; left:50%; bottom:70px; transform:translateX(-50%); border-radius:18px; overflow:hidden; background:var(--main); box-shadow:0 25px 60px rgba(0,0,0,.5); min-width:1100px; }
-  #pens .ph { background:var(--accent); color:var(--ink); font-weight:800; font-size:34px; text-align:center; padding:6px 0; letter-spacing:3px; }
-  #pens .prow { display:flex; align-items:center; height:104px; padding:0 24px 0 20px; }
-  #pens .prow + .prow { border-top:2px solid rgba(255,255,255,.12); }
-  #pens .pteam { display:flex; align-items:center; gap:16px; width:400px; flex:none; }
-  #pens .pteam img { width:72px; height:72px; }
-  #pens .pteam span { font-size:34px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #pens .psep { width:6px; height:64px; background:var(--accent); border-radius:3px; margin:0 26px; flex:none; }
-  #pens .pdots { display:flex; gap:16px; flex:1; }
-  #pens .pdots i { width:50px; height:50px; border-radius:50%; border:4px solid rgba(255,255,255,.85); display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:800; font-size:28px; color:#fff; flex:none; }
-  #pens .pdots i.g { background:#22C55E; border-color:#22C55E; box-shadow:0 0 14px rgba(34,197,94,.6); }
-  #pens .pdots i.m { background:#E3202A; border-color:#E3202A; box-shadow:0 0 14px rgba(227,32,42,.6); }
-  #pens .pdots i.pop { animation:cardPop .6s cubic-bezier(.3,1.6,.5,1); }
-  #pens .pcount { margin-left:24px; min-width:84px; height:72px; border-radius:12px; background:var(--dark); font-size:52px; font-weight:800; display:flex; align-items:center; justify-content:center; flex:none; }
+  /* penales: dos diseños — Duelo central (st-duel) y Barra inferior TV (st-bar) */
+  #pens { position:absolute; left:50%; bottom:70px; transform:translateX(-50%); width:1700px; --pa:#1E4FB8; --pa2:#123784; --pafg:#fff; --pb:#FFD21F; --pb2:#e8b800; --pbfg:#0b1410; }
+  #pens.st-bar { width:1680px; bottom:60px; }
+  #pens .pdA, #pens .pdB { display:none; }
+  #pens.st-duel .pdA { display:block; } #pens.st-bar .pdB { display:flex; }
   #pens.in { animation:pensIn .7s cubic-bezier(.2,1.2,.3,1) both; }
   #pens.out { animation:pensOut .45s ease-in forwards; }
   @keyframes pensIn { from { transform:translate(-50%, 260px); opacity:0 } to { transform:translateX(-50%); opacity:1 } }
   @keyframes pensOut { to { transform:translate(-50%, 260px); opacity:0 } }
+  #pens .pk { display:flex; gap:10px; }
+  #pens .pk i { width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:900; font-size:26px; color:#fff; border:4px solid rgba(255,255,255,.85); background:rgba(255,255,255,.08); flex:none; }
+  #pens .pk i.g { background:#22C55E; border-color:#fff; }
+  #pens .pk i.m { background:#E3202A; border-color:#fff; }
+  #pens .pk i.nx { border-color:var(--accent); animation:penNx 1s ease-in-out infinite; }
+  @keyframes penNx { 50% { box-shadow:0 0 0 7px rgba(245,217,10,.35) } }
+  body.verde #pens .pk i.nx { animation:penNxV 1s steps(1) infinite; } @keyframes penNxV { 50% { border-color:#fff } }
+  #pens .pk i.pop { animation:cardPop .55s cubic-bezier(.3,1.6,.5,1); }
+  #pens .bump { animation:cardPop .5s cubic-bezier(.3,1.6,.5,1); }
+  #pens .wtag { display:none; position:absolute; top:-16px; background:var(--accent); color:var(--ink); font-weight:900; letter-spacing:3px; font-size:16px; padding:4px 12px; border-radius:6px; }
+  #pens .win .wtag { display:block; animation:cardPop .6s cubic-bezier(.3,1.6,.5,1); }
+  /* Duelo central */
+  #pens .pdA { border-radius:22px; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.45); }
+  #pens .pdA .hd { background:var(--accent); color:var(--ink); text-align:center; font-weight:900; letter-spacing:8px; font-size:22px; padding:8px; }
+  #pens .pdA .bd { display:grid; grid-template-columns:1fr 240px 1fr; background:#0b1410; color:#fff; }
+  #pens .pdA .side { position:relative; display:flex; align-items:center; gap:16px; padding:22px 26px; }
+  #pens .pdA .side.l { background:linear-gradient(90deg,var(--pa),var(--pa2)); color:var(--pafg); }
+  #pens .pdA .side.r { background:linear-gradient(270deg,var(--pb),var(--pb2)); color:var(--pbfg); flex-direction:row-reverse; }
+  #pens .pdA .side img { height:86px; width:86px; object-fit:contain; flex:none; }
+  #pens .pdA .nm { font-weight:800; font-size:26px; line-height:1.05; width:180px; flex:none; }
+  #pens .pdA .r .nm { text-align:right; }
+  #pens .pdA .l .pk { margin-left:auto; } #pens .pdA .r .pk { margin-right:auto; flex-direction:row-reverse; }
+  #pens .pdA .side.dk .pk i:not(.g):not(.m) { background:rgba(0,0,0,.12); border-color:rgba(0,0,0,.35); }
+  #pens .pdA .side.dk .pk i.nx { border-color:#0b1410; background:rgba(255,255,255,.6); }
+  #pens .pdA .sc { display:flex; align-items:center; justify-content:center; gap:16px; font-size:84px; font-weight:900; }
+  #pens .pdA .sc span { display:inline-block; min-width:60px; text-align:center; } #pens .pdA .sc i { font-style:normal; color:var(--accent); font-size:60px; }
+  #pens .pdA .side.win { box-shadow:inset 0 0 0 5px var(--accent); }
+  #pens .pdA .l .wtag { left:26px; } #pens .pdA .r .wtag { right:26px; }
+  /* Barra inferior TV */
+  #pens .pdB { height:96px; align-items:stretch; border-radius:16px; overflow:hidden; box-shadow:0 14px 40px rgba(0,0,0,.45); }
+  #pens .pdB .t { position:relative; display:flex; align-items:center; gap:14px; padding:0 20px; font-weight:800; font-size:28px; flex:none; }
+  #pens .pdB .t.l { background:var(--pa); color:var(--pafg); } #pens .pdB .t.r { background:var(--pb); color:var(--pbfg); flex-direction:row-reverse; }
+  #pens .pdB .t img { height:66px; width:66px; object-fit:contain; }
+  #pens .pdB .k { flex:1; display:flex; align-items:center; padding:0 18px; background:#0b1410; justify-content:flex-end; }
+  #pens .pdB .k.r .pk { flex-direction:row-reverse; } #pens .pdB .k.r { justify-content:flex-end; flex-direction:row-reverse; }
+  #pens .pdB .pk i { width:40px; height:40px; font-size:22px; border-width:3px; }
+  #pens .pdB .sc { flex:none; width:230px; background:var(--accent); color:var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; }
+  #pens .pdB .sc .n { font-size:56px; font-weight:900; } #pens .pdB .sc small { font-size:13px; font-weight:900; letter-spacing:4px; margin-top:2px; }
+  #pens .pdB .t.win { box-shadow:inset 0 -8px 0 var(--accent); }
+  #pens .pdB .wtag { display:none !important; }
 
   /* pie del entretiempo: estadio */
   #result .foot { background:var(--accent); color:var(--ink); font-weight:800; font-size:34px; text-align:center; padding:8px 0; letter-spacing:1px; }
@@ -404,16 +435,23 @@
   </div>
 
   <!-- 5. Penales -->
-  <div id="pens" class="hidden">
-    <div class="ph">PENALES</div>
-    <div class="prow"><div class="pteam"><img data-l="team1" alt=""><span data-t="team1.name"></span></div><div class="psep"></div><div class="pdots" id="pd1"></div><div class="pcount" id="pc1">0</div></div>
-    <div class="prow"><div class="pteam"><img data-l="team2" alt=""><span data-t="team2.name"></span></div><div class="psep"></div><div class="pdots" id="pd2"></div><div class="pcount" id="pc2">0</div></div>
+  <div id="pens" class="hidden st-duel">
+    <div class="pdA"><div class="hd">TANDA DE PENALES</div><div class="bd">
+      <div class="side l" id="pS1"><span class="wtag">GANADOR</span><img data-l="team1" alt=""><div class="nm" data-t="team1.name"></div><div class="pk" id="pd1"></div></div>
+      <div class="sc"><span id="pc1">0</span><i>–</i><span id="pc2">0</span></div>
+      <div class="side r" id="pS2"><span class="wtag">GANADOR</span><img data-l="team2" alt=""><div class="nm" data-t="team2.name"></div><div class="pk" id="pd2"></div></div>
+    </div></div>
+    <div class="pdB">
+      <div class="t l" id="pT1"><img data-l="team1" alt=""><span data-t="team1.abbr"></span></div><div class="k l"><div class="pk" id="pb1"></div></div>
+      <div class="sc"><div class="n"><span id="pn1">0</span> – <span id="pn2">0</span></div><small id="pbl">PENALES</small></div>
+      <div class="k r"><div class="pk" id="pb2"></div></div><div class="t r" id="pT2"><img data-l="team2" alt=""><span data-t="team2.abbr"></span></div>
+    </div>
   </div>
 
 <div id="nosala" class="hidden" style="position:absolute;left:40px;top:40px;background:#c0392b;padding:16px 22px;border-radius:10px;font-size:26px;font-weight:700">Falta el código de sala en la dirección. Copia el link del overlay desde el panel de control.</div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261202-9"></script>
+<script src="state.js?v=20261202-11"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -489,22 +527,40 @@
     items.forEach(([c, v, isNew]) => { const i = document.createElement('i'); i.className = c + (isNew && prev ? ' pop' : ''); i.textContent = v; box.appendChild(i); });
   }
 
-  function paintPens() {
-    const P = S.pens || { t1: [], t2: [], slots: 5 }, PP = prev && prev.pens;
-    const slots = Math.max(P.slots || 5, P.t1.length, P.t2.length);
-    [1, 2].forEach(n => {
-      const arr = P['t' + n], old = PP ? PP['t' + n] : arr, box = $('pd' + n);
-      box.innerHTML = '';
-      for (let i = 0; i < slots; i++) {
-        const e = document.createElement('i'), v = arr[i];
-        if (v === 'g') { e.className = 'g'; e.textContent = '✓'; }
-        if (v === 'm') { e.className = 'm'; e.textContent = '✕'; }
-        if (v && prev && old[i] !== v) e.classList.add('pop');
-        box.appendChild(e);
-      }
-      $('pc' + n).textContent = arr.filter(x => x === 'g').length;
-    });
+  // colores de cada lado según la camiseta del equipo (Quillota azul, Los Placeres amarillo)
+  const PEN_COL = { qui: ['#1E4FB8', '#123784', '#fff'], aflp: ['#FFD21F', '#e8b800', '#0b1410'] };
+  function penWinner(a, b, reg) {
+    const ga = a.filter(x => x === 'g').length, gb = b.filter(x => x === 'g').length, na = a.length, nb = b.length;
+    if (na <= reg && nb <= reg) {
+      if (ga + (reg - na) < gb) return 2; if (gb + (reg - nb) < ga) return 1;
+      if (na === reg && nb === reg && ga !== gb) return ga > gb ? 1 : 2; return 0;
+    }
+    if (na === nb && ga !== gb) return ga > gb ? 1 : 2; return 0;
   }
+  function paintPens() {
+    const P = S.pens || { t1: [], t2: [], slots: 5 }, PP = prev && prev.pens, el = $('pens');
+    const style = S.pensStyle === 'bar' ? 'bar' : 'duel';
+    el.classList.toggle('st-duel', style === 'duel'); el.classList.toggle('st-bar', style === 'bar');
+    [1, 2].forEach(n => { const c = PEN_COL[S['team' + n].kit] || PEN_COL[n === 1 ? 'qui' : 'aflp'], k = n === 1 ? 'a' : 'b';
+      el.style.setProperty('--p' + k, c[0]); el.style.setProperty('--p' + k + '2', c[1]); el.style.setProperty('--p' + k + 'fg', c[2]);
+      $('pS' + n).classList.toggle('dk', c[2] !== '#fff'); });
+    const a = P.t1 || [], b = P.t2 || [], w = penWinner(a, b, 5);
+    const slots = w ? Math.max(P.slots || 5, a.length, b.length) : Math.max(P.slots || 5, a.length + (a.length <= b.length ? 1 : 0), b.length + (b.length < a.length ? 1 : 0));
+    const next = w ? 0 : a.length < b.length ? 1 : b.length < a.length ? 2 : 0;   // a quién le toca (si no están parejos)
+    [1, 2].forEach(n => {
+      const arr = n === 1 ? a : b, old = PP ? PP['t' + n] || [] : arr;
+      const html = Array.from({ length: slots }, (_, i) => {
+        const v = arr[i], cls = [v === 'g' ? 'g' : v === 'm' ? 'm' : '', !v && next === n && i === arr.length ? 'nx' : '', v && prev && old[i] !== v ? 'pop' : ''].filter(Boolean).join(' ');
+        return `<i${cls ? ` class="${cls}"` : ''}>${v === 'g' ? '✓' : v === 'm' ? '✕' : ''}</i>`;
+      }).join('');
+      $('pd' + n).innerHTML = html; $('pb' + n).innerHTML = html;
+      const goals = String(arr.filter(x => x === 'g').length), oldG = String(old.filter(x => x === 'g').length);
+      [$('pc' + n), $('pn' + n)].forEach(e => { if (e.textContent !== goals) { e.textContent = goals; if (prev && goals !== oldG) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } } });
+      $('pS' + n).classList.toggle('win', w === n); $('pT' + n).classList.toggle('win', w === n);
+    });
+    $('pbl').textContent = w ? 'GANA ' + (S['team' + w].abbr || '') : 'PENALES';
+  }
+
 
   function esc(x) { return String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function paintGoals() {
