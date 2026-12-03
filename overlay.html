@@ -501,7 +501,7 @@
 <div id="nosala" class="hidden" style="position:absolute;left:40px;top:40px;background:#c0392b;padding:16px 22px;border-radius:10px;font-size:26px;font-weight:700">Falta el código de sala en la dirección. Copia el link del overlay desde el panel de control.</div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-2"></script>
+<script src="state.js?v=20261203-3"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -562,6 +562,7 @@
       safe(renderChamp);
     });
     safe(() => renderHolo(P));
+    safe(syncPlayer);
     safe(() => {
       const ad = $('added'), was = P ? P.added : 0;
       if (S.added > 0) { ad.textContent = '+' + S.added; if (!(was > 0)) { ad.classList.remove('hidden', 'show'); void ad.offsetWidth; ad.classList.add('show'); } }
@@ -994,6 +995,16 @@ function fanSVG(f, k, crest) {
     const sf = (H.staff || []).filter(x => (x.name || '').trim());
     $('hgStaff').innerHTML = sf.length ? sf.map(x => `<div class="hg-li"><span class="rl">${esc((x.role || '').toLocaleUpperCase('es-CL'))}</span><span class="nm">${esc(x.name.toLocaleUpperCase('es-CL'))}</span></div>`).join('') : '<div class="hg-empty">Sin cuerpo técnico cargado</div>';
   }
+  // ---------- jugador 3D junto al holograma (módulo aparte, se carga solo al usarlo) ----------
+  let p3dW = { team: 0 }, p3dLoad = null;
+  function syncPlayer() {
+    const n = S.show.holo || 0, on = !!n && S.holoPlayer !== false;
+    p3dW = on ? { team: n, kit: S['team' + n].kit || (n === 1 ? 'qui' : 'aflp'), crest: teamLogo(S, L, n), side: S.holoPos || 'left', lite: !!S.lite, verde: VERDE, delay: .55 } : { team: 0 };
+    if (window.P3D) { window.P3D.set(p3dW); return; }
+    if (on && !p3dLoad) p3dLoad = import('./lib3d/player3d.js?v=' + STATE_VERSION)
+      .then(() => window.P3D && window.P3D.set(p3dW))
+      .catch(e => { console.warn('Jugador 3D no disponible:', e); p3dLoad = null; });
+  }
   function renderHolo(P) {
     const el = $('hg'), n = S.show.holo || 0, pn = P ? (P.show.holo || 0) : 0;
     ['left', 'center', 'right'].forEach(k => el.classList.toggle('pos-' + k, (S.holoPos || 'left') === k)); el.classList.toggle('solid', VERDE || S.holoStyle === 'solid'); el.classList.toggle('glass', !(VERDE || S.holoStyle === 'solid'));
@@ -1033,7 +1044,7 @@ function fanSVG(f, k, crest) {
   if (!room) $('nosala').classList.remove('hidden');
   else connectRoom(room, {
     onState: (s, retained) => { S = s; render(!retained); },
-    onLogos: l => { L = l; paintLogos(); if (S && S.show.lineup) paintLineup(S.show.lineup); if (S && S.show.holo && hgTeam) fillHolo(hgTeam); },
+    onLogos: l => { L = l; paintLogos(); if (S && S.show.lineup) paintLineup(S.show.lineup); if (S && S.show.holo && hgTeam) fillHolo(hgTeam); if (S) { try { syncPlayer(); } catch (e) { console.warn(e); } } },
     onStatus: (t, ok) => { if (new URLSearchParams(location.search).has('debug')) console.log('MQTT:', t); }
   });
   tick();

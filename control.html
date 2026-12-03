@@ -126,7 +126,7 @@
     .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr select { flex: 1 1 100% !important; width: auto !important; }
     .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
   }
-  #tHg1.on, #tHg2.on, #tCh1.on, #tCh2.on, #tChM1.on, #tChM2.on, #hgGlass.on, #hgSolid.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on, [data-pstyle].on, [data-bsize].on, [data-bshape].on { background:var(--green); }
+  #tHg1.on, #tHg2.on, #tCh1.on, #tCh2.on, #tChM1.on, #tChM2.on, #hgGlass.on, #hgSolid.on, #hpOn.on, #hpOff.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on, [data-pstyle].on, [data-bsize].on, [data-bshape].on { background:var(--green); }
   .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
 </style>
 </head>
@@ -225,6 +225,12 @@
       <button data-hgpos="center">▣ Centro</button>
       <button data-hgpos="right">◨ Derecha</button>
     </div>
+    <div class="row">
+      <span>Jugador 3D a un costado:</span>
+      <button id="hpOn">🧍 Mostrar</button>
+      <button id="hpOff">No mostrar</button>
+    </div>
+    <div class="hint">El jugador aparece en el espacio libre junto al holograma, con la camiseta y el escudo del equipo (según "Camiseta de los hinchas"). Holograma a la izquierda → jugador a la derecha, y viceversa.</div>
     <div class="two">
       <div class="hgcol" data-hg="1">
         <b class="hgname"></b>
@@ -443,7 +449,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-2"></script>
+<script src="state.js?v=20261203-3"></script>
 <script>
 {
   const PRESETS = [
@@ -452,7 +458,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-2') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-3') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -571,7 +577,7 @@
     set('equipos', `${t1.name} vs ${t2.name}`);
     const xi = t => { const X = xiLines(t); return XI_KEYS.reduce((n, k) => n + X[k].filter(p => p.name).length, 0); };
     set('formaciones', `Local ${xi(t1)}/11 · Visita ${xi(t2)}/11 · ${S.lineupMode === 'pitch' ? 'Cancha' : 'Lista'}`);
-    set('holograma', S.show.holo ? 'En pantalla: ' + S['team' + S.show.holo].name : 'Oculto');
+    set('holograma', (S.show.holo ? 'En pantalla: ' + S['team' + S.show.holo].name : 'Oculto') + (S.holoPlayer !== false ? ' · con jugador 3D' : ''));
     set('textos', S.subtitle || '');
     set('campeon', S.show.champ ? '🏆 En pantalla: ' + S['team' + S.show.champ].name : 'Oculto');
     set('sala', 'Sala ' + room);
@@ -597,6 +603,7 @@
     [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result'], ['tHalf', 'half'], ['tPens', 'pens']].forEach(([id, k]) => $(id).className = 'grow ' + (S.show[k] ? 'on' : 'off'));
     $('penShow').className = 'grow ' + (S.show.pens ? 'on' : '');
     $('tHg1').className = 'grow ' + (S.show.holo === 1 ? 'on' : 'off'); $('tHg2').className = 'grow ' + (S.show.holo === 2 ? 'on' : 'off');
+    $('hpOn').className = S.holoPlayer !== false ? 'on' : ''; $('hpOff').className = S.holoPlayer === false ? 'on' : '';
     $('hgGlass').className = S.holoStyle !== 'solid' ? 'on' : ''; $('hgSolid').className = S.holoStyle === 'solid' ? 'on' : '';
     $('fansTg').className = S.lineupFans !== false ? 'on' : '';
     [1, 2].forEach(n => $('tChM' + n).className = 'grow ' + (S.show.champ === n ? 'on' : 'off'));
@@ -883,6 +890,8 @@
     const box = b.previousElementSibling, last = box.lastElementChild; if (last) last.querySelector('input').focus();
   });
   [1, 2].forEach(n => $('tHg' + n).onclick = () => { S.show.holo = S.show.holo === n ? 0 : n; commit(); });
+  $('hpOn').onclick = () => { S.holoPlayer = true; commit(); };
+  $('hpOff').onclick = () => { S.holoPlayer = false; commit(); };
   $('hgGlass').onclick = () => { S.holoStyle = 'glass'; commit(); };
   $('hgSolid').onclick = () => { S.holoStyle = 'solid'; commit(); };
   document.querySelectorAll('[data-bsize]').forEach(b => b.onclick = () => { S.bugSize = b.dataset.bsize; commit(); });

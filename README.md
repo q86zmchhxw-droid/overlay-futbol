@@ -74,6 +74,8 @@ En la sección Penales del panel eliges el diseño en pantalla: **⚔️ Duelo c
 
 ## Banner CAMPEÓN
 
+**Jugador 3D junto al holograma:** al mostrar el holograma de un equipo aparece a un costado un jugador 3D real (personaje de Mixamo) con la camiseta, short, medias y escudo de ese equipo (según "Camiseta de los hinchas"). Entra y sale con un portal de luz cian, espera y celebra con los brazos arriba cada pocos segundos. Va en el espacio libre: holograma a la izquierda → jugador a la derecha, y viceversa. Se activa o desactiva en **Pre-partido → Holograma → Jugador 3D a un costado**. Se carga solo cuando se usa (carpeta `lib3d/`, modelo de 13 MB) y no gasta tarjeta gráfica mientras está oculto. En modo liviano baja la resolución y quita la sombra. Versión anterior: rama `respaldo-antes-jugador3d`.
+
 En la pestaña **Durante el partido → Campeón**, el botón **🏆 Campeón: [equipo]** muestra una cinta flameante con los colores del equipo campeón (según su "Camiseta de los hinchas"), sus escudos, la franja "SUB 17 · 2026", 6 hinchas saltando con banderas (todos con ambos brazos arriba, movimientos suaves), gritos de alegría, papel picado en toda la pantalla y fuegos artificiales. El título y la franja se pueden editar. Con `&fondo=verde` el verde de Los Placeres sale oscuro para el chroma. Versión anterior: rama `respaldo-antes-campeon`.
 
 ## Holograma (camino a la final)
