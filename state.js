@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261203-8';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261203-10';   // debe coincidir con ?v= en control.html y overlay.html
 const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
@@ -32,7 +32,7 @@ const DEFAULT_STATE = {
   cardEv: { team: 0, type: '', id: 0 },
   bugSize: 'm',         // tamaño del marcador: 's' chico · 'm' mediano · 'l' grande
   bugShape: 'classic',  // forma: 'classic' redondeado · 'pill' cápsula · 'angular' cortes diagonales
-  tanda: { on: false, mode: 'manual', cur: '', at: 0 },   // tanda comercial: encendida, modo, bloque (id) y hora de inicio
+  tanda: { on: false, mode: 'manual', cur: '', at: 0, prof: 'ent' },   // prof: perfil al aire (ini = Comienzo, ent = Entretiempo, fin = Final)   // tanda comercial: encendida, modo, bloque (id) y hora de inicio
   pensStyle: 'duel',     // diseño del cuadro de penales: 'duel' (duelo central) | 'bar' (barra inferior TV)
   pens: { t1: [], t2: [], slots: 5 }
 };

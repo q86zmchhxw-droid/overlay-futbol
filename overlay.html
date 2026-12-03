@@ -5,7 +5,7 @@
 <title>Overlay – Marcador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,700;0,800;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tanda.css?v=20261203-9">
+<link rel="stylesheet" href="tanda.css?v=20261203-10">
 <style>
   :root { --main:#0E4F22; --dark:#082812; --accent:#F9DF19; --ink:#0f0f0f; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -504,8 +504,8 @@
 <div id="wipe"><i></i><i></i></div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-8"></script>
-<script src="tanda.js?v=20261203-9"></script>
+<script src="state.js?v=20261203-10"></script>
+<script src="tanda.js?v=20261203-10"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -525,10 +525,14 @@
   // ---------- tanda comercial de entretiempo ----------
   // El contenido (bloques, textos, imágenes) llega por su propio canal; S.tanda dice si está al aire, el modo y el bloque.
   // Qué bloque se ve se calcula con la hora (TND_plan), así OBS, la vista previa y el celular muestran lo mismo.
-  let T = null, tOn = false, tTarget = false, tPowT = 0, tKey = '', tIdx = -1, tStart = 0, tSigs = [], tLastN = -1;
+  let T = null, tOn = false, tTarget = false, tPowT = 0, tKey = '', tIdx = -1, tStart = 0, tSigs = [], tLastN = -1, tChampN = 0;
   const tEl = i => document.getElementById('tb-' + i);
+  const tProf = () => (S && S.tanda && S.tanda.prof) || 'ent';   // perfil al aire: Comienzo, Entretiempo o Final
   function tandaSet(t) {
-    T = t ? TND_fix(t) : null;
+    T = t ? TND_useProf(TND_fix(t), tProf()) : null;
+    tBuild();
+  }
+  function tBuild() {
     const box = $('tblocks'); if (!box) return;
     if (!T) { box.innerHTML = ''; tTarget = tOn = false; $('tanda').classList.add('off'); return; }
     const st = $('tanda').style, wp = $('wipe').style;
@@ -554,20 +558,25 @@
     const sp = $('strip'); sp.innerHTML = TND_strip(T, S, L); TND_fit(sp, 'strip');
   }
   function tVideos(e) { document.querySelectorAll('#tblocks .blk').forEach(x => TND_vid(x, x === e)); }   // solo suena/corre el video del bloque al aire
+  // bloque "Campeón": muestra el banner de campeón real (cinta, hinchas, fuegos artificiales) mientras está al aire
+  function tChampShow(b) { const n = b.team === 'auto' || !b.team ? TND_winner(S) : (+b.team === 2 ? 2 : 1); if (tChampN === n) return; tChampN = n; paintChamp(n); }
+  function tChampHide() { if (!tChampN) return; tChampN = 0; if (S && S.show.champ) { champKey = ''; renderChamp(); } else hideChamp(); }
   function tAfterEnter(e, b) {
     tVideos(e);
-    $('tbg').classList.toggle('show', b.type !== 'avB');
+    if (b.type === 'champ') tChampShow(b); else tChampHide();
+    $('tbg').classList.toggle('show', b.type !== 'avB' && b.type !== 'champ');
     $('strip').classList.toggle('show', !!T.g.strip && !TND_NOSTRIP.includes(b.type));
     tLastN = -1;
   }
   function tandaUpdate() {
     if (!S || !T) return;
+    if (T._prof !== tProf()) { TND_useProf(T, tProf()); tKey = ''; tIdx = -1; tBuild(); }   // cambió el perfil al aire
     const now = Date.now() - clockSkew, p = TND_plan(T, S.tanda, now), want = p.idx >= 0;
     if (want !== tTarget) {   // encender / apagar con cortina
       tTarget = want; const w = $('wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go');
       clearTimeout(tPowT);
       tPowT = setTimeout(() => {
-        tOn = tTarget; document.querySelectorAll('#tblocks .blk').forEach(b => b.classList.remove('on', 'leave')); tVideos(null);
+        tOn = tTarget; document.querySelectorAll('#tblocks .blk').forEach(b => b.classList.remove('on', 'leave')); tVideos(null); if (!tOn) tChampHide();
         $('tanda').classList.toggle('off', !tOn); $('tbg').classList.remove('show'); $('strip').classList.remove('show'); tKey = ''; tIdx = -1;
         tandaUpdate();
       }, 480);
@@ -583,6 +592,11 @@
       else enter();
     }
     const b = T.blocks[tIdx], e = tEl(tIdx);
+    if (b && b.type === 'count' && e) {   // cuenta regresiva al inicio (minutos:segundos)
+      const left = Math.max(0, TND_secs(b) - Math.floor((now - tStart) / 1000)), C = e.querySelector('.clk');
+      const v = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+      if (C && C.textContent !== v) C.textContent = v;
+    }
     if (b && b.type === 'close' && e) {   // cuenta regresiva según la hora (igual en todos los equipos)
       const S0 = TND_secs(b), el = (now - tStart) / 1000, n = Math.max(1, S0 - Math.floor(el)), N = e.querySelector('.n'), A = e.querySelector('.arc');
       if (N && n !== tLastN) { tLastN = n; N.textContent = n; N.classList.remove('tickA'); void N.offsetWidth; N.classList.add('tickA'); }
@@ -1016,7 +1030,7 @@ function fanSVG(f, k, crest) {
     clearTimeout(champHide); champHide = setTimeout(() => { if (!champTeam) { champStop(); box.innerHTML = ''; box.classList.remove('out'); } }, 550);
   }
   function renderChamp() {
-    const n = S.show.champ || 0; if (!n) { hideChamp(); champKey = ''; return; }
+    const n = S.show.champ || 0; if (!n) { if (!tChampN) hideChamp(); champKey = ''; return; }   // si la tanda muestra el campeón, no se oculta
     const t = S['team' + n], key = [n, t.kit, t.logo, t.name, S.champTitle, S.champSub, !!S.lite, L[logoKey(S, n)] ? L[logoKey(S, n)].length : 0].join('|');
     if (key !== champKey || !champTeam) { champKey = key; paintChamp(n); }
   }

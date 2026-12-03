@@ -175,6 +175,14 @@
   #tdDistSum { margin:10px 0 6px; font-size:15px; font-weight:700; } #tdDistSum.err { color:#ff9c9c; } #tdDistSum.okk { color:#9be7b0; }
   #tdDist .tdchk { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13px; } #tdDist .tdchk input { width:18px; height:18px; accent-color:#2f9c52; }
   #tdList .bl .lk.on { background:#6b5a10; }
+  #tdk .tdprofs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px; }
+  #tdk .tdprofs button { position:relative; padding:12px 8px; font-size:15px; background:#1b252b; border:2px solid transparent; }
+  #tdk .tdprofs button.on { border-color:#f5d90a; background:#2a2f14; }
+  #tdk .tdprofs button .air { display:none; position:absolute; top:6px; right:8px; width:10px; height:10px; border-radius:50%; background:#ff4d4d; box-shadow:0 0 8px #ff4d4d; animation:airp 1.2s infinite; }
+  #tdk .tdprofs button.onair .air { display:block; }
+  #tdk .tdprofs button small { display:block; font-size:11px; font-weight:600; color:var(--muted); margin-top:2px; }
+  #tdk .tdprofs button .sug { color:#9be7b0; }
+  #tdCopyTo { width:auto; }
   #tdToast { display:none; align-items:center; justify-content:space-between; gap:8px; background:#2b2f1a; border:1px solid #f5d90a; border-radius:10px; padding:8px 10px; font-size:13px; margin-top:10px; position:sticky; bottom:8px; }
   #tdToast.show { display:flex; }
   .sy { font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px; margin-right:8px; background:#1d2a22; color:#9be7b0; white-space:nowrap; }
@@ -465,6 +473,7 @@
   <section class="wide" data-sec="tanda">
     <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Tanda comercial de entretiempo</span><span class="sum" id="sum-tanda"></span></h2>
     <div class="sbody"><div id="tdk">
+      <div class="tdprofs" id="tdProfs"></div>
       <div class="tdtabs"><button data-tds="ctl" class="on">📺 Control</button><button data-tds="ed">✏️ Editar bloques</button><button data-tds="gen">⚙️ General</button></div>
       <div class="tdpane on" id="tdp-ctl">
         <button id="tdPw">⏻ TANDA APAGADA — encender</button>
@@ -493,7 +502,7 @@
       </div>
       <div class="tdpane" id="tdp-ed">
         <div class="tdf"><label>Bloque a editar</label><select id="tdSel"></select></div>
-        <div class="row"><button id="tdView">👁 Poner al aire</button><button id="tdDup">⧉ Duplicar</button><button id="tdDel" class="warn">🗑 Eliminar</button><button id="tdSaveTpl">💾 Guardar como plantilla</button></div>
+        <div class="row"><button id="tdView">👁 Poner al aire</button><button id="tdDup">⧉ Duplicar</button><button id="tdDel" class="warn">🗑 Eliminar</button><button id="tdSaveTpl">💾 Guardar como plantilla</button><select id="tdCopyTo" title="Copiar este bloque a otro perfil"></select></div>
         <div class="tdcols"><div class="tdf"><label>Nombre en la lista</label><input type="text" id="tdLabel"></div><div class="tdf"><label>Duración en modo automático (seg)</label><input type="number" id="tdDur" min="2" max="120"></div></div>
         <div id="tdSync" class="hint"></div>
         <div id="tdFields"></div>
@@ -504,7 +513,7 @@
         <div class="tdf"><label>Marca de agua del fondo</label><div id="tdWm"></div></div>
         <div class="tdl">Franja inferior con el marcador</div>
         <div class="row"><button id="tdStrip">Mostrar franja</button></div>
-        <div class="tdf"><label>Texto de la franja</label><input type="text" data-tdg="stripT"></div>
+        <div class="tdf"><label id="tdStripLbl">Texto de la franja</label><input type="text" data-tdg="stripT"></div>
         <div class="hint">El marcador, los nombres y los escudos de la franja se toman automáticamente del marcador global: <b id="tdScore"></b></div>
         <div class="tdl">Final</div>
         <div class="row"><button id="tdEnd">Apagar sola al terminar la cuenta regresiva</button></div>
@@ -557,8 +566,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-8"></script>
-<script src="tanda.js?v=20261203-9"></script>
+<script src="state.js?v=20261203-10"></script>
+<script src="tanda.js?v=20261203-10"></script>
 <script>
 {
   const PRESETS = [
@@ -567,7 +576,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-8') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-10') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -640,7 +649,7 @@
     onTanda: (t, at) => {
       if (!t) return; tdSeen = true;
       if (!remoteWins('tanda', at)) {   // lo de este equipo es más nuevo: se conserva y se reenvía
-        if (!TT) { const l = loadLocal(); TT = TND_fix(l && l.tanda ? l.tanda : t); tdPaintAll(); }
+        if (!TT) { const l = loadLocal(); TT = TND_useProf(TND_fix(l && l.tanda ? l.tanda : t), tdProf); tdPaintAll(); }
         resend('tanda'); return;
       }
       tdOnRemote(t);
@@ -666,7 +675,7 @@
         toast('Se recuperaron los datos guardados en este navegador', true);
       } else { conn.publishState(S); conn.publishLogos(L); }   // sala nueva: valores iniciales
     }
-    if (!TT) { const local = loadLocal(); TT = TND_fix(local && local.tanda ? local.tanda : TND_EX()); tdPublish(true); tdPaintAll(); }   // tanda: copia local o ejemplo
+    if (!TT) { const local = loadLocal(); TT = TND_useProf(TND_fix(local && local.tanda ? local.tanda : TND_EX()), tdProf); tdPublish(true); tdPaintAll(); }   // tanda: copia local o ejemplo
     else if (!tdSeen) tdPublish(true);   // el servidor no tenía la tanda: se envía la de este equipo
   }, 1500));
 
@@ -717,13 +726,13 @@
     const t1 = S.team1, t2 = S.team2, set = (k, v) => { const e = $('sum-' + k); if (e && e.textContent !== v) e.textContent = v; };
     const on = [];
     if (S.show.bug) on.push('Marcador'); if (S.show.intro) on.push('Presentación'); if (S.show.half) on.push('Entretiempo'); if (S.show.result) on.push('Resultado');
-    if (S.tanda && S.tanda.on && TT && !TND_plan(TT, S.tanda, now()).ended) on.push('Tanda');
+    if (S.tanda && S.tanda.on && TT && !TND_plan(TT, S.tanda, now()).ended) on.push('Tanda ' + TND_PNAME[(S.tanda.prof) || 'ent']);
     if (S.show.pens) on.push('Penales'); if (S.show.lineup) on.push('Formación ' + S['team' + S.show.lineup].abbr); if (S.show.holo) on.push('Holograma ' + S['team' + S.show.holo].abbr); if (S.show.champ) on.push('Campeón ' + S['team' + S.show.champ].abbr);
     set('mostrar', on.length ? 'En pantalla: ' + on.join(' · ') : 'Nada en pantalla');
     const oa = $('onair'); if (oa) oa.textContent = on.length ? '🔴 Al aire: ' + on.join(' · ') : 'Nada al aire';
-    const lt = document.querySelector('.tabs [data-tab="live"]'); if (lt) lt.classList.toggle('air', on.some(x => x !== 'Marcador' && x !== 'Tanda'));
-    const tt = document.querySelector('.tabs [data-tab="tanda"]'); if (tt) tt.classList.toggle('air', on.includes('Tanda'));
-    if (TT) { const p = TND_plan(TT, S.tanda, now()); set('tanda', p.idx >= 0 ? '🔴 Al aire: ' + tdName(TT.blocks[p.idx]) + (S.tanda.mode === 'auto' ? ' (automático)' : '') : `Apagada · ${TT.blocks.length} bloques · ${TND_fmt(TND_total(TT).total)}`); }
+    const lt = document.querySelector('.tabs [data-tab="live"]'); if (lt) lt.classList.toggle('air', on.some(x => x !== 'Marcador' && !x.startsWith('Tanda')));
+    const tt = document.querySelector('.tabs [data-tab="tanda"]'); if (tt) tt.classList.toggle('air', on.some(x => x.startsWith('Tanda')));
+    if (TT) { const p = TND_plan(TT, S.tanda, now()), P = TT.profiles[(S.tanda && S.tanda.prof) || 'ent']; set('tanda', p.idx >= 0 ? '🔴 Al aire (' + TND_PNAME[(S.tanda && S.tanda.prof) || 'ent'] + '): ' + tdName(P.blocks[p.idx]) + (S.tanda.mode === 'auto' ? ' (automático)' : '') : `Apagada · ${TT.blocks.length} bloques · ${TND_fmt(TND_total(TT).total)}`); }
     set('marcador', `${t1.abbr} ${t1.score} – ${t2.score} ${t2.abbr} · ${({s:'Chico',l:'Grande'})[S.bugSize] || 'Mediano'} ${({pill:'cápsula',angular:'angular'})[S.bugShape] || 'clásico'}`);
     set('goles', `${(t1.goals || []).length + (t2.goals || []).length} goles registrados`);
     const pc = a => (a || []).filter(x => x === 'g').length; set('penales', `${pc(S.pens.t1)} – ${pc(S.pens.t2)} · ${S.pensStyle === 'bar' ? 'Barra TV' : 'Duelo central'}`);
@@ -754,10 +763,34 @@
   const tdq = id => document.getElementById(id);
   const tdC = () => S.tanda || (S.tanda = { on: false, mode: 'manual', cur: '', at: 0 });
   const tdEnabled = () => TT.blocks.map((b, i) => b.on ? i : -1).filter(i => i >= 0);
-  const tdPlan = () => TT ? TND_plan(TT, S.tanda, now()) : { idx: -1 };
+  const tdPlanAny = () => TT ? TND_plan(TT, S.tanda, now()) : { idx: -1 };   // lo que está al aire (cualquier perfil)
+  const tdPlan = () => TT && tdOnProf() === tdProf ? TND_plan(TT, S.tanda, now()) : { idx: -1 };   // al aire en el perfil que estás viendo
   const tdName = b => b.label || TND_TYPES[b.type].name;
+  // ── perfiles: Comienzo · Entretiempo · Final ──
+  let tdProf = (UI && ['ini', 'ent', 'fin'].includes(UI.tdProf)) ? UI.tdProf : 'ent';
+  const tdOnProf = () => (S.tanda && S.tanda.prof) || 'ent';
+  function tdSuggest() {   // perfil sugerido según el período y el cronómetro del partido
+    const per = (S.period || '').toUpperCase();
+    if (per === 'ET') return 'ent';
+    if (per === 'FINAL') return 'fin';
+    if (per === '1T' && !S.clock.running && clockMs(S.clock) < 1000) return 'ini';
+    return '';
+  }
+  function tdPaintProfs() {
+    const box = tdq('tdProfs'); if (!box || !TT) return;
+    const c = S.tanda || {}, air = c.on && TT ? !TND_plan(TT, c, now()).ended : false, sug = tdSuggest();
+    const html = TND_PROFS.map(([k, n, ic]) => `<button data-tdprof="${k}" class="${k === tdProf ? 'on' : ''}${air && tdOnProf() === k ? ' onair' : ''}"><span class="air"></span>${ic} ${n}<small>${TT.profiles[k].blocks.length} bloques · ${TND_fmt(TND_total(TND_useProf(Object.create(TT), k)).total)}${k === sug ? ' · <span class="sug">★ sugerido</span>' : ''}</small></button>`).join('');
+    if (box.innerHTML !== html) box.innerHTML = html;
+  }
+  function tdSetProf(k) {
+    tdProf = k; TND_useProf(TT, k); tdEd = 0; tdAsk = -1;
+    tdq('tdTpl').classList.remove('open'); tdq('tdDist').classList.remove('open');
+    try { UI.tdProf = k; saveUI(); } catch (e) {}
+    tdPaintAll();
+  }
+  tdq('tdProfs').onclick = ev => { const b = ev.target.closest('[data-tdprof]'); if (b && TT) tdSetProf(b.dataset.tdprof); };
   function tdOnRemote(t) {
-    TT = TND_fix(t);
+    TT = TND_useProf(TND_fix(t), tdProf);
     const typing = document.activeElement && document.activeElement.closest && document.activeElement.closest('#tdp-ed, #tdp-gen');
     tdPaintList(); if (!typing) { tdPaintEditor(); tdPaintGen(); }
   }
@@ -780,11 +813,11 @@
     t.classList.add('show'); clearTimeout(tdToastT); tdToastT = setTimeout(() => t.classList.remove('show'), 7000);
   }
   // ── control ──
-  function tdShow(i) { const c = tdC(), b = TT.blocks[i]; if (!b) return; c.cur = b.id; c.at = now(); c.on = true; commit(); }
+  function tdShow(i) { const c = tdC(), b = TT.blocks[i]; if (!b) return; c.prof = tdProf; c.cur = b.id; c.at = now(); c.on = true; commit(); }
   function tdPower() {
-    const c = tdC(), p = tdPlan();
+    const c = tdC(), p = tdPlanAny();
     if (c.on && !p.ended) c.on = false;
-    else { const en = tdEnabled(); c.cur = TT.blocks[en.length ? en[0] : 0].id; c.at = now(); c.on = true; }
+    else { const en = tdEnabled(); c.prof = tdProf; c.cur = TT.blocks[en.length ? en[0] : 0].id; c.at = now(); c.on = true; }
     commit();
   }
   function tdStep(dir) {
@@ -794,7 +827,7 @@
     if (k < 0) { k = dir > 0 ? en.findIndex(i => i > p.idx) : en.length - 1 - [...en].reverse().findIndex(i => i < p.idx); if (k < 0 || k >= en.length) k = dir > 0 ? 0 : en.length - 1; tdShow(en[k]); return; }
     tdShow(en[(k + dir + en.length) % en.length]);
   }
-  function tdMode(m) { const c = tdC(), p = tdPlan(); c.mode = m; if (c.on && p.idx >= 0) { c.cur = TT.blocks[p.idx].id; c.at = now(); } commit(); }
+  function tdMode(m) { const c = tdC(), p = tdPlan(); c.mode = m; if (c.on && p.idx >= 0) { c.cur = TT.blocks[p.idx].id; c.at = now(); } commit(); }   // (el modo es común a los tres perfiles)
   // ── lista ──
   function tdPaintList() {
     if (!TT) return;
@@ -811,15 +844,17 @@
   }
   function tdPaintCtl() {
     if (!TT) return;
-    const c = tdC(), p = tdPlan(), on = !!c.on && !p.ended;
-    const pw = tdq('tdPw'); pw.classList.toggle('on', on); const tx = on ? '⏻ TANDA AL AIRE — apagar' : '⏻ TANDA APAGADA — encender'; if (pw.textContent !== tx) pw.textContent = tx;
+    const c = tdC(), pa = tdPlanAny(), p = tdPlan(), on = !!c.on && !pa.ended, here = on && tdOnProf() === tdProf;
+    const pw = tdq('tdPw'); pw.classList.toggle('on', on);
+    const tx = here ? `⏻ ${TND_PNAME[tdProf].toUpperCase()} AL AIRE — apagar` : on ? `⏻ AL AIRE: ${TND_PNAME[tdOnProf()].toUpperCase()} — apagar` : `⏻ TANDA APAGADA — encender ${TND_PNAME[tdProf].toUpperCase()}`; if (pw.textContent !== tx) pw.textContent = tx;
     document.querySelectorAll('[data-tdmode]').forEach(b => b.classList.toggle('on', (c.mode || 'manual') === b.dataset.tdmode));
-    document.querySelectorAll('#tdList .bl').forEach((r, i) => r.classList.toggle('cur', on && i === p.idx));
-    tdq('tdProg').firstElementChild.style.width = on && c.mode === 'auto' && p.prog != null ? Math.min(100, p.prog * 100) + '%' : '0';
+    document.querySelectorAll('#tdList .bl').forEach((r, i) => r.classList.toggle('cur', here && i === p.idx));
+    tdq('tdProg').firstElementChild.style.width = here && c.mode === 'auto' && p.prog != null ? Math.min(100, p.prog * 100) + '%' : '0';
     const tt = TND_total(TT), tot = tdq('tdTotal'), txt = tdq('tdTotTxt'); let a, b2, w = 0;
-    if (on && c.mode === 'auto' && p.total) { const el = p.elapsed / 1000, all = p.total / 1000; a = `▶ ${TND_fmt(el)} de ${TND_fmt(all)}`; b2 = `quedan ${TND_fmt(all - el)}`; w = Math.min(100, el / all * 100); }
-    else if (on) { a = `✋ Al aire hace ${TND_fmt((now() - (c.at || now())) / 1000)}`; b2 = `en automático duraría ${TND_fmt(tt.total)}`; }
-    else { a = `⏱ Duración total: ${TND_fmt(tt.total)}`; b2 = `${tt.n} bloques incluidos · bloques ${TND_fmt(tt.blocks)}${tt.close ? ` + cortina de salida ${TND_fmt(tt.close)}` : ''}${TT.g.keepTotal ? ' · total fijo' : ''}`; }
+    tdPaintProfs();
+    if (here && c.mode === 'auto' && p.total) { const el = p.elapsed / 1000, all = p.total / 1000; a = `▶ ${TND_fmt(el)} de ${TND_fmt(all)}`; b2 = `quedan ${TND_fmt(all - el)}`; w = Math.min(100, el / all * 100); }
+    else if (here) { a = `✋ Al aire hace ${TND_fmt((now() - (c.at || now())) / 1000)}`; b2 = `en automático duraría ${TND_fmt(tt.total)}`; }
+    else { a = `⏱ Duración total: ${TND_fmt(tt.total)}`; b2 = `${TND_PNAME[tdProf]} · ${tt.n} bloques incluidos · bloques ${TND_fmt(tt.blocks)}${tt.count ? ` + cuenta regresiva ${TND_fmt(tt.count)}` : ''}${tt.close ? ` + cortina de salida ${TND_fmt(tt.close)}` : ''}${TT.g.keepTotal ? ' · total fijo' : ''}`; }
     if (tot.textContent !== a) tot.textContent = a; if (txt.textContent !== b2) txt.textContent = b2;
     tdq('tdProgAll').firstElementChild.style.width = w + '%';
   }
@@ -897,6 +932,7 @@
     const b = TT.blocks[tdEd]; if (!b) { tdq('tdFields').innerHTML = ''; return; }
     tdq('tdLabel').value = b.label || ''; tdq('tdLabel').placeholder = TND_TYPES[b.type].name; tdq('tdDur').value = b.dur;
     tdq('tdSync').textContent = TND_TYPES[b.type].sync ? '🔗 ' + TND_TYPES[b.type].sync : '';
+    tdq('tdCopyTo').innerHTML = '<option value="">📋 Copiar a otro perfil…</option>' + TND_PROFS.filter(([k]) => k !== tdProf).map(([k, n, ic]) => `<option value="${k}">${ic} ${n}</option>`).join('');
     tdq('tdFields').innerHTML = TND_TYPES[b.type].f.map(f => tdField(f, b[f[0]], '')).join('');
   }
   const tdGet = (o, p) => p.split('.').reduce((a, k) => a[k], o);
@@ -908,6 +944,11 @@
   tdq('tdView').onclick = () => tdShow(tdEd);
   tdq('tdDup').onclick = () => { const c = JSON.parse(JSON.stringify(TT.blocks[tdEd])); c.id = TND_id(); c.label = tdName(c) + ' (copia)'; c.lock = false; TT.blocks.splice(tdEd + 1, 0, c); tdKeepTotal(); tdEd++; tdPublish(true); tdPaintAll(); };
   tdq('tdDel').onclick = e => confirmClick(e.currentTarget, () => tdDelete(tdEd));
+  tdq('tdCopyTo').onchange = () => {
+    const to = tdq('tdCopyTo').value; tdq('tdCopyTo').value = ''; if (!to || !TT.profiles[to]) return;
+    const c = JSON.parse(JSON.stringify(TT.blocks[tdEd])); c.id = TND_id(); c.lock = false; TT.profiles[to].blocks.push(c);
+    tdPublish(true); tdPaintProfs(); tdToast(`«${tdName(c)}» copiado al final del perfil ${TND_PNAME[to]}.`);
+  };
   tdq('tdSaveTpl').onclick = () => { const c = JSON.parse(JSON.stringify(TT.blocks[tdEd])); c.label = tdName(c); TT.tpl.push(c); tdPublish(); tdToast(`«${c.label}» guardado en Mis plantillas.`); };
   tdq('tdFields').addEventListener('input', ev => { const p = ev.target.dataset.tdp; if (!p || ev.target.type === 'file') return; tdSet(TT.blocks[tdEd], p, ev.target.type === 'number' ? +ev.target.value : ev.target.value); tdChanged(); });
   tdq('tdFields').addEventListener('change', ev => { if (ev.target.type !== 'file') return; const box = ev.target.closest('.imgf'), i = tdEd; tdReadImg(ev.target.files[0], u => { tdSet(TT.blocks[i], box.dataset.tdp, u); tdChanged(true); }); });
@@ -930,23 +971,24 @@
   // ── general ──
   function tdPaintGen() {
     if (!TT) return;
-    document.querySelectorAll('[data-tdg]').forEach(x => { if (document.activeElement !== x) x.value = TT.g[x.dataset.tdg] ?? ''; });
+    document.querySelectorAll('[data-tdg]').forEach(x => { if (document.activeElement !== x) x.value = x.dataset.tdg === 'stripT' ? TT.profiles[tdProf].stripT || '' : TT.g[x.dataset.tdg] ?? ''; });
+    tdq('tdStripLbl').textContent = `Texto de la franja (perfil ${TND_PNAME[tdProf]})`;
     tdq('tdWm').innerHTML = tdImgField(TT.g.wm, 'wm');
     tdq('tdStrip').classList.toggle('on', !!TT.g.strip); tdq('tdEnd').classList.toggle('on', !!TT.g.endOff);
     tdq('tdScore').textContent = `${S.team1.name} ${S.team1.score} – ${S.team2.score} ${S.team2.name}`;
   }
-  tdq('tdp-gen').addEventListener('input', ev => { const k = ev.target.dataset.tdg; if (!k) return; TT.g[k] = ev.target.value; tdPublish(); });
+  tdq('tdp-gen').addEventListener('input', ev => { const k = ev.target.dataset.tdg; if (!k) return; if (k === 'stripT') TT.profiles[tdProf].stripT = ev.target.value; else TT.g[k] = ev.target.value; tdPublish(); });
   tdq('tdp-gen').addEventListener('change', ev => { if (ev.target.type !== 'file') return; tdReadImg(ev.target.files[0], u => { TT.g.wm = u; tdPublish(); tdPaintGen(); }, 1000); });
   tdq('tdp-gen').addEventListener('click', ev => { if (ev.target.matches('.rm')) { TT.g.wm = ''; tdPublish(); tdPaintGen(); } });
   tdq('tdStrip').onclick = () => { TT.g.strip = !TT.g.strip; tdPublish(); tdPaintGen(); };
   tdq('tdEnd').onclick = () => { TT.g.endOff = !TT.g.endOff; tdPublish(); tdPaintGen(); };
-  tdq('tdReset').onclick = e => confirmClick(e.currentTarget, () => { const my = TT.tpl; TT = TND_EX(); TT.tpl = my; tdEd = 0; tdC().on = false; commit(); tdPublish(true); tdPaintAll(); tdToast('Bloques restablecidos al ejemplo.'); });
+  tdq('tdReset').onclick = e => confirmClick(e.currentTarget, () => { const my = TT.tpl; TT = TND_useProf(TND_fix(TND_EX()), tdProf); TT.tpl = my; tdEd = 0; tdC().on = false; commit(); tdPublish(true); tdPaintAll(); tdToast('Bloques restablecidos al ejemplo.'); });
   // reparto del tiempo total: pide el tiempo de los bloques y la cuenta regresiva de la cortina de salida (se suma al total)
   let tdDistT = 0, tdDistC = 10;
   const tdCloseB = () => TT.blocks.find(b => b.on && b.type === 'close');
   function tdDistOpen() {
     const tt = TND_total(TT), cb = tdCloseB();
-    tdDistT = TT.g.blocksTotal || tt.blocks; tdDistC = cb ? TND_secs(cb) : 0;
+    tdDistT = TT.profiles[tdProf].blocksTotal || tt.blocks; tdDistC = cb ? TND_secs(cb) : 0;
     tdq('tdTotIn').value = TND_fmt(tdDistT); tdq('tdCloseIn').value = tdDistC || '';
     tdq('tdCloseQ').style.display = cb ? '' : 'none'; tdq('tdCloseNo').style.display = cb ? 'none' : '';
     tdq('tdKeep').checked = !!TT.g.keepTotal;
@@ -965,7 +1007,7 @@
     const r = TND_distribute(TT, total); if (!r.ok) { if (!silent) tdToast('⚠ ' + r.msg); return false; }
     const before = TT.blocks.map(b => [b.id, b.dur, b.secs]);
     TT.blocks.forEach(b => { if (r.durs[b.id] != null) b.dur = r.durs[b.id]; if (b.type === 'close' && b.on && closeSecs) b.secs = closeSecs; });
-    TT.g.blocksTotal = total;
+    TT.profiles[tdProf].blocksTotal = total;
     tdPublish(); tdPaintList(); tdPaintEditor();
     if (!silent) tdToast(`Tiempo repartido: la tanda dura ${TND_fmt(TND_total(TT).total)}.`, 'Deshacer', () => {
       before.forEach(([id, d, sc]) => { const b = TT.blocks.find(x => x.id === id); if (b) { b.dur = d; if (sc != null) b.secs = sc; } }); tdPublish(); tdPaintList(); tdPaintEditor(); });
@@ -973,8 +1015,8 @@
   }
   // "Mantener el total": al agregar, quitar o desmarcar bloques se vuelve a repartir el mismo tiempo
   function tdKeepTotal() {
-    if (!TT || !TT.g.keepTotal || !TT.g.blocksTotal) return;
-    const r = TND_distribute(TT, TT.g.blocksTotal);
+    const P = TT && TT.profiles[tdProf]; if (!TT || !TT.g.keepTotal || !P.blocksTotal) return;
+    const r = TND_distribute(TT, P.blocksTotal);
     if (!r.ok) { tdToast('⚠ No se pudo mantener el total: ' + r.msg); return; }
     TT.blocks.forEach(b => { if (r.durs[b.id] != null) b.dur = r.durs[b.id]; });
   }
@@ -1347,7 +1389,7 @@
     S = st;
     L = Object.assign({}, DEFAULT_LOGOS, data.logos || {});
     LIB = mergeLib ? Object.assign({}, LIB, data.rosters || {}) : Object.assign({}, data.rosters || {}, LIB);
-    if (data.tanda) TT = TND_fix(JSON.parse(JSON.stringify(data.tanda)));
+    if (data.tanda) TT = TND_useProf(TND_fix(JSON.parse(JSON.stringify(data.tanda))), tdProf);
     if (conn) { conn.publishState(S); conn.publishLogos(L); conn.publishRosters(LIB); if (TT) conn.publishTanda(TT); }
     saveLocal(); paint(); tdPaintAll();
   }
