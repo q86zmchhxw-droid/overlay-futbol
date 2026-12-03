@@ -206,6 +206,10 @@
   #muTm { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
   #muk .tdchk { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13px; color:var(--txt); } #muk .tdchk input { width:18px; height:18px; accent-color:#2f9c52; }
   #muk .muvol { margin-top:12px; } #muk .muvol span { color:var(--muted); font-size:13px; } #muk .muvol input { flex:1; accent-color:#f5d90a; }
+  #muMeter { margin:4px 0 10px; } #muCv { display:block; width:100%; height:44px; }
+  #muMeter .mmrow { display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--muted); }
+  #muDb { font-variant-numeric:tabular-nums; font-weight:700; color:#4cff4c; } #muDb.y { color:#ffff4c; } #muDb.r { color:#ff4c4c; } #muDb.clip { color:#fff; background:#d00; border-radius:4px; padding:0 4px; }
+  #muMeterSt { color:#ffb3aa; }
 </style>
 </head>
 <body>
@@ -553,13 +557,14 @@
         <div class="muctl">
           <div class="museg" id="muModes"><button data-mumode="loop">🔁 Loop sin fin</button><button data-mumode="full">🏁 Completo con final</button></div>
           <div class="row mubig"><button id="muPlay">▶ Reproducir</button><button id="muDuck" title="Baja la música al 25 % mientras hablas">🎙 Bajar para hablar</button></div>
+          <div id="muMeter" title="Nivel de la música que sale por OBS (dBFS), como el mezclador de audio de OBS"><canvas id="muCv"></canvas><div class="mmrow"><span id="muDb">-inf dB</span><span id="muMeterSt"></span></div></div>
           <div id="muProg"><span id="muLp"></span><i></i></div>
           <div id="muMarks"><span class="mk" id="muA" title="Inicio del loop"><i></i><b></b></span><span class="mk" id="muB" title="Final del loop"><i></i><b></b></span></div>
           <div id="muTm"><span id="muNow">0:00</span><span id="muInfo"></span><span id="muEnd">0:00</span></div>
           <div class="row muvol"><span>Volumen</span><input type="range" id="muVol" min="0" max="100" value="80"><b id="muVolV">80%</b></div>
           <label class="tdchk"><input type="checkbox" id="muNp"> Mostrar "Ahora suena" en pantalla</label>
-          <label class="tdchk"><input type="checkbox" id="muMon"> 🎧 Escuchar aquí también (vista previa de este panel)</label>
-          <div class="hint"><b>El sonido sale del overlay de OBS</b>, igual que los gráficos. En la fuente de navegador de OBS activa <b>"Controlar audio mediante OBS"</b> para mezclarlo con tu micrófono. La vista previa de este panel queda en silencio para que no se escuche doble.<br><br>
+          <label class="tdchk"><input type="checkbox" id="muMon"> 🎧 Escuchar aquí también (en este equipo)</label>
+          <div class="hint"><b>El sonido sale del overlay de OBS</b>, igual que los gráficos. En la fuente de navegador de OBS activa <b>"Controlar audio mediante OBS"</b> para mezclarlo con tu micrófono. Este panel queda en silencio para que no se escuche doble (activa "Escuchar aquí" si quieres oírla en este equipo). El medidor muestra el nivel con el volumen y "Bajar para hablar" aplicados: <b style="color:#4cff4c">verde</b> hasta −20 dB, <b style="color:#ffff4c">amarillo</b> hasta −9 dB y <b style="color:#ff4c4c">rojo</b> cerca de 0 dB (saturación).<br><br>
           <b>Loop sin fin:</b> toca la intro una vez y luego repite la parte entre los triángulos amarillos, sin cortes. <b>Completo con final:</b> toca el tema entero y termina con su cierre; si lo eliges mientras suena el loop, sigue desde donde va.<br>
           Música de Pixabay: uso gratis, también comercial, sin obligación de dar crédito.</div>
         </div>
@@ -609,9 +614,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-11"></script>
-<script src="tanda.js?v=20261203-11"></script>
-<script src="musica.js?v=20261203-11"></script>
+<script src="state.js?v=20261203-12"></script>
+<script src="tanda.js?v=20261203-12"></script>
+<script src="musica.js?v=20261203-12"></script>
 <script>
 {
   const PRESETS = [
@@ -620,7 +625,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-11') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-12') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -1573,15 +1578,55 @@
   }
   $('muPlay').onclick = () => { const m = muM(); if (m.on && !musPos(m, now()).ended) muStop(); else muPlay(); };
   $('muDuck').onclick = () => { const m = muM(); m.duck = !m.duck; commit(); };
-  $('muVol').oninput = () => { muM().vol = $('muVol').value / 100; $('muVolV').textContent = $('muVol').value + '%'; publish(); };
+  $('muVol').oninput = () => { muM().vol = $('muVol').value / 100; $('muVolV').textContent = $('muVol').value + '%'; publish(); muEngApply(); };
   $('muNp').onchange = () => { muM().np = $('muNp').checked; commit(); };
   $('muModes').onclick = e => { const b = e.target.closest('[data-mumode]'); if (b) muMode(b.dataset.mumode); };
   $('muTrks').onclick = e => { const b = e.target.closest('[data-mut]'); if (b) muPick(b.dataset.mut); };
-  // "Escuchar aquí": activa el audio de la vista previa (es la misma página que OBS, en silencio por defecto)
-  function muMonApply() { try { const w = $('pvf').contentWindow; if (w && w.musMonitor) w.musMonitor(!!UI.muMon); } catch (e) {} }
-  $('muMon').onchange = () => { UI.muMon = $('muMon').checked; saveUI(); muMonApply(); if (UI.muMon && UI.pv === false) toast('Para escuchar aquí, muestra la vista previa'); };
-  $('pvf').addEventListener('load', () => setTimeout(muMonApply, 300));
-  setInterval(muMonApply, 2000);
+  // Copia local de la música en este panel, en silencio: alimenta el medidor y permite "Escuchar aquí".
+  // Sigue el mismo estado que el overlay de OBS, así que mide exactamente lo que suena allá.
+  const MUE = MusicEngine({ muted: !UI.muMon, now: () => now() });
+  window.MUE = MUE;
+  function muEngApply() { try { MUE.apply(muM(), now()); } catch (e) { console.error('música:', e); } }
+  $('muMon').onchange = () => { UI.muMon = $('muMon').checked; saveUI(); MUE.setMuted(!UI.muMon); };
+  // ---- medidor de nivel estilo mezclador de OBS ----
+  const MTR = { lvl: [-Infinity, -Infinity], hold: [-Infinity, -Infinity], holdAt: [0, 0], last: performance.now() };
+  const M_MIN = -60, OBS_COL = { bgG: '#267f26', bgY: '#7f7f26', bgR: '#7f2626', fgG: '#4cff4c', fgY: '#ffff4c', fgR: '#ff4c4c' };
+  function muMeterDraw() {
+    const cv = $('muCv'); if (!cv || !cv.offsetWidth) return;
+    const dpr = window.devicePixelRatio || 1, W = cv.offsetWidth, H = 44;
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const t = performance.now(), dt = Math.min(0.1, (t - MTR.last) / 1000); MTR.last = t;
+    const live = MUE.meter(), m = muM(), on = m.on && !musPos(m, now()).ended;
+    const x = db => Math.max(0, Math.min(1, (db - M_MIN) / -M_MIN)) * W;
+    const xY = x(-20), xR = x(-9), barH = 9;
+    for (let c = 0; c < 2; c++) {
+      const pk = on ? live[c].peak : -Infinity;
+      // caída como OBS (rápida): el nivel sube al instante y baja ~24 dB por segundo
+      MTR.lvl[c] = pk >= MTR.lvl[c] ? pk : Math.max(pk, MTR.lvl[c] - 23.53 * dt);
+      if (pk >= MTR.hold[c]) { MTR.hold[c] = pk; MTR.holdAt[c] = t; } else if (t - MTR.holdAt[c] > 1500) MTR.hold[c] = Math.max(pk, MTR.hold[c] - 20 * dt);
+      const y = 2 + c * (barH + 3), lx = x(MTR.lvl[c]);
+      // fondo oscuro de las tres zonas y nivel encendido encima
+      [[0, xY, OBS_COL.bgG, OBS_COL.fgG], [xY, xR, OBS_COL.bgY, OBS_COL.fgY], [xR, W, OBS_COL.bgR, OBS_COL.fgR]].forEach(([a, b, bg, fg]) => {
+        g.fillStyle = bg; g.fillRect(a, y, b - a, barH);
+        if (lx > a) { g.fillStyle = fg; g.fillRect(a, y, Math.min(lx, b) - a, barH); }
+      });
+      if (MTR.hold[c] > M_MIN) { const hx = x(MTR.hold[c]); g.fillStyle = MTR.hold[c] >= -9 ? OBS_COL.fgR : MTR.hold[c] >= -20 ? OBS_COL.fgY : OBS_COL.fgG; g.fillRect(Math.max(0, hx - 2), y, 2, barH); }
+    }
+    // escala en dB como en OBS: 0, -5, -10 … -60
+    g.fillStyle = '#8fa1ad'; g.font = '10px Poppins, Arial'; g.textBaseline = 'top';
+    for (let d = 0; d >= M_MIN; d -= 5) {
+      const px = x(d); g.fillRect(Math.round(px) - (d === 0 ? 1 : 0), 26, 1, 4);
+      const tx = String(d); const w = g.measureText(tx).width; g.fillText(tx, Math.max(0, Math.min(W - w, px - w / 2)), 31);
+    }
+    const top = Math.max(MTR.hold[0], MTR.hold[1]);
+    const txt = top > M_MIN ? top.toFixed(1) + ' dB' : '-inf dB';
+    const de = $('muDb'); if (de.textContent !== txt) { de.textContent = txt; }
+    de.className = top >= -0.5 ? 'clip' : top >= -9 ? 'r' : top >= -20 ? 'y' : '';
+    const ms = !on ? '' : MUE.ctxState !== 'running' ? '⚠ Haz clic en cualquier parte del panel para activar el medidor' : MUE.playing ? '' : '⏳ cargando…';
+    if ($('muMeterSt').textContent !== ms) $('muMeterSt').textContent = ms;
+  }
+  (function mtrLoop() { try { if (UI.tab === 'musica' || UI.tab === 'all') muMeterDraw(); } catch (e) {} requestAnimationFrame(mtrLoop); })();
   function muPaintSt() {
     const m = muM(), el = $('muSt'); let txt, cls = '';
     const all = Object.values(MST || {}).filter(x => Date.now() - x.at < 8000).map(x => x.st);
@@ -1611,6 +1656,7 @@
     document.querySelectorAll('#muModes [data-mumode]').forEach(b => b.classList.toggle('on', b.dataset.mumode === m.mode));
     if (document.activeElement !== $('muVol')) { const v = Math.round((m.vol ?? 0.8) * 100); if (+$('muVol').value !== v) $('muVol').value = v; $('muVolV').textContent = v + '%'; }
     $('muNp').checked = m.np !== false; $('muMon').checked = !!UI.muMon;
+    muEngApply();
     const t = P.t, a = t.ls / t.dur * 100, b = t.le / t.dur * 100;
     $('muLp').style.cssText = m.mode === 'loop' ? `left:${a}%;width:${b - a}%` : 'display:none';
     $('muA').style.left = a + '%'; $('muB').style.left = b + '%';

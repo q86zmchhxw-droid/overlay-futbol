@@ -29,9 +29,10 @@ function musPos(m, now) {
 }
 
 // ===================== Motor de audio (solo en el overlay) =====================
+// opts.visual: no reproduce ni descarga audio (vista previa del panel): solo informa qué debería sonar.
 function MusicEngine(opts) {
-  const o = Object.assign({ muted: false }, opts || {});
-  let ctx, master, duckG, outG, an, live = null, cfg = MUS_DEF(), want = null, gen = 0;
+  const o = Object.assign({ muted: false, visual: false }, opts || {});
+  let ctx, master, duckG, outG, an, anL, anR, live = null, cfg = MUS_DEF(), want = null, gen = 0, preT = 0;
   const bufs = new Map(), loopBufs = new Map(), loading = new Map();
   const status = { state: 'idle', err: '' };   // idle | loading | playing | blocked | error
   function audio() {
@@ -40,6 +41,9 @@ function MusicEngine(opts) {
     master = ctx.createGain(); duckG = ctx.createGain(); outG = ctx.createGain(); an = ctx.createAnalyser(); an.fftSize = 128;
     master.gain.value = cfg.vol; duckG.gain.value = cfg.duck ? MUS_DUCK : 1; outG.gain.value = o.muted ? 0 : 1;
     duckG.connect(master); master.connect(an); an.connect(outG); outG.connect(ctx.destination);
+    // medidor estéreo (después del volumen y de "Bajar para hablar", antes del silencio de monitoreo)
+    const sp = ctx.createChannelSplitter(2); anL = ctx.createAnalyser(); anR = ctx.createAnalyser(); anL.fftSize = anR.fftSize = 2048;
+    master.connect(sp); sp.connect(anL, 0); sp.connect(anR, 1);
     const wake = () => { if (ctx.state === 'suspended') ctx.resume(); };
     addEventListener('pointerdown', wake); addEventListener('keydown', wake);
     // si el navegador tenía el sonido bloqueado y se desbloquea, se vuelve a alinear con el momento correcto
@@ -117,13 +121,18 @@ function MusicEngine(opts) {
   // Aplica el estado que llega del panel. now = ms con el reloj corregido.
   async function apply(m, now) {
     const prev = cfg; cfg = Object.assign(MUS_DEF(), m || {});
+    if (o.visual) return;
     if (ctx) {
       const n = ctx.currentTime;
       if (prev.vol !== cfg.vol) master.gain.setTargetAtTime(cfg.vol, n, 0.05);
       if (prev.duck !== cfg.duck) { duckG.gain.cancelScheduledValues(n); duckG.gain.setValueAtTime(duckG.gain.value, n); duckG.gain.linearRampToValueAtTime(cfg.duck ? MUS_DUCK : 1, n + 0.6); }
     }
     const t = musTrack(cfg.track);
-    if (!cfg.on) { if (ctx) stopAll(MUS_FADE); want = null; status.state = 'idle'; load(t).catch(() => {}); return; }   // apagada: deja listo el tema elegido
+    if (!cfg.on) {   // apagada: deja listo el tema elegido, unos segundos después (sin competir con la carga de la página)
+      if (ctx) stopAll(MUS_FADE); want = null; status.state = 'idle';
+      clearTimeout(preT); preT = setTimeout(() => { if (!cfg.on && cfg.track === t.id) load(t).catch(() => {}); }, 6000);
+      return;
+    }
     const P = musPos(cfg, now);
     if (P.ended) { if (ctx) stopAll(0.4); status.state = 'idle'; return; }
     // mismo tema y misma "reproducción": solo puede haber cambiado el modo
@@ -145,11 +154,22 @@ function MusicEngine(opts) {
   }
   return {
     apply, status,
-    setMuted(v) { o.muted = !!v; if (outG) outG.gain.setTargetAtTime(v ? 0 : 1, ctx.currentTime, 0.03); },
+    setMuted(v) { o.muted = !!v; if (outG && ctx) outG.gain.setTargetAtTime(v ? 0 : 1, ctx.currentTime, 0.03); },
     get muted() { return o.muted; },
     get ctxState() { return ctx ? ctx.state : 'none'; },
-    get playing() { return !!live; },
-    get trackId() { return live ? live.t.id : null; },
+    get playing() { return o.visual ? !!(cfg.on && !musPos(cfg, o.now ? o.now() : Date.now()).ended) : !!live; },
+    get trackId() { return o.visual ? (cfg.on ? cfg.track : null) : live ? live.t.id : null; },
+    // nivel de cada canal en dBFS: pico y promedio (RMS) de los últimos ~46 ms
+    meter() {
+      const out = [];
+      for (const a of [anL, anR]) {
+        if (!a || !ctx || ctx.state !== 'running') { out.push({ peak: -Infinity, rms: -Infinity }); continue; }
+        const b = new Float32Array(a.fftSize); a.getFloatTimeDomainData(b);
+        let pk = 0, sq = 0; for (let i = 0; i < b.length; i++) { const v = Math.abs(b[i]); if (v > pk) pk = v; sq += v * v; }
+        out.push({ peak: 20 * Math.log10(pk || 1e-9), rms: 20 * Math.log10(Math.sqrt(sq / b.length) || 1e-9) });
+      }
+      return out;
+    },
     position() { return live ? headAt(live, ctx.currentTime) : 0; },
     levels() { if (!an) return null; const d = new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(d); return d; },
     rms() { if (!an) return 0; const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); return Math.sqrt(b.reduce((a, v) => a + v * v, 0) / b.length); },

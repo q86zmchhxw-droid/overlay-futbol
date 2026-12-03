@@ -116,7 +116,8 @@ const TND_NOSTRIP = ['open', 'close', 'avA', 'avB', 'res', 'count', 'kickoff', '
 // ── Datos del partido (siempre del marcador global) ──
 function TND_match(S, L) {
   const t = n => S['team' + n] || {}, logo = n => (typeof teamLogo === 'function' ? teamLogo(S, L || {}, n) : '') || '';
-  const goals = n => (t(n).goals || []).filter(g => (g.name || '').trim() || (g.min || '').toString().trim()).map(g => `${g.min ? g.min + "' " : ''}${(g.name || '').trim()}`.trim());
+  const mn = g => (g.min == null ? '' : String(g.min)).trim().replace(/['’´"]+$/, '');   // "12'" o "12" → 12'
+  const goals = n => (t(n).goals || []).filter(g => (g.name || '').trim() || mn(g)).map(g => `${mn(g) ? mn(g) + "' " : ''}${(g.name || '').trim()}`.trim());
   const pens = n => ((S.pens || {})['t' + n] || []).filter(x => x === 'g').length, hasPens = ((S.pens || {}).t1 || []).length + ((S.pens || {}).t2 || []).length > 0;
   return [1, 2].map(n => ({ name: t(n).name || '', abbr: t(n).abbr || '', logo: logo(n), score: t(n).score ?? 0, yellow: t(n).yellow || 0, red: t(n).red || 0, goals: goals(n),
     kit: t(n).kit || (n === 1 ? 'qui' : 'aflp'), pens: pens(n), hasPens }));
@@ -178,7 +179,7 @@ function TND_render(b, S, L) {
         <div class="dts">${[1, 2].map(n => `<div class="dtc">${img(m[n - 1].logo)}<div><small>DIRECTOR TÉCNICO · ${e(m[n - 1].name)}</small><b>${e(TND_dt(S1['team' + n] || {}) || '—')}</b></div></div>`).join('')}</div>`;
     }
     case 'count': return `<div class="ttl2">${e(b.title)}</div><div class="clk">${String(Math.max(1, +b.mins || 5)).padStart(2, '0')}:00</div>
-      <div class="vsm">${img(m[0].logo)}<span>${e(m[0].name)}</span><i>VS</i><span>${e(m[1].name)}</span>${img(m[1].logo)}</div><div class="sub">${e(b.sub)}</div>`;
+      <div class="vsm"><div class="tmc">${img(m[0].logo)}<span>${e(m[0].name)}</span></div><i>VS</i><div class="tmc">${img(m[1].logo)}<span>${e(m[1].name)}</span></div></div><div class="sub">${e(b.sub)}</div>`;
     case 'kickoff': return `<div class="flash"></div>${img(m[0].logo, 'k1')}${img(m[1].logo, 'k2')}<div class="ttl2">${e(b.title)}</div><div class="sub">${e(b.sub)}</div>`;
     case 'fulltime': {
       const w = m[0].score !== m[1].score ? (m[0].score > m[1].score ? 0 : 1) : (m[0].hasPens && m[0].pens !== m[1].pens ? (m[0].pens > m[1].pens ? 0 : 1) : -1);
@@ -246,15 +247,16 @@ function TND_render(b, S, L) {
 // Franja inferior: escudos y nombres completos con el marcador del momento
 function TND_strip(T, S, L) {
   const m = TND_match(S, L), P = T.profiles[T._prof] || {}, mid = T._prof === 'ini' ? 'vs' : `${TND_esc(m[0].score)} – ${TND_esc(m[1].score)}`;
-  return `<div class="t">${TND_esc(P.stripT || '')}</div><div class="s">${TND_img(m[0].logo)}${TND_esc(m[0].name)} <b>${mid}</b> ${TND_esc(m[1].name)}${TND_img(m[1].logo)}</div>`;
+  const tm = x => `<span class="tmc">${TND_img(x.logo)}<span>${TND_esc(x.name)}</span></span>`;   // escudo arriba, nombre abajo
+  return `<div class="t">${TND_esc(P.stripT || '')}</div><div class="s">${tm(m[0])}<b>${mid}</b>${tm(m[1])}</div>`;
 }
 
 // Textos largos: se achican solos hasta caber (mide el texto real, sin afectar las animaciones)
 const TND_FIT = { open: [['.ttl', 1780], ['.sub', 1780]], res: [['.hd', 1260], ['.num', 470], ['.tm b', 400], ['.gl', 560], ['.crd', 560]], pres: [['.lead', 1800], ['.spn .nm', 560], ['.spn .nm small', 560], ['.info', 1800]],
   avA: [['.brand', 900], ['.h', 920], ['.d', 900], ['.tag b', 280], ['.bot span', 820]], avB: [['.lft .nm', 390], ['.lft .nm small', 390], ['.rot div', 360], ['.btm .ph', 1400]],
-  avC: [['.lead', 1700], ['.lg b', 400], ['.lg small', 400]], promo: [['.q', 1000, 330], ['li', 960], ['.ct div', 560]], tor: [['.lead', 1700], ['.fx .t', 500], ['.fx .dt', 220], ['.msg', 1800]], close: [['.ttl', 1800]], strip: [['.s', 1100]],
+  avC: [['.lead', 1700], ['.lg b', 400], ['.lg small', 400]], promo: [['.q', 1000, 330], ['li', 960], ['.ct div', 560]], tor: [['.lead', 1700], ['.fx .t', 500], ['.fx .dt', 220], ['.msg', 1800]], close: [['.ttl', 1800]], strip: [['.s .tmc > span', 420]],
   match: [['.comp', 1700], ['.ph', 1700], ['.tm b', 600], ['.info', 1700]], path: [['.lead', 1700], ['.ph2 b', 620], ['.pr .rv', 300]], xi: [['.side b', 520], ['.dt', 520], ['.lst .lead', 1000]],
-  refs: [['.lead', 1700], ['.rf b', 360], ['.dtc b', 600], ['.dtc small', 600]], count: [['.ttl2', 1700], ['.vsm', 1500], ['.sub', 1700]], kickoff: [['.ttl2', 1780], ['.sub', 1700]],
+  refs: [['.lead', 1700], ['.rf b', 360], ['.dtc b', 600], ['.dtc small', 600]], count: [['.ttl2', 1700], ['.vsm .tmc span', 640], ['.sub', 1700]], kickoff: [['.ttl2', 1780], ['.sub', 1700]],
   fulltime: [['.ttl2', 1700], ['.tm b', 520], ['.num', 520], ['.sub', 1700]], mvp: [['.ttl2', 1700], ['.who b', 760], ['.who small', 760], ['.who em', 760]], bye: [['.ttl2', 1760], ['.sub', 1700], ['.ct div', 560]] };
 function TND_fit(e, ty) {
   ty = ty || (e.className.match(/k-(\w+)/) || [])[1]; if (!TND_FIT[ty]) return;

@@ -5,7 +5,7 @@
 <title>Overlay – Marcador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,700;0,800;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tanda.css?v=20261203-11">
+<link rel="stylesheet" href="tanda.css?v=20261203-12">
 <style>
   :root { --main:#0E4F22; --dark:#082812; --accent:#F9DF19; --ink:#0f0f0f; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -513,9 +513,9 @@
 <div id="np"><div class="disc">♪</div><div class="tx"><small>AHORA SUENA</small><b id="npName"></b></div><div class="eq" id="npEq"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-11"></script>
-<script src="tanda.js?v=20261203-11"></script>
-<script src="musica.js?v=20261203-11"></script>
+<script src="state.js?v=20261203-12"></script>
+<script src="tanda.js?v=20261203-12"></script>
+<script src="musica.js?v=20261203-12"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -1154,9 +1154,9 @@ function fanSVG(f, k, crest) {
   }) : null;
   // ===== Música de fondo: el overlay de OBS es el que suena; la vista previa del panel queda en silencio =====
   const PREVIEW = new URLSearchParams(location.search).has('preview');
-  const MUS = MusicEngine({ muted: PREVIEW, now: () => Date.now() - clockSkew, onChange: () => musReport(true) });
+  // la vista previa del panel no descarga ni reproduce audio (el panel tiene su propio monitor y medidor)
+  const MUS = MusicEngine({ visual: PREVIEW, now: () => Date.now() - clockSkew, onChange: () => musReport(true) });
   window.MUS = MUS;
-  window.musMonitor = v => MUS.setMuted(PREVIEW && !v);   // el panel activa "Escuchar aquí"
   $('npEq').innerHTML = '<i></i>'.repeat(9);
   function musApply() { if (!S) return; try { MUS.apply(S.music, Date.now() - clockSkew); } catch (e) { console.error('música:', e); } }
   let musLast = '', musLastAt = 0;
@@ -1174,7 +1174,7 @@ function fanSVG(f, k, crest) {
     const show = !!(m.on && m.np !== false && !P.ended && MUS.playing);
     const np = $('np'); if (np.classList.contains('show') !== show) np.classList.toggle('show', show);
     const nm = MUS.trackId ? musTrack(MUS.trackId).name : P.t.name; if ($('npName').textContent !== nm) $('npName').textContent = nm;
-    if (show) { const d = MUS.levels(), bars = $('npEq').children; for (let i = 0; i < bars.length; i++) bars[i].style.height = (10 + (d ? d[1 + i * 3] / 255 : 0) * 50) + 'px'; }
+    if (show) { const d = MUS.levels(), bars = $('npEq').children, t = Date.now() / 160; for (let i = 0; i < bars.length; i++) bars[i].style.height = (10 + (d ? d[1 + i * 3] / 255 : PREVIEW ? .35 + .3 * Math.sin(t + i * 1.7) : 0) * 50) + 'px'; }
     if (m.on && P.ended && MUS.playing) musApply();   // modo completo: terminó el tema
     musReport(false);
   }
