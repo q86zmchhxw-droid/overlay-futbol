@@ -2,17 +2,17 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261203-18';   // debe coincidir con ?v= en control.html y overlay.html
-// Dos servidores públicos a la vez: cada mensaje sale por ambos y se usa la primera copia que llega.
-// Si uno se cae, el otro sigue. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos.
+const STATE_VERSION = '20261203-19';   // debe coincidir con ?v= en control.html y overlay.html
+// Tres servidores públicos a la vez: cada mensaje sale por todos y se usa la primera copia que llega.
+// Si uno se cae, los otros siguen. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos.
 const BROKERS = (() => {
   const q = new URLSearchParams(location.search);
   if (q.get('brokers')) return q.get('brokers').split(',').map(x => x.trim()).filter(Boolean);
   if (q.get('broker')) return [q.get('broker')];
-  return ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  return ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 })();
 const BROKER_URL = BROKERS[0];
-const BROKER_NAMES = BROKERS.map(u => { try { return new URL(u).hostname.replace(/^broker\./, '').replace(/\.(io|com|org)$/, ''); } catch (e) { return u; } });
+const BROKER_NAMES = BROKERS.map(u => { try { return new URL(u).hostname.replace(/^(broker|test)\./, '').replace(/\.(io|com|org)$/, ''); } catch (e) { return u; } });
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
 const DEFAULT_STATE = {

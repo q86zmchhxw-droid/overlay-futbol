@@ -609,7 +609,7 @@
       <div class="cxrow"><b>Último cambio</b><span id="cxAck">—</span></div>
       <div class="row" style="margin-top:8px"><button id="cxResend">🔄 Reenviar todo a OBS</button>
       <span class="hint" style="margin:0">Vuelve a enviar marcador, logos, planteles y tanda. Úsalo si en OBS ves algo distinto a lo que muestra este panel.</span></div>
-      <div class="hint">Cada cambio sale por dos servidores a la vez; si uno se cae, el otro sigue funcionando. El overlay de OBS confirma cada cambio que aplica y, cada 3 minutos, vuelve a pedir todos los datos por seguridad.</div>
+      <div class="hint">Cada cambio sale por tres servidores a la vez; si uno se cae, los otros siguen funcionando. El overlay de OBS confirma cada cambio que aplica y, cada 3 minutos, vuelve a pedir todos los datos por seguridad.</div>
     </div></div>
   </section>
   <section class="wide lnksec" data-sec="sala">
@@ -653,9 +653,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-18"></script>
-<script src="tanda.js?v=20261203-18"></script>
-<script src="musica.js?v=20261203-18"></script>
+<script src="state.js?v=20261203-19"></script>
+<script src="tanda.js?v=20261203-19"></script>
+<script src="musica.js?v=20261203-19"></script>
 <script>
 {
   const PRESETS = [
@@ -664,7 +664,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-18') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-19') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -1622,7 +1622,7 @@
   // El panel solo guarda en el estado qué suena y desde cuándo; el overlay de OBS reproduce.
   const muM = () => { if (!S.music) S.music = MUS_DEF(); return S.music; };
   var MST = {};   // último informe de cada overlay de OBS conectado (var: el panel puede pintarse antes de llegar aquí)
-  var MUP = {}, MUSHIFT = {}, MUORD = '', muOffAt = 0;   // hora en que se presionó cada orden · corrimientos ya aplicados · última confirmación
+  var MUP = {}, MUSHIFT = {}, MUORD = '', muOffAt = 0, muPrevTl = 1;   // hora en que se presionó cada orden · corrimientos ya aplicados · última confirmación
   function muOnSt(st, from) {
     if (!st) return;
     if (st.state === 'gone') delete MST[from || '?']; else MST[from || '?'] = { st, at: Date.now() };
@@ -1803,7 +1803,7 @@
     btn.className = 'obs ' + cls;
     btn.title = `Overlay de OBS: ${c.obs === 'on' ? 'en línea' : c.obs === 'off' ? 'sin conexión' : c.obs === 'slow' ? 'responde lento' : 'sin datos'} · servidores conectados: ${brOk} de ${c.br.length} (clic para ver detalles)`;
     // detalle en Sistema → Conexión con OBS
-    const brt = c.br.map((b, i) => `${b.connected ? '🟢' : '🔴'} Servidor ${i + 1} (${b.name})${b.connected && b.rtt >= 0 ? ' · ' + b.rtt + ' ms' : b.connected ? '' : ' · caído'}`).join('   ') + (c.br.length > 1 && brOk === 1 ? '   → respaldo activo' : '');
+    const brt = c.br.map((b, i) => `${b.connected ? '🟢' : '🔴'} Servidor ${i + 1} (${b.name})${b.connected && b.rtt >= 0 ? ' · ' + b.rtt + ' ms' : b.connected ? '' : ' · caído'}`).join('   ') + (brOk >= 1 && brOk < c.br.length ? '   → respaldo activo' : '');
     if ($('cxBr').textContent !== brt) $('cxBr').textContent = brt;
     const obsT = c.obs === 'none' ? '⚪ Sin datos todavía (ábrelo en OBS)' : c.obs === 'off' ? `🔴 Sin conexión desde hace ${Math.round(c.age)} s` : c.obs === 'slow' ? `🟡 Sin noticias hace ${Math.round(c.age)} s` : '🟢 En línea';
     if ($('cxObs').textContent !== obsT) $('cxObs').textContent = obsT;
@@ -1828,9 +1828,10 @@
     const tl = musTandaLevel(m, S.tanda, TT, now()), F = Math.max(1, +m.fade || 4);
     try { MUE.setTandaLevel(tl, tl === 0 && S.tanda && !S.tanda.on ? F : 0); } catch (e) {}
     if (m.on && m.byTanda && tl === 0) {
-      if (!muOffAt) muOffAt = Date.now() + (S.tanda && !S.tanda.on ? F * 1000 + 600 : 600);
+      if (!muOffAt) muOffAt = Date.now() + (S.tanda && !S.tanda.on && muPrevTl > 0.05 ? F * 1000 + 600 : 600);   // si ya venía desvanecida (fin de la tanda), se apaga enseguida
       else if (Date.now() > muOffAt) { muOffAt = 0; m.on = false; m.byTanda = 0; commit(); return; }
     } else muOffAt = 0;
+    muPrevTl = tl;
     try { muPaintProg(); muPaintSt(); } catch (e) {}
   }, 250);
 
