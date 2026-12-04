@@ -278,3 +278,6 @@
   .k-bye .ct div { background:#fff; color:#111; border-radius:18px; padding:16px 28px; font-weight:800; font-size:40px; display:flex; align-items:center; gap:18px; box-shadow:0 14px 30px rgba(0,0,0,.35); opacity:0; }
   .k-bye.on .ct div { animation:tnfadeUp .5s ease-out 1.5s forwards; } .k-bye.on .ct div + div { animation-delay:1.7s; }
   .k-bye .ct img.ic { width:62px; height:62px; object-fit:contain; }
+/* ===== Videos propios a pantalla completa (ARFA SUB 17 / PVA SPORT) ===== */
+#tblocks .blk.k-vArfa, #tblocks .blk.k-vPva { background:#000; }
+#tblocks .blk.k-vArfa video.clipv, #tblocks .blk.k-vPva video.clipv { position:absolute; left:0; top:0; width:1920px; height:1080px; object-fit:cover; display:block; }

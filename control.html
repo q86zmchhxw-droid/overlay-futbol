@@ -653,9 +653,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-19"></script>
-<script src="tanda.js?v=20261203-19"></script>
-<script src="musica.js?v=20261203-19"></script>
+<script src="state.js?v=20261203-20"></script>
+<script src="tanda.js?v=20261203-20"></script>
+<script src="musica.js?v=20261203-20"></script>
 <script>
 {
   const PRESETS = [
@@ -664,7 +664,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-19') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-20') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -988,6 +988,7 @@
     const my = TT.tpl || [];
     tdq('tdTpl').innerHTML = `<div class="tg">Plantillas de auspiciadores</div><div class="tgrid">${TND_TPL.map((t, k) => `<button class="tc" data-t="b${k}"><span class="ti">${t.ic}</span><b>${TND_TYPES[t.type].name}</b><small>${t.desc}</small></button>`).join('')}</div>
       <div class="tg">Mis plantillas</div>${my.length ? `<div class="tgrid">${my.map((t, k) => `<button class="tc" data-t="m${k}"><span class="ti">⭐</span><b>${TND_esc(t.label || TND_TYPES[t.type].name)}</b><small>${TND_esc(TND_TYPES[t.type].name)}</small><span class="x" data-rmt="${k}" title="Quitar plantilla">✕</span></button>`).join('')}</div>` : '<div class="hint">Aún no tienes. En ✏️ Editar bloques usa "💾 Guardar como plantilla" para reutilizar un aviso.</div>'}
+      <div class="tg">Videos propios</div><div class="tgrid">${TND_VTYPES.map(k => `<button class="tc" data-t="o${k}"><span class="ti">${TND_OIC[k]}</span><b>${TND_TYPES[k].name}</b><small>${TND_TYPES[k].f[0][3].length} versiones · eliges una · ${TND_secs(TND_block(k))} s</small></button>`).join('')}</div>
       <div class="tg">Otros bloques</div><div class="tgrid">${TND_OTHER.map(k => `<button class="tc" data-t="o${k}"><span class="ti">${TND_OIC[k]}</span><b>${TND_TYPES[k].name}</b></button>`).join('')}</div>`;
   }
   tdq('tdNew').onclick = () => { tdPaintTpl(); tdq('tdTpl').classList.toggle('open'); };
@@ -1031,7 +1032,8 @@
     if (tdEd >= TT.blocks.length) tdEd = TT.blocks.length - 1;
     tdq('tdSel').innerHTML = TT.blocks.map((b, i) => `<option value="${i}" ${i === tdEd ? 'selected' : ''}>${i + 1} · ${TND_esc(tdName(b))}</option>`).join('');
     const b = TT.blocks[tdEd]; if (!b) { tdq('tdFields').innerHTML = ''; return; }
-    tdq('tdLabel').value = b.label || ''; tdq('tdLabel').placeholder = TND_TYPES[b.type].name; tdq('tdDur').value = b.dur;
+    tdq('tdLabel').value = b.label || ''; tdq('tdLabel').placeholder = TND_TYPES[b.type].name; tdq('tdDur').value = TND_VTYPES.includes(b.type) ? TND_secs(b) : b.dur;
+    tdq('tdDur').disabled = TND_VTYPES.includes(b.type); tdq('tdDur').title = TND_VTYPES.includes(b.type) ? 'Dura lo que dura el video' : '';
     tdq('tdSync').textContent = TND_TYPES[b.type].sync ? '🔗 ' + TND_TYPES[b.type].sync : '';
     tdq('tdCopyTo').innerHTML = '<option value="">📋 Copiar a otro perfil…</option>' + TND_PROFS.filter(([k]) => k !== tdProf).map(([k, n, ic]) => `<option value="${k}">${ic} ${n}</option>`).join('');
     tdq('tdFields').innerHTML = TND_TYPES[b.type].f.map(f => tdField(f, b[f[0]], '')).join('');

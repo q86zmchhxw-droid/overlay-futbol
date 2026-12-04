@@ -27,6 +27,8 @@ const TND_TYPES = {
   avC:   { name: 'Muro de auspiciadores', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['items', 'Auspiciadores (hasta 9)', 'list', [['img', 'Logo', 'img'], ['icon', 'Ícono (emoji)', 'text'], ['name', 'Nombre', 'text'], ['cat', 'Rubro', 'text']], 9]] },
   promo: { name: 'Autopromoción', f: [['q1', 'Pregunta', 'text'], ['q2', 'Pregunta (destacado)', 'text'], ['items', 'Lista (una por línea)', 'area'], ['media', 'Pantalla inclinada', 'sel', [['draw', '🏟️ Dibujo: cancha con el marcador'], ['video', '🎬 Video: 2 repeticiones en secuencia y bucle'], ['photo', '🖼️ Foto: la que subas abajo']]], ['img', 'Foto (para la opción Foto)', 'img'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text']] },
   tor:   { name: 'Próximos partidos', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['items', 'Partidos (hasta 4)', 'list', [['date', 'Fecha', 'text'], ['time', 'Hora', 'text'], ['home', 'Local', 'text'], ['away', 'Visita', 'text']], 4], ['msg', 'Mensaje final', 'text']] },
+  vArfa: { name: 'Video ARFA SUB 17', sync: 'Video a pantalla completa, sin sonido. Dura lo que dura el video.', f: [['clip', 'Versión', 'sel', [['arfa-verde', '🟢 Verde'], ['arfa-azul', '🔵 Azul']]]] },
+  vPva:  { name: 'Video PVA SPORT', sync: 'Video a pantalla completa, sin sonido. Dura lo que dura el video.', f: [['clip', 'Versión', 'sel', [['pva-negro', '⚫ Negro'], ['pva-rojo', '🔴 Rojo vino'], ['pva-azul', '🔵 Azul'], ['pva-negro-v2', '⚫ Negro · versión 2']]]] },
   close: { name: 'Cortina de salida', sync: 'Los escudos son los de los equipos del marcador.', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['secs', 'Segundos de cuenta regresiva', 'num']] }
 };
 const TND_BASE = {
@@ -52,6 +54,8 @@ const TND_BASE = {
   promo: { dur: 12, media: 'video', q1: '¿QUIERES TU PARTIDO', q2: 'TRANSMITIDO ASÍ?', items: 'Marcador y estadísticas en vivo\nRepeticiones de goles\nGráficos 3D, hologramas y celebraciones\nEn vivo por Instagram, YouTube o Facebook', img: '', ig: '@tu_cuenta', wa: '+56 9 XXXX XXXX' },
   tor:   { dur: 10, small: 'NO TE LO PIERDAS', title: 'PRÓXIMOS PARTIDOS', items: [
     { date: 'SÁB 12 DIC', time: '16:00 hrs', home: 'VILLA ALEMANA', away: 'LIMACHE' }, { date: 'DOM 13 DIC', time: '11:00 hrs', home: 'CONCÓN', away: 'QUILPUÉ' }, { date: 'DOM 13 DIC', time: '17:30 hrs', home: 'VIÑA DEL MAR', away: 'VALPARAÍSO' }], msg: '📺 Transmisiones en vivo por nuestro Instagram · ¡Gracias por acompañarnos!' },
+  vArfa: { dur: 5, clip: 'arfa-verde' },
+  vPva:  { dur: 5, clip: 'pva-negro' },
   close: { dur: 11, small: 'VOLVEMOS A LA CANCHA', title: 'COMIENZA EL SEGUNDO TIEMPO', secs: 10 }
 };
 const TND_block = (type, over) => Object.assign({ id: TND_id(), type, on: true, label: '' }, JSON.parse(JSON.stringify(TND_BASE[type])), over || {});
@@ -106,12 +110,16 @@ const TND_TPL = [
   { type: 'avB', ic: '📐', desc: 'Marco en L: se sigue viendo la cancha', b: { logo: '', icon: '🏪', name: 'NOMBRE DEL\nNEGOCIO', slogan: 'TU LEMA', offers: 'OFERTA 1 | -10%\nOFERTA 2 | 2x1\nOFERTA 3 | GRATIS | detalle', ticker: 'PRODUCTO 1 · PRODUCTO 2 · PRODUCTO 3 · HORARIO DE ATENCIÓN', contact: '📲 +56 9 0000 0000 · 📍 Dirección', col: '#123F8A', col2: '#0B2557' } },
   { type: 'avC', ic: '🧱', desc: 'Logos de todos los auspiciadores', b: { small: 'GRACIAS A', title: 'AUSPICIAN ESTA TRANSMISIÓN', items: [{ img: '', icon: '⭐', name: 'AUSPICIADOR 1', cat: 'RUBRO' }, { img: '', icon: '⭐', name: 'AUSPICIADOR 2', cat: 'RUBRO' }, { img: '', icon: '⭐', name: 'AUSPICIADOR 3', cat: 'RUBRO' }] } }
 ];
+// Videos propios (1080p, sin audio, optimizados para web): duración de cada uno en segundos
+const TND_CLIPS = { 'arfa-verde': 5, 'arfa-azul': 5, 'pva-negro': 5, 'pva-rojo': 5, 'pva-azul': 5, 'pva-negro-v2': 5 };
+const TND_VTYPES = ['vArfa', 'vPva'];
+const TND_clipSrc = b => 'videos/clips/' + (TND_CLIPS[b.clip] ? b.clip : TND_BASE[b.type].clip) + '.mp4';
 const TND_OTHER = ['open', 'match', 'path', 'xi', 'refs', 'count', 'kickoff', 'res', 'promo', 'tor', 'close', 'fulltime', 'mvp', 'champ', 'credits', 'bye'];
 // Videos de la autopromoción (720p, sin audio): se reproducen uno tras otro, en bucle
 const TND_VIDEOS = ['videos/promo1.mp4', 'videos/promo2.mp4'];
 const TND_media = b => b.media || (b.img ? 'photo' : 'draw');
-const TND_OIC = { open: '🎬', res: '📊', promo: '📣', tor: '📅', close: '⏱️', match: '🆚', path: '🛤️', xi: '📋', refs: '🧑‍⚖️', count: '⏳', kickoff: '💥', fulltime: '🏁', mvp: '⭐', champ: '🏆', credits: '🎞️', bye: '👋' };
-const TND_NOSTRIP = ['open', 'close', 'avA', 'avB', 'res', 'count', 'kickoff', 'fulltime', 'champ', 'bye', 'mvp'];
+const TND_OIC = { vArfa: '🎞️', vPva: '🎞️', open: '🎬', res: '📊', promo: '📣', tor: '📅', close: '⏱️', match: '🆚', path: '🛤️', xi: '📋', refs: '🧑‍⚖️', count: '⏳', kickoff: '💥', fulltime: '🏁', mvp: '⭐', champ: '🏆', credits: '🎞️', bye: '👋' };
+const TND_NOSTRIP = ['vArfa', 'vPva', 'open', 'close', 'avA', 'avB', 'res', 'count', 'kickoff', 'fulltime', 'champ', 'bye', 'mvp'];
 
 // ── Datos del partido (siempre del marcador global) ──
 function TND_match(S, L) {
@@ -230,6 +238,7 @@ function TND_render(b, S, L) {
       return `<div class="lead"><small>${e(b.small)}</small>${e(b.title)}</div>
         <div class="grid${it.length > 6 ? ' small' : ''}" style="grid-template-columns:repeat(${Math.min(3, Math.max(1, it.length))},1fr)">${it.map((w, i) => `<div class="lg" style="animation-delay:${.3 + i * .15}s, ${1.2 + i * .2}s">${w.img ? img(w.img) : `<span>${e(w.icon)}</span>`}<b>${e(w.name)}</b><small>${e(w.cat)}</small></div>`).join('')}</div>`;
     }
+    case 'vArfa': case 'vPva': return `<video class="clipv" muted playsinline preload="auto" src="${TND_clipSrc(b)}"></video>`;
     case 'promo': return `<div class="q">${e(b.q1)} <em>${e(b.q2)}</em></div>
       <ul>${TND_lines(b.items).map((l, i) => `<li style="animation-delay:${.8 + i * .2}s">${e(l)}</li>`).join('')}</ul>
       ${TND_media(b) === 'video' ? `<div class="mock vid"><video muted playsinline preload="auto"></video><video muted playsinline preload="auto"></video><div class="rec">● EN VIVO</div></div>`
@@ -276,7 +285,7 @@ function TND_fit(e, ty) {
 // ── Secuencia: qué bloque corresponde en un instante (igual en todos los equipos conectados) ──
 // ctl = S.tanda = { on, mode:'manual'|'auto', cur:<id de bloque>, at:<ms inicio> }
 // la cortina de salida dura exactamente sus segundos de cuenta regresiva; el resto, su duración
-const TND_secs = b => b.type === 'close' ? Math.max(1, Math.round(+b.secs || 10)) : b.type === 'count' ? Math.max(1, Math.round(+b.mins || 5)) * 60 : Math.max(2, Math.round(+b.dur || 8));
+const TND_secs = b => TND_VTYPES.includes(b.type) ? (TND_CLIPS[b.clip] || TND_CLIPS[TND_BASE[b.type].clip] || 5) : b.type === 'close' ? Math.max(1, Math.round(+b.secs || 10)) : b.type === 'count' ? Math.max(1, Math.round(+b.mins || 5)) * 60 : Math.max(2, Math.round(+b.dur || 8));
 const TND_segDur = b => TND_secs(b) * 1000;
 function TND_plan(T, c, now) {
   const P = T && c && T.profiles && T.profiles[c.prof || 'ent'];
@@ -322,7 +331,8 @@ const TND_weight = b => TND_BASE[b.type].dur * (TND_PRIO[b.type] || 1);
 function TND_distribute(T, total) {
   total = Math.round(+total);
   const inc = T.blocks.filter(b => b.on && b.type !== 'close' && b.type !== 'count');
-  const locked = inc.filter(b => b.lock), free = inc.filter(b => !b.lock);
+  const fixedT = b => b.lock || TND_VTYPES.includes(b.type);   // los videos duran lo que dura el video
+  const locked = inc.filter(fixedT), free = inc.filter(b => !fixedT(b));
   const fixed = locked.reduce((a, b) => a + TND_secs(b), 0);
   const minFree = free.reduce((a, b) => a + (TND_MIN[b.type] || 5), 0);
   if (!free.length) return { ok: false, msg: 'No hay bloques para repartir: todos los incluidos tienen candado 🔒 o no hay bloques marcados ☑.' };
@@ -349,6 +359,12 @@ function TND_distribute(T, total) {
 
 // Reproduce los videos de la pantalla inclinada en secuencia y bucle (dos reproductores alternados: sin cortes negros)
 function TND_vid(e, play) {
+  const cv = e && e.querySelector('video.clipv');
+  if (cv) {   // video a pantalla completa: parte desde el inicio cada vez que sale al aire
+    if (!play) { cv.pause(); return; }
+    try { cv.currentTime = 0; } catch (x) {}
+    cv.play().catch(() => {}); return;
+  }
   const box = e && e.querySelector('.mock.vid'); if (!box) return;
   const vs = box.querySelectorAll('video'), list = TND_VIDEOS;
   if (!play) { vs.forEach(v => v.pause()); return; }
