@@ -193,7 +193,7 @@ function TND_render(b, S, L) {
       const col = n => { const t = S1['team' + n] || {}, rows = ((t.holo || {}).path || []).filter(r => (r.rival || '').trim() || r.gf !== '' && r.gf != null && r.gf !== '');
         const st = typeof holoStats === 'function' ? holoStats(rows) : null;
         const res = r => { const a = +r.gf, c = +r.gc; if (r.gf === '' || r.gc === '') return ['', '']; if (a > c) return ['G', 'w']; if (a < c) return ['P', 'l']; return r.pen ? ['PEN', 'p'] : ['E', 'd']; };
-        return `<div class="pc"><div class="ph2">${img(m[n - 1].logo)}<b>${e(m[n - 1].name)}</b></div>
+        return `<div class="pc${rows.length > 4 ? ' many' : ''}"><div class="ph2">${img(m[n - 1].logo)}<b>${e(m[n - 1].name)}</b></div>
           ${rows.length ? rows.map((r, i) => { const [tx, cl] = res(r); return `<div class="pr" style="animation-delay:${.6 + i * .15 + (n - 1) * .1}s"><span class="rd">${e(r.round)}</span><span class="rv">${e(r.rival)}</span><span class="sc">${e(r.gf)} - ${e(r.gc)}${r.pen ? ` <small>(${e(r.pen)})</small>` : ''}</span><span class="rs ${cl}">${tx}</span></div>`; }).join('') : '<div class="pr none">Sin resultados cargados</div>'}
           ${st && rows.length ? `<div class="pst"><span><b>${st.gf}</b> goles a favor</span><span><b>${st.gc}</b> en contra</span><span><b>${st.vallas}</b> vallas invictas</span></div>` : ''}</div>`; };
       return `<div class="lead">${e(b.title)}</div><div class="pcs">${col(1)}${col(2)}</div>`;

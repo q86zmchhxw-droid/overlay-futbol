@@ -205,6 +205,9 @@
   #tdDistSum { margin:10px 0 6px; font-size:15px; font-weight:700; } #tdDistSum.err { color:#ff9c9c; } #tdDistSum.okk { color:#9be7b0; }
   #tdDist .tdchk { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13px; } #tdDist .tdchk input { width:18px; height:18px; accent-color:#2f9c52; }
   #tdList .bl .lk.on { background:#6b5a10; }
+  #tdList .bl .grip { cursor:grab; touch-action:none; user-select:none; color:var(--muted); font-size:20px; line-height:1; padding:6px 4px; border-radius:6px; flex:none; }
+  #tdList .bl .grip:hover { color:var(--txt); background:#2c3a43; } #tdList .bl.dragging { position:relative; z-index:5; opacity:.92; box-shadow:0 10px 30px rgba(0,0,0,.6); cursor:grabbing; }
+  #tdList .bl.dropb { box-shadow:inset 0 3px 0 #f5d90a; } #tdList .bl.dropa { box-shadow:inset 0 -3px 0 #f5d90a; }
   #tdList .bl.rev { border-color:#f5d90a !important; background:#2a2a12 !important; box-shadow:inset 4px 0 0 #f5d90a; }
   #tdList .bl.rev .nm::after { content:"👁 en revisión (solo Pre-visualización)"; display:block; font-size:11px; font-weight:700; color:#ffe066; }
   .pvwtag button { margin-left:6px; padding:2px 8px; font-size:11px; background:#3a3312; color:#ffe066; }
@@ -294,6 +297,19 @@
   .upbtn input { display:none; }
   .eqswap { align-self:center; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:22px; padding:10px 12px; } .eqswap span { font-size:11px; font-weight:700; }
   @media (max-width:860px) { .eqgrid { grid-template-columns:1fr; } .eqswap { flex-direction:row; justify-self:center; gap:8px; } }
+  /* según el ancho real de la columna (p. ej. al agrandar las vistas previas), no solo de la ventana */
+  section[data-sec="equipos"] > .sbody, section[data-sec="formaciones"] > .sbody, section[data-sec="holograma"] > .sbody { container-type:inline-size; }
+  @container (max-width: 860px) {
+    .eqgrid { grid-template-columns:1fr; gap:10px; }
+    .eqswap { flex-direction:row; justify-self:stretch; justify-content:center; gap:10px; font-size:18px; padding:9px 12px; } .eqswap span { font-size:13px; }
+    .eqcard { grid-template-columns:72px minmax(0,1fr); }
+    .eqf { grid-template-columns:minmax(0,1fr) minmax(90px,140px); }
+  }
+  @container (max-width: 420px) { .eqcard { grid-template-columns:1fr; justify-items:stretch; } .eqlogo { flex-direction:row; justify-content:center; } .eqlogo img { width:56px; height:56px; } }
+  @container (max-width: 680px) {
+    .cats .cat { grid-template-columns:1fr; } .cats .cat.head { display:none; } .cats .ctn { display:block; }
+    .cats .cc + .cc { border-top:1px dashed var(--line); padding-top:10px; }
+  }
   /* Textos */
   .fgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:4px 16px; } .fgrid label { margin-top:4px; }
   .lghead { display:flex; justify-content:space-between; align-items:baseline; } .lgcnt { font-size:12px; color:var(--muted); font-weight:700; }
@@ -405,9 +421,9 @@
     <div class="opt hgord"><span class="ol">Orden de las filas en pantalla</span><div id="hgRowsCfg"></div></div>
     <div class="cats" id="hgCats">
       <div class="cat head"><div class="cc" data-hg="1"><b class="hgname"></b></div><div class="cc" data-hg="2"><b class="hgname"></b></div></div>
-      <div class="cat" data-hgrow="path"><div class="cath">Rondas y rivales</div>
-        <div class="cc" data-hg="1"><span class="ctn" data-n="1"></span><div class="hghead"><span style="width:110px">Ronda</span><span style="flex:1">Rival</span><span style="width:50px">GF</span><span style="width:50px">GC</span><span style="width:70px">Penales</span></div><div class="hgpath"></div></div>
-        <div class="cc" data-hg="2"><span class="ctn" data-n="2"></span><div class="hghead"><span style="width:110px">Ronda</span><span style="flex:1">Rival</span><span style="width:50px">GF</span><span style="width:50px">GC</span><span style="width:70px">Penales</span></div><div class="hgpath"></div></div>
+      <div class="cat" data-hgrow="path"><div class="cath">Rondas y rivales (hasta 7)</div>
+        <div class="cc" data-hg="1"><span class="ctn" data-n="1"></span><div class="hghead"><span style="width:110px">Ronda</span><span style="flex:1">Rival</span><span style="width:50px">GF</span><span style="width:50px">GC</span><span style="width:70px">Penales</span><span style="width:38px"></span></div><div class="hgpath"></div><button data-hgadd="path" class="addb">+ Agregar ronda</button></div>
+        <div class="cc" data-hg="2"><span class="ctn" data-n="2"></span><div class="hghead"><span style="width:110px">Ronda</span><span style="flex:1">Rival</span><span style="width:50px">GF</span><span style="width:50px">GC</span><span style="width:70px">Penales</span><span style="width:38px"></span></div><div class="hgpath"></div><button data-hgadd="path" class="addb">+ Agregar ronda</button></div>
       </div>
       <div class="cat" data-hgrow="scorers"><div class="cath">Goleadores (hasta 5)</div>
         <div class="cc" data-hg="1"><span class="ctn" data-n="1"></span><div class="hgscorers"></div><button data-hgadd="scorers" class="addb">+ Agregar goleador</button></div>
@@ -739,9 +755,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261204-24"></script>
-<script src="tanda.js?v=20261204-24"></script>
-<script src="musica.js?v=20261204-24"></script>
+<script src="state.js?v=20261204-25"></script>
+<script src="tanda.js?v=20261204-25"></script>
+<script src="musica.js?v=20261204-25"></script>
 <script>
 {
   const PRESETS = [
@@ -750,7 +766,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261204-24') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261204-25') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -1091,7 +1107,7 @@
     if (!TT) return;
     const p = tdPlan();
     tdq('tdList').innerHTML = TT.blocks.map((b, i) => `<div class="bl${i === p.idx ? ' cur' : ''}${b.on ? '' : ' dis'}${tdAsk === i ? ' asking' : ''}" data-i="${i}">
-      <input type="checkbox" ${b.on ? 'checked' : ''} title="Incluir en el modo automático"><div class="nm">${tdNm(b, i)}</div>
+      <span class="grip" title="Arrastra para cambiar el orden">⠿</span><input type="checkbox" ${b.on ? 'checked' : ''} title="Incluir en el modo automático"><div class="nm">${tdNm(b, i)}</div>
       ${tdAsk === i ? `<span class="ask">¿Eliminar? <button class="yes">Sí</button><button class="no">No</button></span>`
         : `<button class="lk${b.lock ? ' on' : ''}" title="${b.lock ? 'Duración fija (no se reparte)' : 'Fijar duración'}">${b.lock ? '🔒' : '🔓'}</button><button class="up" title="Subir">↑</button><button class="dn" title="Bajar">↓</button><button class="ed" title="Editar">✎</button><button class="del" title="Eliminar">🗑</button>`}</div>`).join('');
     tdPaintCtl();
@@ -1119,7 +1135,7 @@
     tdq('tdProgAll').firstElementChild.style.width = w + '%';
   }
   tdq('tdList').onclick = ev => {
-    const row = ev.target.closest('.bl'); if (!row || !TT) return; const i = +row.dataset.i, B = TT.blocks;
+    const row = ev.target.closest('.bl'); if (!row || !TT || ev.target.closest('.grip') || tdDragJust) return; const i = +row.dataset.i, B = TT.blocks;
     if (ev.target.matches('input')) { B[i].on = ev.target.checked; tdKeepTotal(); tdPublish(); tdPaintList(); return; }
     if (ev.target.matches('.lk')) { B[i].lock = !B[i].lock; tdPublish(); tdPaintList(); return; }
     if (ev.target.matches('.up, .dn')) { const j = i + (ev.target.matches('.up') ? -1 : 1); if (j < 0 || j >= B.length) return; [B[i], B[j]] = [B[j], B[i]]; if (tdEd === i) tdEd = j; else if (tdEd === j) tdEd = i; tdPublish(); tdPaintAll(); return; }
@@ -1130,6 +1146,36 @@
     if (tdAsk === i) return;
     tdShow(i);
   };
+  // ── arrastrar para cambiar el orden (además de las flechas ↑ ↓); funciona con mouse y con el dedo ──
+  let tdDrag = null, tdDragJust = false;
+  function tdMoveBlock(i, to) {
+    const B = TT.blocks; if (to === i || i < 0 || to < 0 || to >= B.length) return;
+    const edId = B[tdEd] && B[tdEd].id, [b] = B.splice(i, 1); B.splice(to, 0, b);
+    const k = B.findIndex(x => x.id === edId); if (k >= 0) tdEd = k;
+    tdPublish(); tdPaintAll();
+  }
+  tdq('tdList').addEventListener('pointerdown', e => {
+    const g = e.target.closest('.grip'); if (!g || !TT) return;
+    const row = g.closest('.bl'), rows = [...tdq('tdList').querySelectorAll('.bl')];
+    tdDrag = { i: +row.dataset.i, to: +row.dataset.i, row, y0: e.clientY, rows, mids: rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }) };
+    try { g.setPointerCapture(e.pointerId); } catch (x) {}
+    row.classList.add('dragging'); e.preventDefault();
+  });
+  tdq('tdList').addEventListener('pointermove', e => {
+    const d = tdDrag; if (!d) return;
+    d.row.style.transform = `translateY(${e.clientY - d.y0}px)`;
+    const others = d.rows.filter((r, k) => k !== d.i), om = d.mids.filter((m, k) => k !== d.i);
+    d.to = om.filter(m => m < e.clientY).length;
+    others.forEach((r, k) => { r.classList.toggle('dropb', k === d.to); r.classList.toggle('dropa', d.to === others.length && k === others.length - 1); });
+  });
+  const tdDragEnd = () => {
+    const d = tdDrag; if (!d) return; tdDrag = null;
+    d.rows.forEach(r => r.classList.remove('dropb', 'dropa', 'dragging')); d.row.style.transform = '';
+    tdDragJust = true; setTimeout(() => tdDragJust = false, 50);
+    tdMoveBlock(d.i, d.to);
+  };
+  tdq('tdList').addEventListener('pointerup', tdDragEnd);
+  tdq('tdList').addEventListener('pointercancel', tdDragEnd);
   function tdDelete(i) {
     if (TT.blocks.length <= 1) { tdToast('Debe quedar al menos un bloque.'); return; }
     const p = tdPlan(), wasOn = p.idx === i, [rm] = TT.blocks.splice(i, 1); tdKeepTotal();
@@ -1683,8 +1729,13 @@
           if (k === 'round' || k === 'rival') f[j].onchange = () => { const r = R(); r[k] = UP(f[j].value); f[j].value = r[k]; publish(); };
           row.appendChild(f[j]);
         });
+        const d = document.createElement('button'); d.className = 'warn'; d.textContent = '✕'; d.style.padding = '6px 10px'; d.title = 'Quitar esta ronda';
+        d.disabled = H.path.length <= 1;
+        d.onclick = () => { holoOf(n).path.splice(i, 1); commit(); paintHolo(true); };
+        row.appendChild(d);
         P.appendChild(row);
       });
+      col.querySelector('[data-hgadd="path"]').disabled = H.path.length >= 7;
       const SC = col.querySelector('.hgscorers'); SC.innerHTML = '';
       H.scorers.forEach((x0, i) => {
         const X = () => holoOf(n).scorers[i] || x0, x = x0;
@@ -1703,6 +1754,7 @@
   document.querySelectorAll('[data-hgadd]').forEach(b => b.onclick = () => {
     const n = +b.closest('[data-hg]').dataset.hg, H = holoOf(n), k = b.dataset.hgadd;
     if (k === 'scorers') { if (H.scorers.length < 5) H.scorers.push({ name: '', goals: '' }); }
+    else if (k === 'path') { if (H.path.length < 7) H.path.push({ round: '', rival: '', gf: '', gc: '', pen: '' }); }
     else H.staff.push({ role: '', name: '' });
     commit(); paintHolo(true);
     const box = b.previousElementSibling, last = box.lastElementChild; if (last) last.querySelector('input').focus();

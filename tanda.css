@@ -298,3 +298,6 @@
   .k-avB .btm .ph { display:flex; gap:36px; align-items:center; white-space:nowrap; } .k-avB .btm .ph span { display:inline-flex; align-items:center; gap:10px; } .k-avB .btm .ph img.ic { width:38px; height:38px; }
   .k-avC .lg .soc2 { display:flex; gap:12px; justify-content:center; font-size:16px; font-weight:700; color:#333; } .k-avC .lg .soc2 span { gap:5px; } .k-avC .lg .soc2 img.ic { width:22px; height:22px; max-width:none; max-height:none; flex:none; }
   .k-avC .lg { padding:0 10px; }
+  /* camino a la final con muchas rondas (hasta 7): más compacto para que quepa */
+  .k-path .pc.many { padding:18px 24px; } .k-path .pc.many .ph2 { gap:6px; padding-bottom:10px; margin-bottom:6px; } .k-path .pc.many .ph2 img { height:80px; width:80px; } .k-path .pc.many .ph2 b { font-size:34px; }
+  .k-path .pc.many .pr { padding:6px 6px; font-size:24px; } .k-path .pc.many .pr .sc { font-size:28px; } .k-path .pc.many .pst { margin-top:10px; }
