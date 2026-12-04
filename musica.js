@@ -11,7 +11,8 @@ const MUS_TRACKS = [
   { id: 'fin2', prof: 'fin', ic: '🔥', name: 'Motivation Epic Rock', by: 'AlexGrohl', desc: 'Rock épico', file: 'musica/motivation-epic-rock.mp3', ls: 26.0992, le: 88.8685, dur: 119.1184 },
 ];
 const MUS_PROFS = [['ini', 'Comienzo', '🟢'], ['ent', 'Entretiempo', '⏸️'], ['fin', 'Final', '🏁']];
-const MUS_DEF = () => ({ on: false, track: 'ini1', mode: 'loop', seq: 0, at: 0, pos: 0, duck: false, vol: 0.8, np: true });
+const MUS_DEF = () => ({ on: false, track: 'ini1', mode: 'loop', seq: 0, at: 0, pos: 0, duck: false, vol: 0.8, np: true,
+  auto: true, fade: 4, ptrack: { ini: 'ini1', ent: 'ent1', fin: 'fin1' }, byTanda: 0 });   // auto: la música entra y sale con la tanda
 const MUS_XF = 0.25;      // cruce horneado en la unión del loop (s)
 const MUS_FADE = 1.2;     // fundido de entrada/salida (s)
 const MUS_DUCK = 0.25;    // nivel con "Bajar para hablar"
@@ -28,11 +29,32 @@ function musPos(m, now) {
   return { p: Math.min(p, t.dur), ended: !loop && p >= t.dur, loop, t };
 }
 
+// Nivel de la música según la tanda (0 a 1). Solo aplica si la música la lanzó la tanda que está corriendo
+// (m.byTanda = instante en que se encendió esa tanda). Se desvanece en los últimos "fade" segundos:
+// · modo automático: según el tiempo que le queda a toda la tanda;
+// · modo manual: durante la cortina de salida;
+// · y si se apaga la tanda, baja a 0.
+// Es una cuenta a partir de la hora, así el overlay de OBS y el medidor del panel bajan exactamente igual.
+function musTandaLevel(m, c, T, now) {
+  if (!m || !m.on || !m.byTanda || !c || c.at !== m.byTanda) return m && m.byTanda && c && c.at !== m.byTanda ? 0 : 1;
+  if (!c.on) return 0;
+  const F = Math.max(1, +m.fade || 4), Tp = T && T.profiles ? T : null;
+  const p = TND_plan(Tp, c, now);
+  if (p.ended || p.idx < 0) return 0;
+  let left = Infinity;
+  if (c.mode === 'auto' && p.total != null) left = (p.total - p.elapsed) / 1000;
+  else {
+    const P = Tp.profiles[c.prof || 'ent'], b = P && P.blocks[p.idx];
+    if (b && b.type === 'close') left = TND_segDur(b) / 1000 - (now - p.start) / 1000;
+  }
+  return Math.max(0, Math.min(1, left / F));
+}
+
 // ===================== Motor de audio (solo en el overlay) =====================
 // opts.visual: no reproduce ni descarga audio (vista previa del panel): solo informa qué debería sonar.
 function MusicEngine(opts) {
   const o = Object.assign({ muted: false, visual: false }, opts || {});
-  let ctx, master, duckG, outG, an, anL, anR, live = null, cfg = MUS_DEF(), want = null, gen = 0, preT = 0;
+  let ctx, master, duckG, tandaG, outG, an, anL, anR, live = null, cfg = MUS_DEF(), want = null, gen = 0, preT = 0, tLvl = 1;
   let shift = null;   // { seq, s, at }: cuántos segundos se corrió el inicio por la carga (lo ajusta el panel)
   const bufs = new Map(), loopBufs = new Map(), loading = new Map();
   const raw = new Map(), rawLoading = new Map();   // MP3 comprimidos ya descargados (pesan poco: ~3 MB c/u)
@@ -40,9 +62,9 @@ function MusicEngine(opts) {
   function audio() {
     if (ctx) return ctx;
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain(); duckG = ctx.createGain(); outG = ctx.createGain(); an = ctx.createAnalyser(); an.fftSize = 128;
-    master.gain.value = cfg.vol; duckG.gain.value = cfg.duck ? MUS_DUCK : 1; outG.gain.value = o.muted ? 0 : 1;
-    duckG.connect(master); master.connect(an); an.connect(outG); outG.connect(ctx.destination);
+    master = ctx.createGain(); duckG = ctx.createGain(); tandaG = ctx.createGain(); outG = ctx.createGain(); an = ctx.createAnalyser(); an.fftSize = 128;
+    master.gain.value = cfg.vol; duckG.gain.value = cfg.duck ? MUS_DUCK : 1; tandaG.gain.value = tLvl; outG.gain.value = o.muted ? 0 : 1;
+    duckG.connect(tandaG); tandaG.connect(master); master.connect(an); an.connect(outG); outG.connect(ctx.destination);
     // medidor estéreo (después del volumen y de "Bajar para hablar", antes del silencio de monitoreo)
     const sp = ctx.createChannelSplitter(2); anL = ctx.createAnalyser(); anR = ctx.createAnalyser(); anL.fftSize = anR.fftSize = 2048;
     master.connect(sp); sp.connect(anL, 0); sp.connect(anR, 1);
@@ -199,6 +221,12 @@ function MusicEngine(opts) {
     get shift() { return shift; },
     get seq() { return live ? live.seq : null; },
     get ready() { return raw.size; },
+    // nivel que impone la tanda (desvanecer al final); se llama seguido con el valor calculado por musTandaLevel
+    setTandaLevel(v, slow) {
+      v = Math.max(0, Math.min(1, v)); if (Math.abs(v - tLvl) < 0.002 && !slow) return; tLvl = v;
+      if (tandaG && ctx) { const n = ctx.currentTime; tandaG.gain.cancelScheduledValues(n); tandaG.gain.setTargetAtTime(v, n, slow ? slow / 4 : 0.12); }
+    },
+    get tandaLevel() { return tLvl; },
     setMuted(v) { o.muted = !!v; if (outG && ctx) outG.gain.setTargetAtTime(v ? 0 : 1, ctx.currentTime, 0.03); },
     get muted() { return o.muted; },
     get ctxState() { return ctx ? ctx.state : 'none'; },

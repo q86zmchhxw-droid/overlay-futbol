@@ -226,6 +226,12 @@
   #cxk .cxrow { display:flex; gap:14px; align-items:baseline; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; flex-wrap:wrap; } #cxk .cxrow b { min-width:140px; color:var(--muted); font-weight:600; }
   #cxAck.e { color:#ffb3aa; font-weight:700; }
   @media (max-width:520px) { .obs { font-size:11px; padding:4px 8px; } header { flex-wrap:wrap; gap:6px 8px; } header h1 { flex-basis:100%; } }
+  #muk .mutw { display:flex; gap:6px; align-items:stretch; } #muk .mutw .mut { flex:1; }
+  #muk .must2 { width:46px; flex:none; margin:4px 0; font-size:20px; background:#141c21; border:1px solid var(--line); color:var(--muted); padding:0; }
+  #muk .must2.on { color:#f5d90a; border-color:#6b5a10; background:#2a2f14; }
+  #muk .mutd { border:1px solid var(--line); border-radius:10px; padding:8px 10px; margin:10px 0; background:#0f1519; }
+  #muk .mutd .row span:first-child { color:var(--muted); font-size:13px; }
+  #muk .museg2 { display:flex; gap:4px; } #muk .museg2 button { padding:6px 10px; font-size:13px; background:#1d252b; } #muk .museg2 button.on { background:#2c3a43; color:var(--txt); box-shadow:inset 0 0 0 1px #f5d90a; }
 </style>
 </head>
 <body>
@@ -579,6 +585,11 @@
           <div id="muMarks"><span class="mk" id="muA" title="Inicio del loop"><i></i><b></b></span><span class="mk" id="muB" title="Final del loop"><i></i><b></b></span></div>
           <div id="muTm"><span id="muNow">0:00</span><span id="muInfo"></span><span id="muEnd">0:00</span></div>
           <div class="row muvol"><span>Volumen</span><input type="range" id="muVol" min="0" max="100" value="80"><b id="muVolV">80%</b></div>
+          <div class="mutd">
+            <label class="tdchk"><input type="checkbox" id="muAuto"> 🔗 Música automática con la tanda</label>
+            <div class="row" id="muAutoRow"><span>Desvanecer al final</span><span class="museg2" id="muFade"><button data-mufade="2">2 s</button><button data-mufade="4">4 s</button><button data-mufade="6">6 s</button><button data-mufade="8">8 s</button></span></div>
+            <div class="hint" style="margin-top:4px">Al encender la tanda suena el tema marcado con ★ de ese perfil, y se desvanece en los últimos segundos de la tanda (en modo manual, durante la cortina de salida) o al apagarla. Toca ★ en un tema para elegirlo para su perfil.</div>
+          </div>
           <label class="tdchk"><input type="checkbox" id="muNp"> Mostrar "Ahora suena" en pantalla</label>
           <label class="tdchk"><input type="checkbox" id="muMon"> 🎧 Escuchar aquí también (en este equipo)</label>
           <div class="hint"><b>El sonido sale del overlay de OBS</b>, igual que los gráficos. En la fuente de navegador de OBS activa <b>"Controlar audio mediante OBS"</b> para mezclarlo con tu micrófono. Este panel queda en silencio para que no se escuche doble (activa "Escuchar aquí" si quieres oírla en este equipo). El medidor muestra el nivel con el volumen y "Bajar para hablar" aplicados: <b style="color:#4cff4c">verde</b> hasta −20 dB, <b style="color:#ffff4c">amarillo</b> hasta −9 dB y <b style="color:#ff4c4c">rojo</b> cerca de 0 dB (saturación).<br><br>
@@ -642,9 +653,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-17"></script>
-<script src="tanda.js?v=20261203-17"></script>
-<script src="musica.js?v=20261203-17"></script>
+<script src="state.js?v=20261203-18"></script>
+<script src="tanda.js?v=20261203-18"></script>
+<script src="musica.js?v=20261203-18"></script>
 <script>
 {
   const PRESETS = [
@@ -653,7 +664,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-17') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-18') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -897,7 +908,17 @@
   function tdPower() {
     const c = tdC(), p = tdPlanAny();
     if (c.on && !p.ended) c.on = false;
-    else { const en = tdEnabled(); c.prof = tdProf; c.cur = TT.blocks[en.length ? en[0] : 0].id; c.at = now(); c.on = true; }
+    else {
+      const en = tdEnabled(); c.prof = tdProf; c.cur = TT.blocks[en.length ? en[0] : 0].id; c.at = now(); c.on = true;
+      // música automática: entra el tema elegido para este perfil (si ya sonaba ese mismo, sigue sin reiniciar)
+      const m = S.music || (S.music = MUS_DEF());
+      if (m.auto !== false) {
+        const tr = (m.ptrack && m.ptrack[c.prof]) || MUS_TRACKS.find(t => t.prof === c.prof).id;
+        const playing = m.on && !musPos(m, now()).ended;
+        if (!(playing && m.track === tr)) { m.track = tr; m.seq = (m.seq || 0) + 1; m.at = now(); m.pos = 0; m.mode = 'loop'; MUP[m.seq] = performance.now(); }
+        m.on = true; m.byTanda = c.at;
+      }
+    }
     commit();
   }
   function tdStep(dir) {
@@ -1601,7 +1622,7 @@
   // El panel solo guarda en el estado qué suena y desde cuándo; el overlay de OBS reproduce.
   const muM = () => { if (!S.music) S.music = MUS_DEF(); return S.music; };
   var MST = {};   // último informe de cada overlay de OBS conectado (var: el panel puede pintarse antes de llegar aquí)
-  var MUP = {}, MUSHIFT = {}, MUORD = '';   // hora en que se presionó cada orden · corrimientos ya aplicados · última confirmación
+  var MUP = {}, MUSHIFT = {}, MUORD = '', muOffAt = 0;   // hora en que se presionó cada orden · corrimientos ya aplicados · última confirmación
   function muOnSt(st, from) {
     if (!st) return;
     if (st.state === 'gone') delete MST[from || '?']; else MST[from || '?'] = { st, at: Date.now() };
@@ -1614,8 +1635,8 @@
     }
     muPaintSt();
   }
-  function muPlay() { const m = muM(); m.on = true; m.seq = (m.seq || 0) + 1; m.at = now(); m.pos = 0; MUP[m.seq] = performance.now(); MUORD = '⏳ Orden enviada, esperando a OBS…'; commit(); }
-  function muStop() { muM().on = false; commit(); }
+  function muPlay() { const m = muM(); m.byTanda = 0; m.on = true; m.seq = (m.seq || 0) + 1; m.at = now(); m.pos = 0; MUP[m.seq] = performance.now(); MUORD = '⏳ Orden enviada, esperando a OBS…'; commit(); }
+  function muStop() { const m = muM(); m.on = false; m.byTanda = 0; commit(); }
   function muPick(id) {
     const m = muM(); if (m.track === id && m.on) return;
     m.track = id;
@@ -1637,7 +1658,13 @@
   $('muVol').oninput = () => { muM().vol = $('muVol').value / 100; $('muVolV').textContent = $('muVol').value + '%'; publish(); muEngApply(); };
   $('muNp').onchange = () => { muM().np = $('muNp').checked; commit(); };
   $('muModes').onclick = e => { const b = e.target.closest('[data-mumode]'); if (b) muMode(b.dataset.mumode); };
-  $('muTrks').onclick = e => { const b = e.target.closest('[data-mut]'); if (b) muPick(b.dataset.mut); };
+  $('muTrks').onclick = e => {
+    const st = e.target.closest('[data-mustar]');
+    if (st) { const m = muM(), t = musTrack(st.dataset.mustar); m.ptrack = Object.assign({ ini: 'ini1', ent: 'ent1', fin: 'fin1' }, m.ptrack || {}, { [t.prof]: t.id }); commit(); return; }
+    const b = e.target.closest('[data-mut]'); if (b) muPick(b.dataset.mut);
+  };
+  $('muAuto').onchange = () => { muM().auto = $('muAuto').checked; commit(); };
+  $('muFade').onclick = e => { const b = e.target.closest('[data-mufade]'); if (b) { muM().fade = +b.dataset.mufade; commit(); } };
   // Copia local de la música en este panel, en silencio: alimenta el medidor y permite "Escuchar aquí".
   // Sigue el mismo estado que el overlay de OBS, así que mide exactamente lo que suena allá.
   const MUE = MusicEngine({ muted: !UI.muMon, now: () => now() });
@@ -1716,7 +1743,8 @@
   }
   function muPaint() {
     const m = muM(), P = musPos(m, now()), on = m.on && !P.ended;
-    const row = t => `<button class="mut${t.id === m.track ? ' sel' : ''}" data-mut="${t.id}"><span class="ic">${t.ic}</span><span class="nm"><b>${t.name}</b><small>${t.by} · ${t.desc} · ${musFmt(t.dur)}</small></span>${t.id === m.track && on ? '<span class="pl">▶</span>' : ''}</button>`;
+    const pt = Object.assign({ ini: 'ini1', ent: 'ent1', fin: 'fin1' }, m.ptrack || {});
+    const row = t => `<div class="mutw"><button class="mut${t.id === m.track ? ' sel' : ''}" data-mut="${t.id}"><span class="ic">${t.ic}</span><span class="nm"><b>${t.name}</b><small>${t.by} · ${t.desc} · ${musFmt(t.dur)}</small></span>${t.id === m.track && on ? '<span class="pl">▶</span>' : ''}</button><button class="must2${pt[t.prof] === t.id ? ' on' : ''}" data-mustar="${t.id}" title="${pt[t.prof] === t.id ? 'Tema de la tanda para este perfil' : 'Usar este tema cuando se encienda la tanda de este perfil'}">${pt[t.prof] === t.id ? '★' : '☆'}</button></div>`;
     const html = MUS_PROFS.map(([k, n, ic]) => `<div class="mugrp">${ic} ${n}</div>` + MUS_TRACKS.filter(t => t.prof === k).map(row).join('')).join('');
     if ($('muTrks').dataset.h !== html) { $('muTrks').innerHTML = html; $('muTrks').dataset.h = html; }
     $('muPlay').textContent = on ? '⏹ Detener' : '▶ Reproducir'; $('muPlay').className = on ? 'warn' : 'go';
@@ -1724,6 +1752,8 @@
     document.querySelectorAll('#muModes [data-mumode]').forEach(b => b.classList.toggle('on', b.dataset.mumode === m.mode));
     if (document.activeElement !== $('muVol')) { const v = Math.round((m.vol ?? 0.8) * 100); if (+$('muVol').value !== v) $('muVol').value = v; $('muVolV').textContent = v + '%'; }
     $('muNp').checked = m.np !== false; $('muMon').checked = !!UI.muMon;
+    $('muAuto').checked = m.auto !== false; $('muAutoRow').style.opacity = m.auto !== false ? 1 : .45;
+    document.querySelectorAll('#muFade [data-mufade]').forEach(b => b.classList.toggle('on', +b.dataset.mufade === (+m.fade || 4)));
     muEngApply();
     const t = P.t, a = t.ls / t.dur * 100, b = t.le / t.dur * 100;
     $('muLp').style.cssText = m.mode === 'loop' ? `left:${a}%;width:${b - a}%` : 'display:none';
@@ -1789,11 +1819,18 @@
     toast('Todo reenviado a OBS'); cxPaint();
   };
   setInterval(() => { try { cxPaint(); } catch (e) {} }, 500);
-  if (new URLSearchParams(location.search).has('debug')) { window.__S = () => S; window.__commit = commit; }   // solo para pruebas
+  if (new URLSearchParams(location.search).has('debug')) { window.__S = () => S; window.__commit = commit; window.__TT = () => TT; }   // solo para pruebas
   setInterval(() => {
     if (!S) return;
     const m = muM();
     if (m.on && musPos(m, now()).ended) { m.on = false; commit(); return; }   // modo completo: terminó el tema
+    // música de la tanda: el medidor del panel baja igual que OBS, y al terminar el desvanecido se apaga
+    const tl = musTandaLevel(m, S.tanda, TT, now()), F = Math.max(1, +m.fade || 4);
+    try { MUE.setTandaLevel(tl, tl === 0 && S.tanda && !S.tanda.on ? F : 0); } catch (e) {}
+    if (m.on && m.byTanda && tl === 0) {
+      if (!muOffAt) muOffAt = Date.now() + (S.tanda && !S.tanda.on ? F * 1000 + 600 : 600);
+      else if (Date.now() > muOffAt) { muOffAt = 0; m.on = false; m.byTanda = 0; commit(); return; }
+    } else muOffAt = 0;
     try { muPaintProg(); muPaintSt(); } catch (e) {}
   }, 250);
 
