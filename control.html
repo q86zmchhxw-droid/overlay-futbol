@@ -212,6 +212,8 @@
   #muMeter .mmrow { display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--muted); }
   #muDb { font-variant-numeric:tabular-nums; font-weight:700; color:#4cff4c; } #muDb.y { color:#ffff4c; } #muDb.r { color:#ff4c4c; } #muDb.clip { color:#fff; background:#d00; border-radius:4px; padding:0 4px; }
   #muMeterSt { color:#ffb3aa; }
+  #tCh1.armed, #tCh2.armed, #tChM1.armed, #tChM2.armed { background:#b8860b; color:#111; animation:chArm .6s ease-in-out infinite alternate; }
+  @keyframes chArm { from { box-shadow:0 0 0 0 rgba(249,223,25,.0); } to { box-shadow:0 0 0 4px rgba(249,223,25,.55); } }
   .obs { font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px; margin-right:8px; background:#1d252b; color:var(--muted); border:1px solid var(--line); white-space:nowrap; cursor:pointer; }
   .obs.ok { color:#9be7b0; background:#1d2a22; } .obs.w { color:#ffe58a; background:#3a3312; } .obs.e { color:#ffb3aa; background:#3a1a16; border-color:#7a2a22; }
   #cxk .cxrow { display:flex; gap:14px; align-items:baseline; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; flex-wrap:wrap; } #cxk .cxrow b { min-width:140px; color:var(--muted); font-weight:600; }
@@ -633,9 +635,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-15"></script>
-<script src="tanda.js?v=20261203-15"></script>
-<script src="musica.js?v=20261203-15"></script>
+<script src="state.js?v=20261203-16"></script>
+<script src="tanda.js?v=20261203-16"></script>
+<script src="musica.js?v=20261203-16"></script>
 <script>
 {
   const PRESETS = [
@@ -644,7 +646,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-15') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-16') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -1132,12 +1134,14 @@
     $('hpOn').className = S.holoPlayer !== false ? 'on' : ''; $('hpOff').className = S.holoPlayer === false ? 'on' : '';
     $('hgGlass').className = S.holoStyle !== 'solid' ? 'on' : ''; $('hgSolid').className = S.holoStyle === 'solid' ? 'on' : '';
     $('fansTg').className = S.lineupFans !== false ? 'on' : '';
-    [1, 2].forEach(n => $('tChM' + n).className = 'grow ' + (S.show.champ === n ? 'on' : 'off'));
+    const chArm = n => typeof CH_ARM !== 'undefined' && CH_ARM && CH_ARM.n === n;
+    [1, 2].forEach(n => $('tChM' + n).className = 'grow ' + (S.show.champ === n ? 'on' : chArm(n) ? 'armed' : 'off'));
     [['tLu', 'Formación'], ['tHg', 'Holograma'], ['tChM', '🏆 Campeón']].forEach(([id, lab]) => [1, 2].forEach(n => {
-      const b = $(id + n), name = S['team' + n].name || (n === 1 ? 'Local' : 'Visita'), v = lab + '|' + name;
-      if (b.dataset.v !== v) { b.dataset.v = v; b.textContent = lab; const t = document.createElement('span'); t.className = 'tn'; t.textContent = name; b.appendChild(t); b.title = lab + ' ' + name; }
+      const b = $(id + n), name = S['team' + n].name || (n === 1 ? 'Local' : 'Visita');
+      const lb = id === 'tChM' && chArm(n) ? '⚠ ¿Seguro? Toca otra vez' : lab, v = lb + '|' + name;
+      if (b.dataset.v !== v) { b.dataset.v = v; b.textContent = lb; const t = document.createElement('span'); t.className = 'tn'; t.textContent = name; b.appendChild(t); b.title = lb + ' ' + name; }
     }));
-    [1, 2].forEach(n => { const b = $('tCh' + n), v = '🏆 Campeón: ' + S['team' + n].name; if (b.textContent !== v) b.textContent = v; b.className = 'grow ' + (S.show.champ === n ? 'on' : 'off'); });
+    [1, 2].forEach(n => { const b = $('tCh' + n), v = chArm(n) ? '⚠ ¿Mostrar campeón: ' + S['team' + n].name + '? Toca otra vez' : '🏆 Campeón: ' + S['team' + n].name; if (b.textContent !== v) b.textContent = v; b.className = 'grow ' + (S.show.champ === n ? 'on' : chArm(n) ? 'armed' : 'off'); });
     document.querySelectorAll('[data-bsize]').forEach(b => b.className = (S.bugSize || 'm') === b.dataset.bsize ? 'on' : '');
     document.querySelectorAll('[data-bshape]').forEach(b => b.className = (S.bugShape || 'classic') === b.dataset.bshape ? 'on' : '');
     document.querySelectorAll('[data-pstyle]').forEach(b => b.className = (S.pensStyle === 'bar' ? 'bar' : 'duel') === b.dataset.pstyle ? 'on' : '');
@@ -1424,7 +1428,19 @@
   document.querySelectorAll('[data-bshape]').forEach(b => b.onclick = () => { S.bugShape = b.dataset.bshape; commit(); });
   document.querySelectorAll('[data-pstyle]').forEach(b => b.onclick = () => { S.pensStyle = b.dataset.pstyle; commit(); });
   $('liteTg').onclick = () => { S.lite = !S.lite; commit(); };
-  [1, 2].forEach(n => $('tCh' + n).onclick = $('tChM' + n).onclick = () => { S.show.champ = S.show.champ === n ? 0 : n; commit(); });
+  // Campeón con doble confirmación: el primer toque solo "arma" el botón; hay que tocar de nuevo (después de medio
+  // segundo y antes de 4 s) para que salga al aire. Así un toque accidental o un doble clic rápido no lo activa.
+  // Ocultarlo es inmediato.
+  let CH_ARM = null;   // { n, at }
+  function champClick(n) {
+    if (S.show.champ === n) { CH_ARM = null; S.show.champ = 0; commit(); return; }
+    const t = Date.now();
+    if (CH_ARM && CH_ARM.n === n && t - CH_ARM.at >= 500 && t - CH_ARM.at <= 4000) { CH_ARM = null; S.show.champ = n; commit(); return; }
+    if (CH_ARM && CH_ARM.n === n && t - CH_ARM.at < 500) return;   // doble clic muy rápido: no cuenta como confirmación
+    CH_ARM = { n, at: t }; paint();
+    setTimeout(() => { if (CH_ARM && CH_ARM.at === t) { CH_ARM = null; paint(); } }, 4000);
+  }
+  [1, 2].forEach(n => $('tCh' + n).onclick = $('tChM' + n).onclick = () => champClick(n));
   $('fansTg').onclick = () => { S.lineupFans = S.lineupFans === false; commit(); };
   document.querySelectorAll('[data-kit]').forEach(x => x.onchange = () => { S['team' + x.dataset.kit].kit = x.value; commit(); });
   document.querySelectorAll('[data-lumode]').forEach(b => b.onclick = () => { S.lineupMode = b.dataset.lumode; commit(); });
