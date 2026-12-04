@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261204-21';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261204-22';   // debe coincidir con ?v= en control.html y overlay.html
 // Tres servidores públicos a la vez: cada mensaje sale por todos y se usa la primera copia que llega.
 // Si uno se cae, los otros siguen. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos.
 const BROKERS = (() => {
@@ -29,6 +29,7 @@ const DEFAULT_STATE = {
   added: 0,
   period: '1T',
   colors: { main: '#0E4F22', dark: '#082812', accent: '#F9DF19' },
+  palette: 'ARFA', palettes: [],   // paleta activa y paletas guardadas por el usuario ({ n, main, dark, accent })
   clock: { running: false, startedAt: 0, baseMs: 0 },
   show: { bug: true, intro: false, result: false, half: false, pens: false, lineup: 0, holo: 0, champ: 0 },
   lite: false,          // modo liviano: sin efectos continuos en holograma e hinchas
@@ -36,6 +37,7 @@ const DEFAULT_STATE = {
   lineupMode: 'list',   // 'list' = lista con posición · 'pitch' = cancha con esquema
   holoPos: 'left',      // 'left' | 'center' | 'right' (deja espacio para una persona al costado)
   holoStyle: 'glass',
+  holoRows: [{ k: 'path', on: true }, { k: 'scorers', on: true }, { k: 'staff', on: true }],   // filas del holograma: orden y cuáles se muestran
   holoPlayer: true,     // jugador 3D (Mixamo) a un costado del holograma, con los colores del equipo   // 'glass' = translúcido (OBS) · 'solid' = sólido (chroma key)
   goal: { team: 0, id: 0 },
   cardEv: { team: 0, type: '', id: 0 },
@@ -195,6 +197,14 @@ function holoStats(path) {
 // local/visita el nombre y el logo viajan juntos en un solo mensaje y nunca quedan desfasados.
 function logoKey(S, n) { const k = S && S['team' + n] && S['team' + n].logo; return (k === 'team1' || k === 'team2') ? k : 'team' + n; }
 function teamLogo(S, L, n) { return L[logoKey(S, n)] || L['team' + n]; }
+// filas del holograma en orden (completa las que falten, sin repetir)
+const HOLO_ROWS = [['path', 'Rondas y rivales'], ['scorers', 'Goleadores'], ['staff', 'Cuerpo técnico']];
+function holoRows(S) {
+  const out = [], seen = new Set();
+  for (const r of (S && Array.isArray(S.holoRows) ? S.holoRows : [])) if (r && HOLO_ROWS.some(h => h[0] === r.k) && !seen.has(r.k)) { seen.add(r.k); out.push({ k: r.k, on: r.on !== false }); }
+  for (const [k] of HOLO_ROWS) if (!seen.has(k)) out.push({ k, on: true });
+  return out;
+}
 function withDefaults(s) { const o = deepMerge(structuredClone(DEFAULT_STATE), s || {}); ensureXI(o.team1); ensureXI(o.team2); return o; }
 
 // Diferencia de reloj entre este equipo y el que envía los datos, para que el cronómetro

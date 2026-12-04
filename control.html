@@ -13,11 +13,22 @@
   header h1 { font-size:17px; margin:0; flex:1; }
   header a { color:var(--yel); font-size:13px; }
   main { padding:14px; max-width:1500px; margin:auto; }
-  .layout { display:grid; grid-template-columns:minmax(0,1fr) 440px; gap:16px; align-items:start; }
-  .colpv { position:sticky; top:12px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:start; }
+  .colpv { position:sticky; top:12px; display:flex; flex-direction:column; align-items:flex-end; gap:12px; max-height:calc(100vh - 24px); overflow-y:auto; overflow-x:visible; padding-left:10px; }
+  .pvbox { position:relative; width:440px; min-width:260px; max-width:min(960px, 60vw); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; }
+  .pvbox.pvw { border-color:#6b5a10; }
+  .pvgrip { position:absolute; left:-9px; top:50%; width:16px; height:64px; margin-top:-32px; display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--muted); background:#1d272d; border:1px solid var(--line); border-radius:8px; cursor:ew-resize; user-select:none; touch-action:none; z-index:3; }
+  .pvgrip:hover { color:var(--txt); background:#2c3a43; }
+  .pvdot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:8px; vertical-align:middle; } .pvdot.live { background:#e5484d; box-shadow:0 0 6px #e5484d; } .pvdot.pre { background:#f5d90a; box-shadow:0 0 6px #f5d90a; }
+  .pvwtag { position:absolute; left:8px; right:8px; bottom:8px; background:rgba(20,16,0,.85); color:#ffe066; border:1px solid #f5d90a; border-radius:8px; padding:5px 8px; font-size:12px; font-weight:700; display:none; z-index:2; }
+  .pvwtag.on { display:block; }
+  .pvwhelp { margin-top:8px; }
+  .pvbox.off .preview { display:none; } .pvbox.off .pvoff { display:block; } .pvbox.off .pvwhelp { display:none; }
+  button.pv { background:#f5d90a !important; color:#111 !important; box-shadow:0 0 0 3px rgba(245,217,10,.35); animation:pvArm 1s ease-in-out infinite alternate; }
+  button.pv .tn { color:#111; } @keyframes pvArm { from { box-shadow:0 0 0 1px rgba(245,217,10,.2) } to { box-shadow:0 0 0 5px rgba(245,217,10,.55) } }
   .pvhead { display:flex; align-items:center; justify-content:space-between; margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); }
   .pvhead button { padding:5px 10px; font-size:12px; }
-  .colpv.off .preview { display:none; } .pvoff { display:none; margin:0; } .colpv.off .pvoff { display:block; }
+  .pvoff { display:none; margin:0; }
   .tabs { display:flex; gap:6px; flex-wrap:wrap; border-bottom:2px solid var(--line); margin:0 0 12px; }
   .tabs button { position:relative; background:transparent; border:0; border-bottom:3px solid transparent; border-radius:8px 8px 0 0; padding:11px 16px; font-size:15px; color:var(--muted); margin-bottom:-2px; }
   .tabs button:hover { color:var(--txt); background:rgba(255,255,255,.04); }
@@ -26,8 +37,8 @@
   .tabs button.air .airdot { display:inline-block; } @keyframes airp { 50% { opacity:.35 } }
   .tabpanel { display:none; gap:14px; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); }
   .tabpanel.on { display:grid; }
-  .onair { flex:1; font-size:13px; color:var(--muted); align-self:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  @media (max-width:1100px) { .layout { grid-template-columns:1fr; } .colpv { position:static; order:-1; } .colpv .preview { max-width:560px; } }
+  .colmain { min-width:0; } .onair { flex:1; min-width:0; font-size:13px; color:var(--muted); align-self:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width:1100px) { .layout { grid-template-columns:1fr; } .colpv { position:static; order:-1; max-height:none; align-items:stretch; } .pvbox { width:auto !important; max-width:none; } .pvbox .preview { max-width:560px; } .pvgrip { display:none; } }
   .chev { display:inline-block; width:14px; color:var(--muted); }
   .uibar { display:flex; gap:8px; justify-content:flex-end; margin:0 0 10px; }
   .uibar button { padding:7px 12px; font-size:13px; }
@@ -92,8 +103,8 @@
   .glist .gr button { padding:6px 10px; }
   #tLu1.on, #tLu2.on { background:var(--green); }
   button:disabled { opacity:.45; cursor:not-allowed; }
-  .hgcol .gr { display:flex; gap:6px; align-items:center; margin:5px 0; }
-  .hgcol .gr input { min-width:0; }
+  [data-hg] .gr { display:flex; gap:6px; align-items:center; margin:5px 0; }
+  [data-hg] .gr input { min-width:0; }
   button .tn { display:block; font-size:11.5px; font-weight:700; opacity:.9; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:.3px; }
   .plist { margin-top:6px; }
   .step { margin:16px 0 6px; font-size:13px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent, #f5d90a); border-top:1px solid rgba(255,255,255,.12); padding-top:10px; }
@@ -110,7 +121,7 @@
   .plist .pr .nm { flex:1; min-width:0; }
   .plist .pr .pos { width:150px; flex:none; }
   .cttext { width:100%; min-height:90px; margin:4px 0 6px; }
-  .hgcol .gr select { min-width:0; }
+  [data-hg] .gr select { min-width:0; }
   .hghead { display:flex; gap:6px; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
   @media (max-width: 700px) {
     .plist { margin-top:6px; }
@@ -122,7 +133,7 @@
   .plist .pr .pos { width:150px; flex:none; }
   .hghead { display:none; }
   .xi .xr { flex-wrap: wrap; } .xi .xr select { width:100% !important; flex:1 1 100% !important; }
-    .hgcol .gr { flex-wrap: wrap; }
+    [data-hg] .gr { flex-wrap: wrap; }
     .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr select { flex: 1 1 100% !important; width: auto !important; }
     .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
   }
@@ -136,7 +147,13 @@
   #tdPw { width:100%; font-size:17px; padding:13px; background:#3a1414; }
   #tdPw.on { background:#c62828; box-shadow:0 0 18px rgba(255,60,60,.45); }
   #tdk [data-tdmode].on, #tdStrip.on, #tdEnd.on { background:var(--green); }
-  #tdProg { height:4px; background:#24332a; border-radius:3px; overflow:hidden; margin:8px 0; } #tdProg i { display:block; height:100%; width:0; background:var(--accent, #f5d90a); }
+  #tdProg { height:6px; background:#24332a; border-radius:3px; overflow:hidden; } #tdProg i { display:block; height:100%; width:0; background:var(--accent, #f5d90a); }
+  #tdk .tdgrp { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  #tdk .tdgrp > .tdl:first-child { margin-top:0; }
+  #tdk .tdl.tdsep { margin-top:16px; padding-top:12px; border-top:1px solid var(--line); }
+  #tdk .tdseg { display:grid; grid-template-columns:1fr 1fr; gap:10px; } #tdk .tdseg button { padding:12px; }
+  #tdk .tdpl { display:grid; grid-template-columns:110px 1fr; align-items:center; gap:10px; margin-top:10px; } #tdk .tdpl span { font-size:12px; color:var(--muted); }
+  #tdk .tdnav { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:14px; } #tdk .tdnav button { padding:14px; font-size:16px; }
   #tdList .bl { display:flex; align-items:center; gap:6px; background:#1b252b; border:1px solid var(--line); border-radius:9px; padding:5px 6px; margin:4px 0; }
   #tdList .bl.cur { border-color:#f5d90a; box-shadow:inset 3px 0 0 #f5d90a; background:#22381f; }
   #tdList .bl.dis { opacity:.5; } #tdList .bl.asking { border-color:#c62828; background:#2a1616; }
@@ -168,6 +185,8 @@
   #tdk .tdf textarea { min-height:64px; resize:vertical; font:inherit; background:#0f1519; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; }
   #tdk .tdf input[type=color] { width:56px; height:34px; padding:0; border:1px solid var(--line); border-radius:8px; background:none; }
   #tdk .tdf.inl { display:inline-block; margin-right:12px; }
+  #tdk .tdf.soc label { display:flex; align-items:center; gap:6px; } #tdk .tdf.soc label img { width:16px; height:16px; }
+  #tdk .socin { position:relative; } #tdk .socin img { position:absolute; left:9px; top:50%; width:22px; height:22px; transform:translateY(-50%); pointer-events:none; } #tdk .socin input { padding-left:40px; }
   #tdk .imgf { display:flex; align-items:center; gap:8px; flex-wrap:wrap; } #tdk .imgf .th { width:54px; height:54px; border-radius:8px; background:#0f1519 center/contain no-repeat; border:1px solid var(--line); flex:none; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:11px; text-align:center; }
   #tdk .imgf label.up { display:inline-block; background:#2c3a43; border-radius:8px; padding:7px 11px; cursor:pointer; color:var(--txt); font-size:13px; margin:0; font-weight:700; } #tdk .imgf input[type=file] { display:none; }
   #tdk .lst { border:1px solid var(--line); border-radius:10px; padding:8px; margin:4px 0; background:#121a1f; }
@@ -175,10 +194,10 @@
   #tdk .lst .ith { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#f5d90a; font-weight:700; }
   #tdk .tdcols { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; } @media (max-width:520px) { #tdk .tdcols { grid-template-columns:1fr; } }
   #tdSync:empty { display:none; } #tdSync { background:#13261a; border:1px solid #2f6b3f; border-radius:8px; padding:8px 10px; color:#bfe8c9; }
-  #tdTime { margin:10px 0 2px; background:#141c21; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  #tdTime { margin:0; background:#141c21; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
   #tdTime .tdtl { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; } #tdTotal { font-size:20px; } #tdTotTxt { color:var(--muted); font-size:13px; }
-  #tdProgAll { height:7px; background:#24332a; border-radius:4px; overflow:hidden; margin-top:8px; } #tdProgAll i { display:block; height:100%; width:0; background:linear-gradient(90deg,#2f9c52,#f5d90a); }
-  #tdDistBtn { width:100%; margin-top:6px; background:#1f3d2a; }
+  #tdProgAll { height:7px; background:#24332a; border-radius:4px; overflow:hidden; } #tdProgAll i { display:block; height:100%; width:0; background:linear-gradient(90deg,#2f9c52,#f5d90a); }
+  #tdDistBtn { width:100%; padding:12px; background:#1f3d2a; }
   #tdDist { display:none; margin-top:8px; border:1px solid #f5d90a; border-radius:10px; padding:10px; background:#161f14; } #tdDist.open { display:block; }
   #tdDist [data-tdt].on, #tdDist [data-tdc].on { background:var(--green); }
   #tdDist .tdq { font-weight:700; margin:2px 0 4px; }
@@ -236,6 +255,63 @@
   #muk .mutd { border:1px solid var(--line); border-radius:10px; padding:8px 10px; margin:10px 0; background:#0f1519; }
   #muk .mutd .row span:first-child { color:var(--muted); font-size:13px; }
   #muk .museg2 { display:flex; gap:4px; } #muk .museg2 button { padding:6px 10px; font-size:13px; background:#1d252b; } #muk .museg2 button.on { background:#2c3a43; color:var(--txt); box-shadow:inset 0 0 0 1px #f5d90a; }
+  /* ===== Pre-partido: filas por categoría, ambos equipos alineados ===== */
+  .ol { display:block; font-size:12px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .sep { height:1px; background:var(--line); margin:16px 0; }
+  .optbar { display:flex; flex-wrap:wrap; gap:14px 28px; padding-bottom:14px; margin-bottom:4px; border-bottom:1px solid var(--line); }
+  .opt { min-width:0; } .opt .hpstat { display:block; margin-top:6px; }
+  .seg { display:inline-flex; flex-wrap:wrap; gap:4px; background:#0f1519; border:1px solid var(--line); border-radius:10px; padding:3px; }
+  .seg button { background:transparent; color:var(--muted); padding:8px 12px; font-size:13px; }
+  .seg button.on { background:var(--green); color:#fff; }
+  .seg.sm { align-items:center; margin-bottom:8px; } .seg.sm .ol { margin:0 6px 0 8px; }
+  .cats .cat { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 22px; padding:14px 0; border-top:1px solid var(--line); }
+  .cats .cat.head { border-top:0; padding:10px 0 6px; } .cats .cat.head b { font-size:17px; color:var(--txt); }
+  .cats .cat.head .cc { padding:8px 12px; background:#141c21; border-radius:10px; border-left:4px solid var(--yel); }
+  .cats .cath { grid-column:1 / -1; font-size:13px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--yel); }
+  .cats .cc { min-width:0; display:flex; flex-direction:column; gap:6px; }
+  .cats .cc > textarea { margin:0; }
+  .cats .ctn { display:none; font-size:11px; font-weight:800; letter-spacing:1px; color:var(--muted); text-transform:uppercase; }
+  .cats .cat.off { opacity:.45; } .cats .cat.off .cath::after { content:"  · oculta en pantalla"; color:var(--muted); font-weight:600; letter-spacing:0; text-transform:none; }
+  .addb { align-self:flex-start; padding:7px 12px; font-size:13px; }
+  .libr { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:6px; align-items:center; margin-top:auto; } .libr button { padding:8px 12px; font-size:13px; }
+  @media (max-width:760px) { .cats .cat { grid-template-columns:1fr; } .cats .cat.head { display:none; } .cats .ctn { display:block; } .cats .cc + .cc { border-top:1px dashed var(--line); padding-top:10px; } }
+  .hgord { margin:12px 0 2px; }
+  #hgRowsCfg { display:flex; flex-wrap:wrap; gap:8px; }
+  #hgRowsCfg .hr { display:flex; align-items:center; gap:6px; background:#141c21; border:1px solid var(--line); border-radius:10px; padding:5px 6px 5px 10px; }
+  #hgRowsCfg .hr b { font-size:13px; min-width:18px; color:var(--yel); } #hgRowsCfg .hr span { font-size:14px; font-weight:700; }
+  #hgRowsCfg .hr label { display:flex; align-items:center; gap:4px; margin:0 4px; font-size:12px; color:var(--muted); } #hgRowsCfg .hr input { width:16px; height:16px; accent-color:#2f9c52; }
+  #hgRowsCfg .hr button { padding:4px 9px; font-size:13px; } #hgRowsCfg .hr.off span { color:var(--muted); text-decoration:line-through; }
+  /* Equipos */
+  .eqgrid { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:14px; align-items:stretch; }
+  .eqcard { display:grid; grid-template-columns:84px minmax(0,1fr); gap:14px; align-items:center; background:#141c21; border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .eqlogo { display:flex; flex-direction:column; align-items:center; gap:4px; } .eqlogo img { width:72px; height:72px; object-fit:contain; } .eqlogo span { font-size:11px; font-weight:800; letter-spacing:1.5px; color:var(--muted); }
+  .eqf { display:grid; grid-template-columns:minmax(0,1fr) 120px; gap:4px 10px; } .eqf label { margin:2px 0 3px; }
+  .upbtn { display:flex !important; align-items:center; justify-content:center; height:40px; margin:0 !important; background:#2c3a43; border-radius:8px; color:var(--txt) !important; font-size:13px !important; font-weight:700; cursor:pointer; }
+  .upbtn input { display:none; }
+  .eqswap { align-self:center; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:22px; padding:10px 12px; } .eqswap span { font-size:11px; font-weight:700; }
+  @media (max-width:860px) { .eqgrid { grid-template-columns:1fr; } .eqswap { flex-direction:row; justify-self:center; gap:8px; } }
+  /* Textos */
+  .fgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:4px 16px; } .fgrid label { margin-top:4px; }
+  .lghead { display:flex; justify-content:space-between; align-items:baseline; } .lgcnt { font-size:12px; color:var(--muted); font-weight:700; }
+  .lggal { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:10px; }
+  .lggal .lg { position:relative; height:104px; padding-bottom:18px !important; border-radius:12px; background:#0f1519; border:3px solid var(--line); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:8px; }
+  .lggal .lg img { max-width:100%; max-height:100%; object-fit:contain; }
+  .lggal .lg:hover { border-color:#4b5d68; }
+  .lggal .lg.on { border-color:#2fbf5b; box-shadow:0 0 0 3px rgba(47,191,91,.25); } .lggal .lg.on::after { content:"✓"; position:absolute; left:6px; top:4px; width:20px; height:20px; border-radius:50%; background:#2fbf5b; color:#fff; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .lggal .lg .x { position:absolute; right:4px; top:4px; padding:0; width:22px; height:22px; border-radius:50%; font-size:12px; line-height:22px; background:#3a1414; color:#ffb3aa; }
+  .lggal .lg small { position:absolute; left:0; right:0; bottom:-1px; font-size:10px; text-align:center; color:var(--muted); }
+  .lggal .lgadd { border-style:dashed; color:var(--muted); flex-direction:column; gap:4px; font-size:13px; font-weight:700; text-align:center; } .lggal .lgadd b { font-size:26px; } .lggal .lgadd input { display:none; }
+  .lggal .lgadd.dis { opacity:.4; cursor:not-allowed; }
+  /* Colores */
+  .palgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .palgrid .pal { position:relative; display:flex; flex-direction:column; gap:6px; padding:8px; background:#0f1519; border:3px solid var(--line); border-radius:12px; text-align:left; font-weight:700; font-size:13px; color:var(--txt); }
+  .palgrid .pal .sw { display:grid; grid-template-columns:2fr 1fr 1fr; height:34px; border-radius:7px; overflow:hidden; } .palgrid .pal .sw i { display:block; }
+  .palgrid .pal.on { border-color:#2fbf5b; box-shadow:0 0 0 3px rgba(47,191,91,.25); }
+  .palgrid .pal .x { position:absolute; right:4px; top:4px; padding:0; width:22px; height:22px; border-radius:50%; font-size:12px; background:#3a1414; color:#ffb3aa; }
+  .palgrid .pal small { font-weight:600; color:var(--muted); font-size:11px; }
+  .colrow { display:flex; flex-wrap:wrap; gap:14px 26px; align-items:center; }
+  .cpk { display:flex; align-items:center; gap:10px; } .cpk b { display:block; font-size:14px; } .cpk small { color:var(--muted); font-size:12px; }
+  .palsave { display:flex; gap:8px; flex:1; min-width:280px; } .palsave input { flex:1; }
 </style>
 </head>
 <body>
@@ -255,140 +331,122 @@
     </nav>
     <div class="uibar"><span class="onair" id="onair"></span><button id="expandAll">▾ Expandir todo</button><button id="collapseAll">▸ Contraer todo</button></div>
     <div class="tabpanel" data-panel="pre" role="tabpanel">
-  <section data-sec="equipos">
+  <section class="wide" data-sec="equipos">
     <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Equipos</span><span class="sum" id="sum-equipos"></span></h2>
     <div class="sbody">
-    <div class="two">
-      <div>
-        <b>Local</b>
-        <label>Nombre</label><input type="text" data-f="team1.name">
-        <label>Abreviatura (marcador)</label><input type="text" data-f="team1.abbr" maxlength="5">
-        <label>Logo</label><select data-logo="team1"></select>
-        <label>…o subir otro logo</label><input type="file" accept="image/*" data-up="team1">
+    <div class="eqgrid">
+      <div class="eqcard">
+        <div class="eqlogo"><img id="eqL1" alt=""><span>LOCAL</span></div>
+        <div class="eqf">
+          <div class="fld"><label>Nombre</label><input type="text" data-f="team1.name"></div>
+          <div class="fld ab"><label>Abreviatura</label><input type="text" data-f="team1.abbr" maxlength="5"></div>
+          <div class="fld"><label>Logo</label><select data-logo="team1"></select></div>
+          <div class="fld ab"><label>Otro logo</label><label class="upbtn">📁 Subir<input type="file" accept="image/*" data-up="team1"></label></div>
+        </div>
       </div>
-      <div>
-        <b>Visita</b>
-        <label>Nombre</label><input type="text" data-f="team2.name">
-        <label>Abreviatura (marcador)</label><input type="text" data-f="team2.abbr" maxlength="5">
-        <label>Logo</label><select data-logo="team2"></select>
-        <label>…o subir otro logo</label><input type="file" accept="image/*" data-up="team2">
+      <button id="swap" class="eqswap" title="Intercambiar local / visita">⇄<span>Intercambiar</span></button>
+      <div class="eqcard">
+        <div class="eqlogo"><img id="eqL2" alt=""><span>VISITA</span></div>
+        <div class="eqf">
+          <div class="fld"><label>Nombre</label><input type="text" data-f="team2.name"></div>
+          <div class="fld ab"><label>Abreviatura</label><input type="text" data-f="team2.abbr" maxlength="5"></div>
+          <div class="fld"><label>Logo</label><select data-logo="team2"></select></div>
+          <div class="fld ab"><label>Otro logo</label><label class="upbtn">📁 Subir<input type="file" accept="image/*" data-up="team2"></label></div>
+        </div>
       </div>
     </div>
-    <div class="row" style="margin-top:12px"><button id="swap" class="grow">⇄ Intercambiar local / visita</button></div>
   </div>
   </section>
   <section class="wide" data-sec="formaciones">
     <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Formaciones</span><span class="sum" id="sum-formaciones"></span></h2>
     <div class="sbody">
-    <div class="row">
-      <span>Vista en pantalla:</span>
-      <button data-lumode="list">☰ Lista (N°, nombre, posición)</button>
-      <button data-lumode="pitch">⚽ Cancha (line up)</button>
-      <button id="fansTg">🙌 Hinchas animados</button>
+    <div class="optbar">
+      <div class="opt"><span class="ol">Vista en pantalla</span><div class="seg"><button data-lumode="list">☰ Lista (N°, nombre, posición)</button><button data-lumode="pitch">⚽ Cancha (line up)</button></div></div>
+      <div class="opt"><span class="ol">Hinchas</span><div class="seg"><button id="fansTg">🙌 Hinchas animados</button></div></div>
     </div>
-    <div class="two">
-      <div>
-        <b id="fn1"></b>
-        <div class="step">1 · Plantel (nómina)</div>
-        <textarea id="ro1" rows="10" placeholder="1 Juan Pérez - Arquero&#10;2 Diego Soto - Defensa&#10;8 Luis Vera - Mediocampo&#10;10 Matías Rojas (C) - Delantero&#10;12 Pedro Díaz - Arquero"></textarea>
-        <div class="row"><span class="hint" id="rc1" style="margin:0"></span></div>
-        <div class="plist" id="plst1"></div>
-        <div class="row"><span>Camiseta de los hinchas:</span><select data-kit="1"><option value="qui">ANFA Quillota (azul y amarillo)</option><option value="aflp">Los Placeres (amarillo y verde)</option></select></div>
-        <div class="step">2 · Once titular</div>
-        <div class="row"><span>Esquema:</span><button data-form="1,4-3-3">4-3-3</button><button data-form="1,4-4-2">4-4-2</button></div>
-        <div class="xi" id="xi1"></div>
-        <div class="step">3 · Suplentes</div>
-        <div class="xi" id="sb1"></div>
-        <button data-sbadd="1">+ Agregar suplente</button>
-        <div class="row" style="margin-top:12px"><button data-lsave="1">💾 Guardar en biblioteca</button><select data-llib="1"></select><button data-lload="1">Cargar</button></div>
+    <div class="cats">
+      <div class="cat head"><div class="cc"><b id="fn1"></b></div><div class="cc"><b id="fn2"></b></div></div>
+      <div class="cat"><div class="cath">1 · Plantel (nómina)</div>
+        <div class="cc"><span class="ctn" data-n="1"></span><textarea id="ro1" rows="8" placeholder="1 Juan Pérez - Arquero&#10;2 Diego Soto - Defensa&#10;8 Luis Vera - Mediocampo&#10;10 Matías Rojas (C) - Delantero&#10;12 Pedro Díaz - Arquero"></textarea><span class="hint" id="rc1" style="margin:0"></span><div class="plist" id="plst1"></div></div>
+        <div class="cc"><span class="ctn" data-n="2"></span><textarea id="ro2" rows="8" placeholder="1 Juan Pérez - Arquero&#10;2 Diego Soto - Defensa&#10;8 Luis Vera - Mediocampo&#10;10 Matías Rojas (C) - Delantero&#10;12 Pedro Díaz - Arquero"></textarea><span class="hint" id="rc2" style="margin:0"></span><div class="plist" id="plst2"></div></div>
       </div>
-      <div>
-        <b id="fn2"></b>
-        <div class="step">1 · Plantel (nómina)</div>
-        <textarea id="ro2" rows="10" placeholder="1 Juan Pérez - Arquero&#10;2 Diego Soto - Defensa&#10;8 Luis Vera - Mediocampo&#10;10 Matías Rojas (C) - Delantero&#10;12 Pedro Díaz - Arquero"></textarea>
-        <div class="row"><span class="hint" id="rc2" style="margin:0"></span></div>
-        <div class="plist" id="plst2"></div>
-        <div class="row"><span>Camiseta de los hinchas:</span><select data-kit="2"><option value="qui">ANFA Quillota (azul y amarillo)</option><option value="aflp">Los Placeres (amarillo y verde)</option></select></div>
-        <div class="step">2 · Once titular</div>
-        <div class="row"><span>Esquema:</span><button data-form="2,4-3-3">4-3-3</button><button data-form="2,4-4-2">4-4-2</button></div>
-        <div class="xi" id="xi2"></div>
-        <div class="step">3 · Suplentes</div>
-        <div class="xi" id="sb2"></div>
-        <button data-sbadd="2">+ Agregar suplente</button>
-        <div class="row" style="margin-top:12px"><button data-lsave="2">💾 Guardar en biblioteca</button><select data-llib="2"></select><button data-lload="2">Cargar</button></div>
+      <div class="cat"><div class="cath">Camiseta de los hinchas</div>
+        <div class="cc"><span class="ctn" data-n="1"></span><select data-kit="1"><option value="qui">ANFA Quillota (azul y amarillo)</option><option value="aflp">Los Placeres (amarillo y verde)</option></select></div>
+        <div class="cc"><span class="ctn" data-n="2"></span><select data-kit="2"><option value="qui">ANFA Quillota (azul y amarillo)</option><option value="aflp">Los Placeres (amarillo y verde)</option></select></div>
+      </div>
+      <div class="cat"><div class="cath">2 · Once titular</div>
+        <div class="cc"><span class="ctn" data-n="1"></span><div class="seg sm"><span class="ol">Esquema</span><button data-form="1,4-3-3">4-3-3</button><button data-form="1,4-4-2">4-4-2</button></div><div class="xi" id="xi1"></div></div>
+        <div class="cc"><span class="ctn" data-n="2"></span><div class="seg sm"><span class="ol">Esquema</span><button data-form="2,4-3-3">4-3-3</button><button data-form="2,4-4-2">4-4-2</button></div><div class="xi" id="xi2"></div></div>
+      </div>
+      <div class="cat"><div class="cath">3 · Suplentes</div>
+        <div class="cc"><span class="ctn" data-n="1"></span><div class="xi" id="sb1"></div><button data-sbadd="1" class="addb">+ Agregar suplente</button></div>
+        <div class="cc"><span class="ctn" data-n="2"></span><div class="xi" id="sb2"></div><button data-sbadd="2" class="addb">+ Agregar suplente</button></div>
+      </div>
+      <div class="cat"><div class="cath">Biblioteca</div>
+        <div class="cc"><span class="ctn" data-n="1"></span><div class="libr"><button data-lsave="1">💾 Guardar</button><select data-llib="1"></select><button data-lload="1">Cargar</button></div></div>
+        <div class="cc"><span class="ctn" data-n="2"></span><div class="libr"><button data-lsave="2">💾 Guardar</button><select data-llib="2"></select><button data-lload="2">Cargar</button></div></div>
       </div>
     </div>
-    <div class="hint"><b>1 · Plantel:</b> pega la nómina, un jugador por línea con número, nombre y (opcional) posición, por ejemplo "10 Juan Pérez - Delantero" (sirve copiar desde WhatsApp o Excel). Esta lista es solo para cargar los datos: no decide quién juega. <b>2 · Once titular:</b> elige el esquema y llena cada puesto eligiendo al jugador del plantel; el número y el nombre se completan solos y los puedes corregir. La posición la da el puesto. <b>Hinchas:</b> con "🙌 Hinchas animados" activo, al mostrar la formación aparecen 6 hinchas del equipo a los costados, con la camiseta elegida. <b>3 · Suplentes:</b> agrégalos a mano desde el plantel. "Guardar en biblioteca" guarda el plantel, el once y los suplentes con el nombre del equipo para reutilizarlos en otro partido o dispositivo.</div>
+    <div class="hint"><b>1 · Plantel:</b> pega la nómina, un jugador por línea con número, nombre y (opcional) posición, por ejemplo "10 Juan Pérez - Delantero" (sirve copiar desde WhatsApp o Excel). Esta lista es solo para cargar los datos: no decide quién juega. <b>2 · Once titular:</b> elige el esquema y llena cada puesto eligiendo al jugador del plantel; el número y el nombre se completan solos y los puedes corregir. La posición la da el puesto. <b>Hinchas:</b> con "🙌 Hinchas animados" activo, al mostrar la formación aparecen 6 hinchas del equipo a los costados, con la camiseta elegida. <b>3 · Suplentes:</b> agrégalos a mano desde el plantel. "Guardar" deja el plantel, el once y los suplentes en la biblioteca con el nombre del equipo para reutilizarlos en otro partido o dispositivo.</div>
   </div>
   </section>
   <section class="wide" data-sec="holograma">
     <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Holograma (camino a la final)</span><span class="sum" id="sum-holograma"></span></h2>
     <div class="sbody">
-    <div class="row">
-      <span>Estilo:</span>
-      <button id="hgGlass">Translúcido (OBS)</button>
-      <button id="hgSolid">Sólido (chroma key)</button>
+    <div class="optbar">
+      <div class="opt"><span class="ol">Estilo</span><div class="seg"><button id="hgGlass">Translúcido (OBS)</button><button id="hgSolid">Sólido (chroma key)</button></div></div>
+      <div class="opt"><span class="ol">Posición</span><div class="seg"><button data-hgpos="left">◧ Izquierda</button><button data-hgpos="center">▣ Centro</button><button data-hgpos="right">◨ Derecha</button></div></div>
+      <div class="opt"><span class="ol">Jugador 3D a un costado</span><div class="seg"><button id="hpOn">🧍 Mostrar</button><button id="hpOff">No mostrar</button></div><span id="hpStat" class="hpstat"></span></div>
     </div>
-    <div class="row">
-      <span>Posición:</span>
-      <button data-hgpos="left">◧ Izquierda</button>
-      <button data-hgpos="center">▣ Centro</button>
-      <button data-hgpos="right">◨ Derecha</button>
-    </div>
-    <div class="row">
-      <span>Jugador 3D a un costado:</span>
-      <button id="hpOn">🧍 Mostrar</button>
-      <button id="hpOff">No mostrar</button>
-      <span id="hpStat" class="hpstat"></span>
-    </div>
-    <div class="hint">El jugador aparece en el espacio libre junto al holograma, con la camiseta y el escudo del equipo (según "Camiseta de los hinchas"). Holograma a la izquierda → jugador a la derecha, y viceversa.</div>
-    <div class="two">
-      <div class="hgcol" data-hg="1">
-        <b class="hgname"></b>
-        <label>Camino a la final</label>
-        <div class="hghead"><span style="width:110px">Ronda</span><span style="flex:1">Rival</span><span style="width:50px">GF</span><span style="width:50px">GC</span><span style="width:70px">Penales</span></div>
-        <div class="hgpath"></div>
-        <label>Goleadores (hasta 3)</label>
-        <div class="hgscorers"></div><button data-hgadd="scorers">+ Agregar goleador</button>
-        <label>Cuerpo técnico</label>
-        <textarea class="cttext" rows="5" placeholder="Pega la lista, una persona por línea:&#10;Director Técnico: Juan Pérez&#10;Pedro Soto - Preparador Físico&#10;Kinesiólogo Luis Rojas"></textarea>
-        <div class="hgstaff"></div><button data-hgadd="staff">+ Agregar integrante</button>
-        <div class="row"><button data-ctsave>💾 Guardar cuerpo técnico</button><select data-ctlib></select><button data-ctload>Cargar</button></div>
+    <div class="opt hgord"><span class="ol">Orden de las filas en pantalla</span><div id="hgRowsCfg"></div></div>
+    <div class="cats" id="hgCats">
+      <div class="cat head"><div class="cc" data-hg="1"><b class="hgname"></b></div><div class="cc" data-hg="2"><b class="hgname"></b></div></div>
+      <div class="cat" data-hgrow="path"><div class="cath">Rondas y rivales</div>
+        <div class="cc" data-hg="1"><span class="ctn" data-n="1"></span><div class="hghead"><span style="width:110px">Ronda</span><span style="flex:1">Rival</span><span style="width:50px">GF</span><span style="width:50px">GC</span><span style="width:70px">Penales</span></div><div class="hgpath"></div></div>
+        <div class="cc" data-hg="2"><span class="ctn" data-n="2"></span><div class="hghead"><span style="width:110px">Ronda</span><span style="flex:1">Rival</span><span style="width:50px">GF</span><span style="width:50px">GC</span><span style="width:70px">Penales</span></div><div class="hgpath"></div></div>
       </div>
-      <div class="hgcol" data-hg="2">
-        <b class="hgname"></b>
-        <label>Camino a la final</label>
-        <div class="hghead"><span style="width:110px">Ronda</span><span style="flex:1">Rival</span><span style="width:50px">GF</span><span style="width:50px">GC</span><span style="width:70px">Penales</span></div>
-        <div class="hgpath"></div>
-        <label>Goleadores (hasta 3)</label>
-        <div class="hgscorers"></div><button data-hgadd="scorers">+ Agregar goleador</button>
-        <label>Cuerpo técnico</label>
-        <textarea class="cttext" rows="5" placeholder="Pega la lista, una persona por línea:&#10;Director Técnico: Juan Pérez&#10;Pedro Soto - Preparador Físico&#10;Kinesiólogo Luis Rojas"></textarea>
-        <div class="hgstaff"></div><button data-hgadd="staff">+ Agregar integrante</button>
-        <div class="row"><button data-ctsave>💾 Guardar cuerpo técnico</button><select data-ctlib></select><button data-ctload>Cargar</button></div>
+      <div class="cat" data-hgrow="scorers"><div class="cath">Goleadores (hasta 5)</div>
+        <div class="cc" data-hg="1"><span class="ctn" data-n="1"></span><div class="hgscorers"></div><button data-hgadd="scorers" class="addb">+ Agregar goleador</button></div>
+        <div class="cc" data-hg="2"><span class="ctn" data-n="2"></span><div class="hgscorers"></div><button data-hgadd="scorers" class="addb">+ Agregar goleador</button></div>
+      </div>
+      <div class="cat" data-hgrow="staff"><div class="cath">Cuerpo técnico</div>
+        <div class="cc" data-hg="1"><span class="ctn" data-n="1"></span><textarea class="cttext" rows="4" placeholder="Pega la lista, una persona por línea:&#10;Director Técnico: Juan Pérez&#10;Pedro Soto - Preparador Físico&#10;Kinesiólogo Luis Rojas"></textarea><div class="hgstaff"></div><button data-hgadd="staff" class="addb">+ Agregar integrante</button><div class="libr"><button data-ctsave>💾 Guardar</button><select data-ctlib></select><button data-ctload>Cargar</button></div></div>
+        <div class="cc" data-hg="2"><span class="ctn" data-n="2"></span><textarea class="cttext" rows="4" placeholder="Pega la lista, una persona por línea:&#10;Director Técnico: Juan Pérez&#10;Pedro Soto - Preparador Físico&#10;Kinesiólogo Luis Rojas"></textarea><div class="hgstaff"></div><button data-hgadd="staff" class="addb">+ Agregar integrante</button><div class="libr"><button data-ctsave>💾 Guardar</button><select data-ctlib></select><button data-ctload>Cargar</button></div></div>
       </div>
     </div>
-    <div class="hint">GF y GC son los goles del equipo y del rival. En "Penales" escribe el resultado de la tanda (ej. 4-3) solo si se definió así. El resumen (PJ, GF, GC, DIF, vallas invictas) se calcula solo. Cuerpo técnico: pega la lista (una persona por línea); el cargo se detecta solo si viene en la línea (también DT, PF, AT, PA, Kine) y si no, lo eliges en la lista. "Guardar cuerpo técnico" lo deja en la biblioteca con el nombre del equipo. Los goleadores se eligen de la formación.</div>
+    <div class="hint">El jugador 3D aparece en el espacio libre junto al holograma, con la camiseta y el escudo del equipo (según "Camiseta de los hinchas"). GF y GC son los goles del equipo y del rival; en "Penales" escribe el resultado de la tanda (ej. 4-3) solo si se definió así. Cuerpo técnico: pega la lista (una persona por línea); el cargo se detecta solo si viene en la línea (también DT, PF, AT, PA, Kine) y si no, lo eliges. Los goleadores se eligen de la formación. Con "Orden de las filas" eliges qué va arriba y qué abajo, y puedes ocultar una fila.</div>
   </div>
   </section>
-  <section data-sec="textos">
+  <section class="wide" data-sec="textos">
     <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Textos</span><span class="sum" id="sum-textos"></span></h2>
     <div class="sbody">
-    <label>Franja bajo el marcador</label><input type="text" data-f="subtitle">
-    <label>Presentación – título</label><input type="text" data-f="introTitle">
-    <label>Presentación – subtítulo (categoría)</label><input type="text" data-f="introSub">
-    <label>Título del resultado</label><input type="text" data-f="resultTitle">
-    <label>Título del entretiempo</label><input type="text" data-f="halfTitle">
-    <label>Estadio (aparece abajo en el entretiempo)</label><input type="text" data-f="stadium" placeholder="Ej: Estadio Municipal de Quillota">
-    <label>Logo del torneo / asociación</label><input type="file" accept="image/*" data-up="league">
+    <div class="fgrid">
+      <div class="fld"><label>Franja bajo el marcador</label><input type="text" data-f="subtitle"></div>
+      <div class="fld"><label>Presentación – título</label><input type="text" data-f="introTitle"></div>
+      <div class="fld"><label>Presentación – subtítulo (categoría)</label><input type="text" data-f="introSub"></div>
+      <div class="fld"><label>Título del resultado</label><input type="text" data-f="resultTitle"></div>
+      <div class="fld"><label>Título del entretiempo</label><input type="text" data-f="halfTitle"></div>
+      <div class="fld"><label>Estadio (aparece abajo en el entretiempo)</label><input type="text" data-f="stadium" placeholder="Ej: Estadio Municipal de Quillota"></div>
+    </div>
+    <div class="sep"></div>
+    <div class="lghead"><span class="ol">Logo del torneo / asociación</span><span class="lgcnt" id="lgCnt"></span></div>
+    <div class="lggal" id="lgGal"></div>
+    <div class="hint">Toca un logo para usarlo (borde verde = el que está en pantalla). Puedes subir hasta 15 logos propios; quedan guardados para los próximos partidos.</div>
   </div>
   </section>
-  <section data-sec="colores">
+  <section class="wide" data-sec="colores">
     <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Colores</span><span class="sum" id="sum-colores"></span></h2>
     <div class="sbody">
-    <div class="row"><input type="color" data-c="main"><span class="grow">Principal</span></div>
-    <div class="row"><input type="color" data-c="dark"><span class="grow">Oscuro (reloj y franjas)</span></div>
-    <div class="row"><input type="color" data-c="accent"><span class="grow">Acento (marcador y títulos)</span></div>
+    <div class="ol">Paletas</div>
+    <div class="palgrid" id="palGrid"></div>
+    <div class="sep"></div>
+    <div class="colrow">
+      <div class="cpk"><input type="color" data-c="main"><div><b>Principal</b><small>fondos y franjas</small></div></div>
+      <div class="cpk"><input type="color" data-c="dark"><div><b>Oscuro</b><small>reloj y franjas</small></div></div>
+      <div class="cpk"><input type="color" data-c="accent"><div><b>Acento</b><small>marcador y títulos</small></div></div>
+      <div class="palsave"><input type="text" id="palName" maxlength="24" placeholder="Nombre de la paleta"><button id="palSave">💾 Guardar como paleta</button></div>
+    </div>
+    <div class="hint">La paleta cambia los colores de todo: marcador, presentación, resultado, entretiempo y la tanda completa. Ajusta los tres colores a mano y guárdalos como una paleta propia para usarla otra vez.</div>
     <div class="row" style="margin-top:14px"><button class="warn grow" id="resetAll">Restablecer todo a los valores iniciales</button></div>
   </div>
   </section>
@@ -416,7 +474,7 @@
       <button id="tChM1" class="grow">🏆 Campeón</button>
       <button id="tChM2" class="grow">🏆 Campeón</button>
     </div>
-    <div class="hint">Verde = visible. Cada botón muestra u oculta la pieza con su animación.</div>
+    <div class="hint">Verde = al aire. <b>1er toque:</b> el cambio se ve solo en la <b>Pre-visualización</b> y el botón queda amarillo. <b>2º toque antes de 10 s:</b> sale al aire (mostrar u ocultar). Si no lo vuelves a tocar, se cancela solo.</div>
   </div>
   </section>
   <section data-sec="marcador">
@@ -526,11 +584,21 @@
       <div class="tdtabs"><button data-tds="ctl" class="on">📺 Control</button><button data-tds="ed">✏️ Editar bloques</button><button data-tds="gen">⚙️ General</button></div>
       <div class="tdpane on" id="tdp-ctl">
         <button id="tdPw">⏻ TANDA APAGADA — encender</button>
-        <div class="tdl">Modo</div>
-        <div class="row"><button data-tdmode="manual">✋ Manual</button><button data-tdmode="auto">▶ Automático</button></div>
-        <div id="tdTime"><div class="tdtl"><b id="tdTotal">⏱ 0:00</b><span id="tdTotTxt"></span></div><div id="tdProgAll" title="Avance de toda la tanda"><i></i></div></div>
-        <div id="tdProg" title="Avance del bloque actual"><i></i></div>
-        <button id="tdDistBtn">⏱ Asignar tiempo total y repartirlo</button>
+        <div class="tdgrp">
+          <div class="tdl">Modo</div>
+          <div class="tdseg"><button data-tdmode="manual">✋ Manual</button><button data-tdmode="auto">▶ Automático</button></div>
+        </div>
+        <div class="tdgrp">
+          <div class="tdl">Avance</div>
+          <div id="tdTime"><div class="tdtl"><b id="tdTotal">⏱ 0:00</b><span id="tdTotTxt"></span></div>
+            <div class="tdpl"><span>Toda la tanda</span><div id="tdProgAll" title="Avance de toda la tanda"><i></i></div></div>
+            <div class="tdpl"><span>Bloque actual</span><div id="tdProg" title="Avance del bloque actual"><i></i></div></div>
+          </div>
+          <div class="tdnav"><button id="tdPrev">◀ Anterior</button><button id="tdNext">Siguiente ▶</button></div>
+        </div>
+        <div class="tdgrp">
+          <div class="tdl">Tiempo</div>
+          <button id="tdDistBtn">⏱ Asignar tiempo total y repartirlo</button>
         <div id="tdDist">
           <div class="tdl">1 · Tiempo para los bloques (sin la cortina de salida)</div>
           <div class="row"><button data-tdt="60">1:00</button><button data-tdt="90">1:30</button><button data-tdt="120">2:00</button><button data-tdt="180">3:00</button><button data-tdt="300">5:00</button><input type="text" id="tdTotIn" placeholder="m:ss" style="width:90px"></div>
@@ -543,8 +611,8 @@
           <div class="hint">Reparto proporcional. <b>Autopromoción, Presentado por y Muro de auspiciadores reciben más tiempo.</b> Los bloques con 🔒 conservan su duración. Cada bloque recibe al menos lo necesario para que su animación se vea completa.</div>
           <div class="row"><button id="tdDistOk" class="go">✔ Aplicar reparto</button><button id="tdDistNo">Cancelar</button></div>
         </div>
-        <div class="row"><button id="tdPrev">◀ Anterior</button><button id="tdNext">Siguiente ▶</button></div>
-        <div class="tdl">Bloques · clic en el nombre para ponerlo al aire · ☑ = incluido en el modo automático</div>
+        </div>
+        <div class="tdl tdsep">Bloques · clic en el nombre para ponerlo al aire · ☑ = incluido en el modo automático</div>
         <div id="tdList"></div>
         <button id="tdNew">＋ Nuevo bloque desde plantilla</button>
         <div id="tdTpl"></div>
@@ -648,18 +716,28 @@
     </div>
   </div>
   <aside class="colpv">
-    <div class="pvhead"><b>Vista previa en vivo</b><button id="pvTg">Ocultar</button></div>
-    <div class="preview" id="pv"><iframe id="pvf" title="preview"></iframe></div>
-    <div class="pvoff hint" id="pvOff">Vista previa oculta (ahorra recursos en este equipo).</div>
+    <div class="pvbox" id="pvBox1">
+      <div class="pvhead"><b><i class="pvdot live"></i>Vista previa en vivo</b><button id="pvTg">Ocultar</button></div>
+      <div class="preview" id="pv"><iframe id="pvf" title="preview"></iframe></div>
+      <div class="pvoff hint" id="pvOff">Vista previa oculta (ahorra recursos en este equipo).</div>
+      <div class="pvgrip" data-grip="1" title="Arrastra para cambiar el tamaño">⋮</div>
+    </div>
+    <div class="pvbox pvw" id="pvBox2">
+      <div class="pvhead"><b><i class="pvdot pre"></i>Pre-visualización</b><button id="pvTg2">Ocultar</button></div>
+      <div class="preview" id="pv2"><iframe id="pvf2" title="pre-visualización"></iframe><div class="pvwtag" id="pvwTag"></div></div>
+      <div class="pvoff hint" id="pvOff2">Pre-visualización oculta.</div>
+      <div class="hint pvwhelp">Botones de <b>Mostrar en pantalla</b>: 1er toque = se ve aquí (botón amarillo). 2º toque antes de 10 s = sale al aire.</div>
+      <div class="pvgrip" data-grip="2" title="Arrastra para cambiar el tamaño">⋮</div>
+    </div>
   </aside>
   </div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261204-21"></script>
-<script src="tanda.js?v=20261204-21"></script>
-<script src="musica.js?v=20261204-21"></script>
+<script src="state.js?v=20261204-22"></script>
+<script src="tanda.js?v=20261204-22"></script>
+<script src="musica.js?v=20261204-22"></script>
 <script>
 {
   const PRESETS = [
@@ -668,7 +746,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261204-21') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261204-22') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -701,6 +779,7 @@
   $('lnkOverlay').value = dir + 'overlay.html?sala=' + room + extra;
   $('lnkPanel').value = dir + 'control.html?sala=' + room + extra;
   $('pvf').src = 'overlay.html?preview&sala=' + room + extra;
+  $('pvf2').src = 'overlay.html?preview&pvw&sala=' + room + extra;
   document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
     const inp = $(b.dataset.copy); inp.select();
     (navigator.clipboard ? navigator.clipboard.writeText(inp.value) : Promise.reject()).then(() => { b.textContent = '¡Copiado!'; setTimeout(() => b.textContent = 'Copiar', 1500); })
@@ -801,10 +880,13 @@
     document.querySelectorAll('.tabs [data-tab]').forEach(b => { const on = UI.tab === b.dataset.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     document.querySelectorAll('.tabpanel').forEach(p => p.classList.toggle('on', UI.tab === 'all' || UI.tab === p.dataset.panel));
     document.querySelectorAll('section[data-sec]').forEach(sc => { const open = UI.secs[sc.dataset.sec] !== false; sc.classList.toggle('collapsed', !open); const h = sc.querySelector('h2.sh'); h.setAttribute('aria-expanded', open); h.querySelector('.chev').textContent = open ? '▾' : '▸'; });
-    const pvOff = UI.pv === false, cp = document.querySelector('.colpv'), fr = $('pvf');
-    cp.classList.toggle('off', pvOff); $('pvTg').textContent = pvOff ? 'Mostrar' : 'Ocultar';
-    if (pvOff && fr.getAttribute('src')) { fr.dataset.src = fr.getAttribute('src'); fr.removeAttribute('src'); }   // oculta = no consume recursos
-    if (!pvOff && !fr.getAttribute('src') && fr.dataset.src) fr.setAttribute('src', fr.dataset.src);
+    [['pv', 'pvBox1', 'pvf', 'pvTg', 'pvw1'], ['pv2', 'pvBox2', 'pvf2', 'pvTg2', 'pvw2']].forEach(([k, box, f, tg, wk]) => {
+      const off = UI[k] === false, fr = $(f);
+      $(box).classList.toggle('off', off); $(tg).textContent = off ? 'Mostrar' : 'Ocultar';
+      if (off && fr.getAttribute('src')) { fr.dataset.src = fr.getAttribute('src'); fr.removeAttribute('src'); }   // oculta = no consume recursos
+      if (!off && !fr.getAttribute('src') && fr.dataset.src) fr.setAttribute('src', fr.dataset.src);
+      if (UI[wk]) $(box).style.width = UI[wk] + 'px';
+    });
   }
   document.querySelectorAll('.tabs [data-tab]').forEach(b => b.onclick = () => { UI.tab = b.dataset.tab; saveUI(); applyUI(); window.scrollTo({ top: 0 }); });
   document.querySelectorAll('section h2.sh').forEach(h => {
@@ -815,6 +897,15 @@
   $('expandAll').onclick = () => { tabSecs().forEach(sc => UI.secs[sc.dataset.sec] = true); saveUI(); applyUI(); };
   $('collapseAll').onclick = () => { tabSecs().forEach(sc => UI.secs[sc.dataset.sec] = false); saveUI(); applyUI(); };
   $('pvTg').onclick = () => { UI.pv = UI.pv === false; saveUI(); applyUI(); };
+  $('pvTg2').onclick = () => { UI.pv2 = UI.pv2 === false; saveUI(); applyUI(); };
+  // cada ventana de vista previa cambia de tamaño por separado (arrastrando la esquina izquierda)
+  document.querySelectorAll('[data-grip]').forEach(g => g.addEventListener('pointerdown', e => {
+    const box = g.parentElement, k = 'pvw' + g.dataset.grip, x0 = e.clientX, w0 = box.offsetWidth;
+    g.setPointerCapture(e.pointerId); e.preventDefault();
+    const mv = ev => { const w = Math.round(Math.min(Math.min(960, innerWidth * .6), Math.max(260, w0 + (x0 - ev.clientX)))); box.style.width = w + 'px'; UI[k] = w; };
+    const up = () => { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); saveUI(); };
+    g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  }));
   applyUI();
   // resumen que se ve en el título de cada sección cerrada
   function paintSummaries() {
@@ -884,11 +975,11 @@
       case 'res': return j(b.head, F && F.txt);
       case 'mvp': return j((b.num ? '#' + b.num + ' ' : '') + (b.player || ''), tn(b.team === '2' ? 2 : 1));
       case 'champ': return j(tdChampTxt(b), (b.info || 'full') === 'full' ? '' : tdSelTxt(b, 'info'));
-      case 'credits': return j(b.title, cnt(TND_lines(b.lines).length, 'crédito'));
+      case 'credits': return j(b.title, cnt(TND_lines(b.lines).length, 'crédito'), 'velocidad ' + tdSelTxt(b, 'speed').replace(/[🐢🐇]\s*/u, '').toLowerCase());
       case 'bye': return j(b.title, b.ig, b.wa);
-      case 'pres': return j(b.name, b.slogan);
-      case 'avA': return j(b.brand, b.price && (b.pTop + ' ' + b.price), b.phone);
-      case 'avB': return j(b.name, cnt(TND_lines(b.offers).length, 'oferta'), b.contact);
+      case 'pres': return j(b.name, b.slogan, b.ig, b.wa);
+      case 'avA': return j(b.brand, b.price && (b.pTop + ' ' + b.price), b.phone, b.ig, b.wa);
+      case 'avB': return j(b.name, cnt(TND_lines(b.offers).length, 'oferta'), b.contact, b.ig, b.wa);
       case 'avC': { const it = b.items || []; return j(cnt(it.length, 'auspiciador') + (it.length ? ': ' + it.map(x => x.name).filter(Boolean).join(', ') : '')); }
       case 'promo': return j(tdSelTxt(b, 'media'), b.ig, b.wa);
       case 'tor': { const it = b.items || []; return j(cnt(it.length, 'partido'), it[0] && `${it[0].date} ${it[0].home} vs ${it[0].away}`); }
@@ -937,7 +1028,7 @@
     };
     if (now_) go(); else { if (TT) { markDirty('tanda'); saveLocal(); } tdPubT = setTimeout(go, 350); }
   }
-  function tdChanged(full) { tdPublish(); tdPaintListSoft(); tdPaintChampHint(); if (full) tdPaintEditor(); }
+  function tdChanged(full) { tdPublish(); tdPaintListSoft(); tdPaintChampHint(); tdPaintSync(); if (full) tdPaintEditor(); }
   let tdToastT = 0;
   function tdToast(msg, btn, fn) {
     const t = tdq('tdToast'), b = t.querySelector('button'); t.querySelector('span').textContent = msg;
@@ -1059,6 +1150,7 @@
   const tdImgField = (val, p) => `<div class="imgf" data-tdp="${p}"><div class="th" style="${val ? `background-image:url('${TND_esc(val)}')` : ''}">${val ? '' : 'sin imagen'}</div><label class="up">📁 Subir<input type="file" accept="image/*"></label>${val ? '<button class="mini rm">Quitar</button>' : ''}</div>`;
   function tdField(f, v, path) {
     const [k, label, t] = f, p = path + k, e = TND_esc;
+    if (t === 'text' && (k === 'ig' || k === 'wa')) return `<div class="tdf soc"><label><img src="icons/${k === 'ig' ? 'instagram' : 'whatsapp'}.png" alt="">${label}</label><div class="socin"><img src="icons/${k === 'ig' ? 'instagram' : 'whatsapp'}.png" alt=""><input type="text" data-tdp="${p}" value="${e(v)}" placeholder="${k === 'ig' ? '@cuenta' : '+56 9 0000 0000'}"></div></div>`;
     if (t === 'text') return `<div class="tdf"><label>${label}</label><input type="text" data-tdp="${p}" value="${e(v)}"></div>`;
     if (t === 'num') return `<div class="tdf"><label>${label}</label><input type="number" min="3" max="60" data-tdp="${p}" value="${e(v)}"></div>`;
     if (t === 'area') return `<div class="tdf"><label>${label}</label><textarea data-tdp="${p}">${e(v)}</textarea></div>`;
@@ -1079,10 +1171,16 @@
     const b = TT.blocks[tdEd]; if (!b) { tdq('tdFields').innerHTML = ''; return; }
     tdq('tdLabel').value = b.label || ''; tdq('tdLabel').placeholder = TND_TYPES[b.type].name; tdq('tdDur').value = TND_VTYPES.includes(b.type) ? TND_secs(b) : b.dur;
     tdq('tdDur').disabled = TND_VTYPES.includes(b.type); tdq('tdDur').title = TND_VTYPES.includes(b.type) ? 'Dura lo que dura el video' : '';
-    tdq('tdSync').textContent = TND_TYPES[b.type].sync ? '🔗 ' + TND_TYPES[b.type].sync : '';
+    tdPaintSync();
     tdq('tdCopyTo').innerHTML = '<option value="">📋 Copiar a otro perfil…</option>' + TND_PROFS.filter(([k]) => k !== tdProf).map(([k, n, ic]) => `<option value="${k}">${ic} ${n}</option>`).join('');
     tdq('tdFields').innerHTML = TND_TYPES[b.type].f.map(f => tdField(f, b[f[0]], '')).join('') + (b.type === 'champ' ? '<div id="tdChampHint"></div>' : '');
     tdPaintChampHint();
+  }
+  function tdPaintSync() {   // texto de ayuda del bloque (en créditos: cuánto dura según la velocidad elegida)
+    const b = TT && TT.blocks[tdEd]; if (!b) return;
+    let t = TND_TYPES[b.type].sync ? '🔗 ' + TND_TYPES[b.type].sync : '';
+    if (b.type === 'credits') { const R = TND_roll(b); t += ` Con la velocidad elegida, el texto tarda ${Math.round(R.secs)} s en pasar completo y el bloque dura ${TND_secs(b)} s.`; }
+    if (tdq('tdSync').textContent !== t) tdq('tdSync').textContent = t;
   }
   function tdPaintChampHint() {   // campeón que saldrá al aire (se actualiza con el marcador y los penales)
     const h = tdq('tdChampHint'), b = TT && TT.blocks[tdEd]; if (!h || !b || b.type !== 'champ') return;
@@ -1195,6 +1293,7 @@
   }, 300);
   function paint() {
     try { if (TT) { tdPaintCtl(); tdPaintListSoft(); tdPaintChampHint(); const e = tdq('tdScore'); if (e) e.textContent = `${S.team1.name} ${S.team1.score} – ${S.team2.score} ${S.team2.name}`; } } catch (e) { console.error(e); }
+    try { paintLogoGal(); paintPalettes(); } catch (e) { if (!(e instanceof ReferenceError)) console.error(e); }
     try { paintPanel(); }
     catch (e) {
       console.error('panel:', e);
@@ -1205,6 +1304,8 @@
   }
   function paintPanel() {
     $('l1').src = teamLogo(S, L, 1); $('l2').src = teamLogo(S, L, 2);
+    [1, 2].forEach(n => { const im = $('eqL' + n), u = teamLogo(S, L, n); if (im.getAttribute('src') !== u) im.src = u; });
+    document.querySelectorAll('.cats .ctn').forEach(x => { const v = S['team' + x.dataset.n].name; if (x.textContent !== v) x.textContent = v; });
     $('n1').textContent = S.team1.name; $('n2').textContent = S.team2.name;
     $('s1').textContent = S.team1.score; $('s2').textContent = S.team2.score;
     $('startStop').textContent = S.clock.running ? '⏸ Pausar' : '▶ Iniciar';
@@ -1216,10 +1317,10 @@
     $('hgGlass').className = S.holoStyle !== 'solid' ? 'on' : ''; $('hgSolid').className = S.holoStyle === 'solid' ? 'on' : '';
     $('fansTg').className = S.lineupFans !== false ? 'on' : '';
     const chArm = n => typeof CH_ARM !== 'undefined' && CH_ARM && CH_ARM.n === n;
-    [1, 2].forEach(n => $('tChM' + n).className = 'grow ' + (S.show.champ === n ? 'on' : chArm(n) ? 'armed' : 'off'));
+    [1, 2].forEach(n => $('tChM' + n).className = 'grow ' + (S.show.champ === n ? 'on' : 'off'));
     [['tLu', 'Formación'], ['tHg', 'Holograma'], ['tChM', '🏆 Campeón']].forEach(([id, lab]) => [1, 2].forEach(n => {
       const b = $(id + n), name = S['team' + n].name || (n === 1 ? 'Local' : 'Visita');
-      const lb = id === 'tChM' && chArm(n) ? '⚠ ¿Seguro? Toca otra vez' : lab, v = lb + '|' + name;
+      const lb = typeof PV !== 'undefined' && PV && PV.id === id + n ? '👁 Toca otra vez para enviar' : lab, v = lb + '|' + name;
       if (b.dataset.v !== v) { b.dataset.v = v; b.textContent = lb; const t = document.createElement('span'); t.className = 'tn'; t.textContent = name; b.appendChild(t); b.title = lb + ' ' + name; }
     }));
     [1, 2].forEach(n => { const b = $('tCh' + n), v = chArm(n) ? '⚠ ¿Mostrar campeón: ' + S['team' + n].name + '? Toca otra vez' : '🏆 Campeón: ' + S['team' + n].name; if (b.textContent !== v) b.textContent = v; b.className = 'grow ' + (S.show.champ === n ? 'on' : chArm(n) ? 'armed' : 'off'); });
@@ -1233,6 +1334,7 @@
     document.querySelectorAll('[data-hgpos]').forEach(b => b.className = (S.holoPos || 'left') === b.dataset.hgpos ? 'on' : '');
     paintHolo();
     $('tLu1').className = 'grow ' + (S.show.lineup === 1 ? 'on' : 'off'); $('tLu2').className = 'grow ' + (S.show.lineup === 2 ? 'on' : 'off');
+    if (typeof PV !== 'undefined' && PV) $(PV.id).classList.add('pv');
     [1, 2].forEach(n => {
       const t = S['team' + n];
       $('gn' + n).textContent = t.name; $('fn' + n).textContent = t.name;
@@ -1291,12 +1393,49 @@
     (S['team' + t].goals = S['team' + t].goals || []).push({ min: String(Math.max(1, Math.floor(clockMs(S.clock) / 60000)))   /* el minuto que muestra el cronómetro (12:30 → 12') */, name: '' });
     commit();
   });
-  [['tBug', 'bug'], ['tIntro', 'intro'], ['tResult', 'result'], ['tHalf', 'half'], ['tPens', 'pens']].forEach(([id, k]) => $(id).onclick = () => {
-    S.show[k] = !S.show[k];
-    if (S.show[k] && k === 'half') S.show.result = false;   // entretiempo y resultado usan la misma tarjeta
-    if (S.show[k] && k === 'result') S.show.half = false;
-    commit();
-  });
+  // ---- Mostrar en pantalla con pre-visualización ----
+  // 1er toque: el cambio se ve solo en la ventana "Pre-visualización" y el botón queda amarillo (no sale al aire).
+  // 2º toque antes de 10 s: sale al aire. Si no se vuelve a tocar, se cancela solo.
+  const PV_BTN = { tBug: 'bug', tIntro: 'intro', tHalf: 'half', tResult: 'result', tPens: 'pens', tLu1: ['lineup', 1], tLu2: ['lineup', 2], tHg1: ['holo', 1], tHg2: ['holo', 2], tChM1: ['champ', 1], tChM2: ['champ', 2] };
+  const PV_NAME = { bug: 'Marcador', intro: 'Presentación', half: 'Entretiempo', result: 'Resultado', pens: 'Penales', lineup: 'Formación', holo: 'Holograma', champ: 'Campeón' };
+  const PV_MS = 10000;
+  let PV = null;   // { id, at, t }
+  function pvNext(id, cur) {   // cómo quedaría "show" después de tocar ese botón
+    const sh = Object.assign({}, cur), d = PV_BTN[id];
+    if (Array.isArray(d)) { const [k, n] = d; sh[k] = sh[k] === n ? 0 : n; return sh; }
+    sh[d] = !sh[d];
+    if (sh[d] && d === 'half') sh.result = false;   // entretiempo y resultado usan la misma tarjeta
+    if (sh[d] && d === 'result') sh.half = false;
+    return sh;
+  }
+  function pvSend(show) {
+    const w = $('pvf2').contentWindow; if (!w) return;
+    let diff = null;
+    if (show) { diff = {}; for (const k in show) if (show[k] !== S.show[k]) diff[k] = show[k]; }
+    try { w.postMessage({ type: 'pvw', show: diff }, '*'); } catch (e) {}
+  }
+  function pvLabel(id) {
+    const d = PV_BTN[id], k = Array.isArray(d) ? d[0] : d, n = Array.isArray(d) ? d[1] : 0, nx = pvNext(id, S.show);
+    const on = Array.isArray(d) ? nx[k] === n : nx[k];
+    return (on ? 'Mostrar ' : 'Ocultar ') + PV_NAME[k] + (n ? ' · ' + S['team' + n].name : '');
+  }
+  function pvClear() { if (!PV) return; clearTimeout(PV.t); PV = null; pvSend(null); paint(); }
+  function pvPress(id) {
+    const t = Date.now();
+    if (PV && PV.id === id) {
+      if (/^tChM/.test(id) && t - PV.at < 500) return;   // campeón: un doble clic muy rápido no lo saca al aire
+      clearTimeout(PV.t); PV = null; S.show = pvNext(id, S.show); CH_ARM = null; pvSend(null); commit(); return;
+    }
+    if (PV) clearTimeout(PV.t);
+    PV = { id, at: t, t: setTimeout(() => { PV = null; pvSend(null); paint(); }, PV_MS) };
+    pvSend(pvNext(id, S.show)); paint();
+  }
+  Object.keys(PV_BTN).forEach(id => $(id).onclick = () => pvPress(id));
+  setInterval(() => {   // cuenta regresiva en la pre-visualización
+    const tg = $('pvwTag'); if (!tg) return;
+    const v = PV ? `👁 ${pvLabel(PV.id)} · toca el botón otra vez para enviarlo (${Math.max(0, Math.ceil((PV.at + PV_MS - Date.now()) / 1000))} s)` : '';
+    if (tg.textContent !== v) tg.textContent = v; tg.classList.toggle('on', !!PV);
+  }, 250);
   document.querySelectorAll('[data-card]').forEach(b => b.onclick = () => {
     const [n, c, d] = b.dataset.card.split(','); const t = S['team' + n];
     t[c] = Math.max(0, (t[c] || 0) + Number(d));
@@ -1310,7 +1449,6 @@
       const up = $('ro' + n).value.toLocaleUpperCase('es-CL');
       if (up !== $('ro' + n).value) { $('ro' + n).value = up; S['team' + n].roster = up; commit(); }
     };
-    $('tLu' + n).onclick = () => { S.show.lineup = S.show.lineup === n ? 0 : n; commit(); };
   });
   document.querySelectorAll('[data-gadd]').forEach(b => b.onclick = () => { const t = S['team' + b.dataset.gadd]; (t.goals = t.goals || []).push({ min: '', name: '' }); commit(); });
   document.querySelectorAll('[data-lsave]').forEach(b => b.onclick = () => {
@@ -1409,8 +1547,13 @@
 
   // ---- cuerpo técnico ----
   const CTK = 'CT§', XIK = 'XI§';   // prefijos en la biblioteca: cuerpo técnico / once y suplentes   // prefijo en la biblioteca para listas de cuerpo técnico
+  // Cada equipo del holograma ocupa varias celdas (una por categoría): "hgCol(n)" las trata como un solo bloque
+  function hgCol(n) {
+    const cells = () => document.querySelectorAll(`[data-hg="${n}"]`);
+    return { dataset: { hg: String(n) }, querySelector: q => { for (const c of cells()) { const e = c.querySelector(q); if (e) return e; } return null; }, contains: el => [...cells()].some(c => c.contains(el)) };
+  }
   function paintStaff(n, col, force) {
-    col = col || document.querySelector(`[data-hg="${n}"]`);
+    col = col || hgCol(n);
     const H = holoOf(n), ta = col.querySelector('.cttext'), SF = col.querySelector('.hgstaff');
     if (document.activeElement !== ta) ta.value = staffText(H.staff);
     const sel = col.querySelector('[data-ctlib]'), cur = sel.value, tn = S['team' + n].name;
@@ -1436,7 +1579,7 @@
       row.append(a, b, d); SF.appendChild(row);
     });
   }
-  document.querySelectorAll('[data-hg]').forEach(col => {
+  [1, 2].map(hgCol).forEach(col => {
     const n = +col.dataset.hg, ta = col.querySelector('.cttext');
     ta.oninput = () => { holoOf(n).staff = parseStaff(ta.value); publish(); paintStaff(n, col, true); };
     ta.onchange = () => { ta.value = staffText(holoOf(n).staff); };
@@ -1444,7 +1587,7 @@
       const H = holoOf(n), b = e.currentTarget;
       if (!H.staff.length) return toast('Primero pega o agrega el cuerpo técnico');
       LIB[CTK + S['team' + n].name] = staffText(H.staff); if (conn) conn.publishRosters(LIB); paint();
-      b.textContent = '✔ Guardado'; setTimeout(() => b.textContent = '💾 Guardar cuerpo técnico', 1500);
+      b.textContent = '✔ Guardado'; setTimeout(() => b.textContent = '💾 Guardar', 1500);
     };
     col.querySelector('[data-ctload]').onclick = () => {
       const name = col.querySelector('[data-ctlib]').value;
@@ -1461,8 +1604,33 @@
     return t.holo;
   }
   function inp(val, ph, style, list) { const i = document.createElement('input'); i.type = 'text'; i.value = val ?? ''; i.placeholder = ph; if (style) i.style.cssText = style; if (list) i.setAttribute('list', list); return i; }
+  // Orden de las filas del holograma (también ordena las categorías del panel en el mismo orden)
+  function paintHoloRows() {
+    const rows = holoRows(S), box = $('hgRowsCfg'), cats = $('hgCats'); if (!box) return;
+    const key = JSON.stringify(rows);
+    if (box.dataset.k !== key) {
+      box.dataset.k = key;
+      box.innerHTML = rows.map((r, i) => `<div class="hr${r.on ? '' : ' off'}" data-k="${r.k}"><b>${i + 1}</b><span>${HOLO_ROWS.find(h => h[0] === r.k)[1]}</span>
+        <label title="Mostrar esta fila en pantalla"><input type="checkbox" data-hron="${r.k}" ${r.on ? 'checked' : ''}>visible</label>
+        <button data-hrmv="${r.k},-1" ${i ? '' : 'disabled'} title="Subir">↑</button><button data-hrmv="${r.k},1" ${i < rows.length - 1 ? '' : 'disabled'} title="Bajar">↓</button></div>`).join('');
+      rows.forEach(r => { const c = cats.querySelector(`[data-hgrow="${r.k}"]`); if (c) { cats.appendChild(c); c.classList.toggle('off', !r.on); } });
+    }
+  }
+  $('hgRowsCfg').addEventListener('click', e => {
+    const b = e.target.closest('[data-hrmv]'); if (!b) return;
+    const [k, d] = b.dataset.hrmv.split(','), rows = holoRows(S), i = rows.findIndex(r => r.k === k), j = i + +d;
+    if (i < 0 || j < 0 || j >= rows.length) return;
+    [rows[i], rows[j]] = [rows[j], rows[i]]; S.holoRows = rows; commit();
+  });
+  $('hgRowsCfg').addEventListener('change', e => {
+    const k = e.target.dataset.hron; if (!k) return;
+    const rows = holoRows(S); rows.find(r => r.k === k).on = e.target.checked;
+    if (!rows.some(r => r.on)) { e.target.checked = true; return toast('Debe quedar al menos una fila visible'); }
+    S.holoRows = rows; commit();
+  });
   function paintHolo(force) {
-    document.querySelectorAll('[data-hg]').forEach(col => {
+    paintHoloRows();
+    [1, 2].map(hgCol).forEach(col => {
       const n = +col.dataset.hg, H = holoOf(n);
       col.querySelector('.hgname').textContent = S['team' + n].name;
       if (!force && col.contains(document.activeElement)) return;   // no redibujar mientras se escribe
@@ -1489,18 +1657,17 @@
         d.onclick = () => { holoOf(n).scorers.splice(i, 1); commit(); paintHolo(true); };
         row.append(a, b, d); SC.appendChild(row);
       });
-      col.querySelector('[data-hgadd="scorers"]').disabled = H.scorers.length >= 3;
+      col.querySelector('[data-hgadd="scorers"]').disabled = H.scorers.length >= 5;
       paintStaff(n, col);
     });
   }
   document.querySelectorAll('[data-hgadd]').forEach(b => b.onclick = () => {
     const n = +b.closest('[data-hg]').dataset.hg, H = holoOf(n), k = b.dataset.hgadd;
-    if (k === 'scorers') { if (H.scorers.length < 3) H.scorers.push({ name: '', goals: '' }); }
+    if (k === 'scorers') { if (H.scorers.length < 5) H.scorers.push({ name: '', goals: '' }); }
     else H.staff.push({ role: '', name: '' });
     commit(); paintHolo(true);
     const box = b.previousElementSibling, last = box.lastElementChild; if (last) last.querySelector('input').focus();
   });
-  [1, 2].forEach(n => $('tHg' + n).onclick = () => { S.show.holo = S.show.holo === n ? 0 : n; commit(); });
   $('hpOn').onclick = () => { S.holoPlayer = true; commit(); };
   $('hpOff').onclick = () => { S.holoPlayer = false; commit(); };
   $('hgGlass').onclick = () => { S.holoStyle = 'glass'; commit(); };
@@ -1521,7 +1688,7 @@
     CH_ARM = { n, at: t }; paint();
     setTimeout(() => { if (CH_ARM && CH_ARM.at === t) { CH_ARM = null; paint(); } }, 4000);
   }
-  [1, 2].forEach(n => $('tCh' + n).onclick = $('tChM' + n).onclick = () => champClick(n));
+  [1, 2].forEach(n => $('tCh' + n).onclick = () => champClick(n));   // los de "Mostrar en pantalla" usan la pre-visualización
   $('fansTg').onclick = () => { S.lineupFans = S.lineupFans === false; commit(); };
   document.querySelectorAll('[data-kit]').forEach(x => x.onchange = () => { S['team' + x.dataset.kit].kit = x.value; commit(); });
   document.querySelectorAll('[data-lumode]').forEach(b => b.onclick = () => { S.lineupMode = b.dataset.lumode; commit(); });
@@ -1649,11 +1816,12 @@
 
   // ---- textos, logos, colores ----
   document.querySelectorAll('[data-f]').forEach(i => i.oninput = () => { set(S, i.dataset.f, i.value); paint(); publish(); });
-  document.querySelectorAll('[data-c]').forEach(i => i.oninput = () => { S.colors[i.dataset.c] = i.value; publish(); });
+  document.querySelectorAll('[data-c]').forEach(i => i.oninput = () => { S.colors[i.dataset.c] = i.value; publish(); paintPalettes(); });
   document.querySelectorAll('[data-logo]').forEach(sel => sel.onchange = () => { if (sel.value !== '__custom') { L[lkey(sel.dataset.logo)] = sel.value; commitLogos(); } });
   function lkey(k) { return k === 'team1' ? logoKey(S, 1) : k === 'team2' ? logoKey(S, 2) : k; }
   document.querySelectorAll('[data-up]').forEach(inp => inp.onchange = () => {
     const f = inp.files[0]; if (!f) return;
+    if (inp.dataset.up === 'league') { lgUpload(f); inp.value = ''; return; }
     const img = new Image();
     img.onload = () => {
       const k = Math.min(1, 300 / Math.max(img.width, img.height));
@@ -1669,7 +1837,105 @@
     [S.team1, S.team2] = [S.team2, S.team1]; [S.pens.t1, S.pens.t2] = [S.pens.t2, S.pens.t1];
     commit();   // un solo mensaje: nombre y logo no pueden quedar desfasados
   };
-  $('resetAll').onclick = e => confirmClick(e.currentTarget, () => { S = withDefaults(); L = Object.assign({}, DEFAULT_LOGOS); commit(); commitLogos(); });
+  $('resetAll').onclick = e => confirmClick(e.currentTarget, () => {   // los logos subidos y las paletas propias se conservan
+    const lib = L.lib, pals = S.palettes; S = withDefaults(); if (pals) S.palettes = pals; L = Object.assign({}, DEFAULT_LOGOS); if (lib) L.lib = lib; commit(); commitLogos();
+  });
+
+  // ---- logos del torneo: galería (hasta 15 propios + los de fábrica); borde verde = el que está en pantalla ----
+  const LG_MAX = 15;
+  const lgLib = () => Array.isArray(L.lib) ? L.lib : (L.lib = []);
+  function lgUpload(f) {
+    if (lgLib().length >= LG_MAX) return toast('Ya tienes 15 logos: borra uno para subir otro');
+    const img = new Image();
+    img.onload = () => {   // 240 px en WebP (liviano para los servidores; mantiene la transparencia)
+      const k = Math.min(1, 240 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      let u = cv.toDataURL('image/webp', .9); if (!u.startsWith('data:image/webp')) u = cv.toDataURL('image/png');
+      lgLib().push({ id: 'lg' + Date.now().toString(36), n: (f.name || 'Logo').replace(/\.[^.]+$/, '').slice(0, 30), src: u });
+      L.league = u; commitLogos(); URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => toast('No se pudo leer esa imagen');
+    img.src = URL.createObjectURL(f);
+  }
+  function paintLogoGal() {
+    const g = $('lgGal'); if (!g) return;
+    const lib = lgLib(), cur = L.league || '', items = PRESETS.map(([n, p]) => ({ n, src: p, pre: true })).concat(lib);
+    if (cur && !items.some(x => x.src === cur)) items.unshift({ n: 'Logo actual', src: cur, cur: true });
+    const key = items.map(x => (x.id || x.n) + (x.src === cur ? '*' : '') + x.src.length).join('|') + lib.length;
+    if (g.dataset.k === key) return; g.dataset.k = key;
+    g.innerHTML = items.map((x, i) => `<div class="lg${x.src === cur ? ' on' : ''}" data-lgi="${i}" title="${TND_esc(x.n)}"><img alt="" src="${TND_esc(x.src)}">${x.pre ? `<small>${TND_esc(x.n)}</small>` : `<button class="x" data-lgdel="${i}" title="Quitar">✕</button>`}</div>`).join('')
+      + `<label class="lg lgadd${lib.length >= LG_MAX ? ' dis' : ''}"><b>＋</b>Subir logo<input type="file" accept="image/*" data-up="league" ${lib.length >= LG_MAX ? 'disabled' : ''}></label>`;
+    g._items = items;
+    $('lgCnt').textContent = `${lib.length} / ${LG_MAX} propios`;
+    const up = g.querySelector('[data-up="league"]'); up.onchange = () => { const f = up.files[0]; if (f) lgUpload(f); up.value = ''; };
+  }
+  $('lgGal').addEventListener('click', e => {
+    const g = $('lgGal'), d = e.target.closest('[data-lgdel]');
+    if (d) {
+      e.stopPropagation(); const x = g._items[+d.dataset.lgdel]; if (!x) return;
+      return confirmClick(d, () => {
+        if (x.id) L.lib = lgLib().filter(y => y.id !== x.id);
+        if (L.league === x.src) L.league = DEFAULT_LOGOS.league;
+        commitLogos();
+      });
+    }
+    const t = e.target.closest('[data-lgi]'); if (!t) return;
+    const x = g._items[+t.dataset.lgi]; if (x && L.league !== x.src) { L.league = x.src; commitLogos(); }
+  });
+
+  // ---- paletas de colores: ARFA (la original) + 20 más + las que guarde el usuario ----
+  const PALETTES = [
+    ['ARFA', '#0E4F22', '#082812', '#F9DF19'], ['Azul real y oro', '#1B3F93', '#0B1D4A', '#F2C230'], ['Rojo fuego', '#B3141C', '#5E0A0E', '#FFD23F'],
+    ['Noche neón', '#1A1446', '#0A0722', '#00F0FF'], ['Morado imperial', '#4B1D8F', '#22093F', '#FFB627'], ['Esmeralda', '#00875A', '#003D29', '#FFFFFF'],
+    ['Atardecer', '#D9480F', '#6B1F05', '#FFE066'], ['Caribe', '#00838F', '#003840', '#FFD166'], ['Grafito y lima', '#2B2F36', '#121417', '#B6FF3B'],
+    ['Vino y dorado', '#7A1230', '#3A0716', '#F4C95D'], ['Celeste cielo', '#1E88E5', '#0D3C70', '#FFE14D'], ['Bosque y naranja', '#1F5130', '#0C2414', '#FF8C2B'],
+    ['Negro y oro', '#1C1C1C', '#0A0A0A', '#D4AF37'], ['Fucsia eléctrico', '#C2185B', '#5C0A2B', '#00E5FF'], ['Océano', '#0B3C5D', '#041C2C', '#3DDCFF'],
+    ['Chile', '#D52B1E', '#0039A6', '#FFFFFF'], ['Verde lima', '#2E7D32', '#123617', '#E6FF00'], ['Púrpura y turquesa', '#5B2C83', '#2A1240', '#2DE1C2'],
+    ['Acero y rojo', '#37474F', '#1A2327', '#FF3D3D'], ['Café y crema', '#6D4C41', '#3E2723', '#FFCC80'], ['Cobalto y naranja', '#0047AB', '#001F4D', '#FF8F1F']
+  ].map(([n, main, dark, accent]) => ({ n, main, dark, accent, pre: true }));
+  const palAll = () => PALETTES.concat((S.palettes || []).map(p => Object.assign({}, p, { pre: false })));
+  const sameCol = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+  const palIsCur = p => sameCol(p.main, S.colors.main) && sameCol(p.dark, S.colors.dark) && sameCol(p.accent, S.colors.accent);
+  function applyPalette(p) {
+    const old = Object.assign({}, S.colors), map = {};
+    const put = (o, n) => { if (o) map[String(o).toLowerCase()] = n; };
+    put(old.main, p.main); put(old.dark, p.dark); put(old.accent, p.accent);
+    S.colors = { main: p.main, dark: p.dark, accent: p.accent }; S.palette = p.n;
+    if (TT) {   // la tanda también cambia: sus colores generales y los colores de bloque que seguían la paleta anterior
+      put(TT.g.main, p.main); put(TT.g.dark, p.dark); put(TT.g.acc, p.accent);
+      TT.g.main = p.main; TT.g.dark = p.dark; TT.g.acc = p.accent;
+      const fix = b => { for (const f of (TND_TYPES[b.type] || { f: [] }).f) if (f[2] === 'color' && b[f[0]] && map[String(b[f[0]]).toLowerCase()]) b[f[0]] = map[String(b[f[0]]).toLowerCase()]; };
+      for (const k in TT.profiles) (TT.profiles[k].blocks || []).forEach(fix);
+      (TT.blocks || []).forEach(fix);
+      tdPublish();
+    }
+    commit();
+  }
+  function paintPalettes() {
+    const g = $('palGrid'); if (!g) return;
+    const all = palAll(), key = JSON.stringify([all, S.colors]);
+    if (g.dataset.k === key) return; g.dataset.k = key;
+    g.innerHTML = all.map((p, i) => `<button class="pal${palIsCur(p) ? ' on' : ''}" data-pal="${i}" title="Usar la paleta ${TND_esc(p.n)}"><div class="sw"><i style="background:${p.main}"></i><i style="background:${p.dark}"></i><i style="background:${p.accent}"></i></div>${TND_esc(p.n)}${p.pre ? '' : '<small>propia</small>'}${p.pre ? '' : `<span class="x" data-paldel="${i}" role="button" title="Borrar paleta">✕</span>`}</button>`).join('');
+    g._all = all;
+    const cur = all.find(palIsCur); const sm = $('sum-colores'); if (sm) sm.textContent = cur ? 'Paleta: ' + cur.n : 'Colores personalizados';
+  }
+  $('palGrid').addEventListener('click', e => {
+    const g = $('palGrid'), d = e.target.closest('[data-paldel]');
+    if (d) { e.stopPropagation(); const p = g._all[+d.dataset.paldel]; S.palettes = (S.palettes || []).filter(x => x.n !== p.n); commit(); return; }
+    const b = e.target.closest('[data-pal]'); if (!b) return;
+    const p = g._all[+b.dataset.pal]; if (p && !palIsCur(p)) applyPalette(p);
+  });
+  $('palSave').onclick = () => {
+    let n = $('palName').value.trim().toLocaleUpperCase('es-CL').slice(0, 24);
+    if (!n) { $('palName').focus(); return toast('Escribe un nombre para la paleta'); }
+    if (PALETTES.some(p => p.n.toLocaleUpperCase('es-CL') === n)) n += ' (PROPIA)';
+    const pals = (S.palettes || []).filter(p => p.n !== n);
+    if (pals.length >= 20) return toast('Puedes guardar hasta 20 paletas propias');
+    pals.push({ n, main: S.colors.main, dark: S.colors.dark, accent: S.colors.accent }); S.palettes = pals; S.palette = n;
+    $('palName').value = ''; commit(); toast('Paleta guardada: ' + n, true);
+  };
+  paintLogoGal(); paintPalettes();
 
   // ======================= MÚSICA DE FONDO =======================
   // El panel solo guarda en el estado qué suena y desde cuándo; el overlay de OBS reproduce.
@@ -1872,7 +2138,7 @@
     toast('Todo reenviado a OBS'); cxPaint();
   };
   setInterval(() => { try { cxPaint(); } catch (e) {} }, 500);
-  if (new URLSearchParams(location.search).has('debug')) { window.__S = () => S; window.__commit = commit; window.__TT = () => TT; }   // solo para pruebas
+  if (new URLSearchParams(location.search).has('debug')) { window.__S = () => S; window.__commit = commit; window.__TT = () => TT; window.__L = () => L; window.__LIB = () => LIB; }   // solo para pruebas
   setInterval(() => {
     if (!S) return;
     const m = muM();
@@ -1888,8 +2154,7 @@
     try { muPaintProg(); muPaintSt(); } catch (e) {}
   }, 250);
 
-  const pv = $('pv'), fr = $('pvf');
-  new ResizeObserver(() => fr.style.transform = `scale(${pv.clientWidth / 1920})`).observe(pv);
+  [['pv', 'pvf'], ['pv2', 'pvf2']].forEach(([a, b]) => { const pv = $(a), fr = $(b); new ResizeObserver(() => fr.style.transform = `scale(${pv.clientWidth / 1920})`).observe(pv); });
   paint();
 }
 </script>

@@ -5,7 +5,7 @@
 <title>Overlay – Marcador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,700;0,800;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tanda.css?v=20261204-21">
+<link rel="stylesheet" href="tanda.css?v=20261204-22">
 <style>
   :root { --main:#0E4F22; --dark:#082812; --accent:#F9DF19; --ink:#0f0f0f; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -376,6 +376,15 @@
   #hg .hg-st b { display:block; font-size:38px; font-weight:800; line-height:1.1; }
   #hg .hg-st span { font-size:15px; font-weight:700; letter-spacing:2px; color:var(--hl); }
   #hg .hg-two { display:grid; grid-template-columns:1fr 1fr; gap:22px; padding:4px 36px 26px; }
+  /* filas del holograma en el orden elegido en el panel */
+  #hg .hg-sec { padding:0 0 4px; } #hg .hg-sec:last-child { padding-bottom:24px; }
+  #hg .hg-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 26px; padding:0 36px; }
+  #hg .hg-grid .hg-li.st { flex-direction:column; align-items:flex-start; gap:0; }
+  #hg .hg-grid .hg-li.st .rl { width:auto; font-size:13px; } #hg .hg-grid .hg-li.st .nm { flex:none; width:100%; }
+  #hg .hg-grid .hg-empty { grid-column:1 / -1; }
+  #hg.tight .hg-hd { padding:14px 36px 10px; } #hg.tight .hg-hd img { width:84px; height:84px; } #hg.tight .hg-nm { font-size:40px; }
+  #hg.tight .hg-h { padding:6px 36px 2px; font-size:15px; } #hg.tight .hg-rw { padding:3px 14px; } #hg.tight .hg-sc { font-size:26px; } #hg.tight .hg-rv { font-size:21px; }
+  #hg.tight .hg-li { padding:3px 4px; font-size:19px; }
   #hg .hg-li { display:flex; align-items:center; gap:12px; border-bottom:1px solid rgba(95,227,255,.22); padding:6px 4px; font-size:22px; font-weight:700; }
   #hg .hg-li .nm { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #hg .hg-li .v { font-size:20px; font-weight:800; color:var(--accent); text-shadow:0 0 8px var(--accent); white-space:nowrap; }
@@ -473,13 +482,7 @@
     <div class="hg-fw"><div class="hg-panel">
       <div class="hg-scan"></div><i class="hg-c c1"></i><i class="hg-c c2"></i><i class="hg-c c3"></i><i class="hg-c c4"></i>
       <div class="hg-hd hg-rev" style="animation-delay:1.3s"><img id="hgLogo" alt=""><div><div class="hg-nm" id="hgName"></div><div class="hg-tt" id="hgSub"></div></div><div class="hg-badge">FINALISTA</div></div>
-      <div class="hg-h hg-rev" style="animation-delay:1.45s">CAMINO A LA FINAL</div>
-      <div class="hg-path" id="hgPath"></div>
-      <div class="hg-stats hg-rev" id="hgStats" style="animation-delay:2s"></div>
-      <div class="hg-two hg-rev" style="animation-delay:2.2s">
-        <div><div class="hg-h" style="padding:6px 0 2px">GOLEADORES</div><div id="hgScorers"></div></div>
-        <div><div class="hg-h" style="padding:6px 0 2px">CUERPO TÉCNICO</div><div id="hgStaff"></div></div>
-      </div>
+      <div id="hgRows"></div>
     </div></div>
   </div>
 
@@ -520,9 +523,9 @@
 <div id="np"><div class="disc">♪</div><div class="tx"><small>AHORA SUENA</small><b id="npName"></b></div><div class="eq" id="npEq"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261204-21"></script>
-<script src="tanda.js?v=20261204-21"></script>
-<script src="musica.js?v=20261204-21"></script>
+<script src="state.js?v=20261204-22"></script>
+<script src="tanda.js?v=20261204-22"></script>
+<script src="musica.js?v=20261204-22"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -553,7 +556,7 @@
     const box = $('tblocks'); if (!box) return;
     if (!T) { box.innerHTML = ''; tTarget = tOn = false; $('tanda').classList.add('off'); return; }
     const st = $('tanda').style, wp = $('wipe').style;
-    for (const [k, v] of [['--main', T.g.main], ['--dark', T.g.dark], ['--acc', T.g.acc]]) { st.setProperty(k, v); wp.setProperty(k, v); }
+    for (const [k, v] of TND_vars(T.g)) { st.setProperty(k, v); wp.setProperty(k, v); }   // la paleta afecta a toda la tanda
     $('twm').src = T.g.wm || ''; $('twm').style.display = T.g.wm ? '' : 'none';
     const onId = tIdx >= 0 && box.children[tIdx] ? box.children[tIdx].dataset.id : '';
     box.innerHTML = T.blocks.map((b, i) => `<div class="blk k-${b.type}" id="tb-${i}" data-id="${b.id}"></div>`).join('');
@@ -1095,21 +1098,31 @@ function fanSVG(f, k, crest) {
   if (VERDE) document.body.classList.add('verde');
   let hgTeam = 0, hgTimer;
   function fillHolo(n) {
-    requestAnimationFrame(() => { const pn = document.querySelector('#hg .hg-panel'); if (pn) pn.style.setProperty('--ph', pn.offsetHeight + 'px'); });
+    requestAnimationFrame(() => {   // si no cabe en pantalla, se compacta
+      const el = $('hg'), pn = el.querySelector('.hg-panel'); if (!pn) return;
+      el.classList.remove('tight'); if (pn.offsetHeight > 860) el.classList.add('tight');
+      pn.style.setProperty('--ph', pn.offsetHeight + 'px');
+    });
     const t = S['team' + n], H = t.holo || { path: [], scorers: [], staff: [] };
     $('hgLogo').src = teamLogo(S, L, n); $('hgName').textContent = t.name;
     $('hgSub').textContent = [S.introTitle, S.introSub].filter(Boolean).join(' · ');
+    // filas en el orden elegido en el panel (Pre-partido → Holograma → Orden de las filas); las apagadas no se muestran
     const rows = (H.path || []).filter(r => (r.rival || '').trim() || r.gf !== '' || r.gc !== '');
-    $('hgPath').innerHTML = rows.length ? rows.map((r, i) => {
-      const pen = (r.pen || '').trim();
-      return `<div class="hg-rw hg-rev" style="animation-delay:${1.55 + i * .15}s"><div class="hg-rd">${esc(r.round || '')}</div><div class="hg-rv">${esc((r.rival || '').toLocaleUpperCase('es-CL'))}</div><div class="hg-sc">${esc(r.gf === '' ? '-' : r.gf)} - ${esc(r.gc === '' ? '-' : r.gc)}</div><div class="hg-rs ${pen ? 'pen' : ''}">${pen ? 'PEN ' + esc(pen) : 'GANÓ'}</div></div>`;
-    }).join('') : '<div class="hg-empty">Carga los resultados en el panel (sección Holograma)</div>';
-    const st = holoStats(H.path);
-    $('hgStats').innerHTML = [['PJ', st.pj], ['GF', st.gf], ['GC', st.gc], ['DIF', st.dif], ['VALLAS', st.vallas]].map(([k, v]) => `<div class="hg-st"><b>${esc(v)}</b><span>${k}</span></div>`).join('');
-    const sc = (H.scorers || []).filter(x => (x.name || '').trim()).slice(0, 3);
-    $('hgScorers').innerHTML = sc.length ? sc.map(x => `<div class="hg-li">⚽ <span class="nm">${esc(x.name.toLocaleUpperCase('es-CL'))}</span><span class="v">${esc(x.goals || 0)} ${+x.goals === 1 ? 'GOL' : 'GOLES'}</span></div>`).join('') : '<div class="hg-empty">Sin goleadores cargados</div>';
+    const sc = (H.scorers || []).filter(x => (x.name || '').trim()).slice(0, 5);
     const sf = (H.staff || []).filter(x => (x.name || '').trim());
-    $('hgStaff').innerHTML = sf.length ? sf.map(x => `<div class="hg-li"><span class="rl">${esc((x.role || '').toLocaleUpperCase('es-CL'))}</span><span class="nm">${esc(x.name.toLocaleUpperCase('es-CL'))}</span></div>`).join('') : '<div class="hg-empty">Sin cuerpo técnico cargado</div>';
+    let d = 1.45;
+    const SEC = {
+      path: () => `<div class="hg-h">CAMINO A LA FINAL</div><div class="hg-path" id="hgPath">${rows.length ? rows.map((r, i) => {
+        const pen = (r.pen || '').trim();
+        return `<div class="hg-rw hg-rev" style="animation-delay:${(d + .1 + i * .15).toFixed(2)}s"><div class="hg-rd">${esc(r.round || '')}</div><div class="hg-rv">${esc((r.rival || '').toLocaleUpperCase('es-CL'))}</div><div class="hg-sc">${esc(r.gf === '' ? '-' : r.gf)} - ${esc(r.gc === '' ? '-' : r.gc)}</div><div class="hg-rs ${pen ? 'pen' : ''}">${pen ? 'PEN ' + esc(pen) : 'GANÓ'}</div></div>`;
+      }).join('') : '<div class="hg-empty">Carga los resultados en el panel (sección Holograma)</div>'}</div>`,
+      scorers: () => `<div class="hg-h">GOLEADORES</div><div class="hg-grid" id="hgScorers">${sc.length ? sc.map(x => `<div class="hg-li">⚽ <span class="nm">${esc(x.name.toLocaleUpperCase('es-CL'))}</span><span class="v">${esc(x.goals || 0)} ${+x.goals === 1 ? 'GOL' : 'GOLES'}</span></div>`).join('') : '<div class="hg-empty">Sin goleadores cargados</div>'}</div>`,
+      staff: () => `<div class="hg-h">CUERPO TÉCNICO</div><div class="hg-grid" id="hgStaff">${sf.length ? sf.map(x => `<div class="hg-li st"><span class="rl">${esc((x.role || '').toLocaleUpperCase('es-CL'))}</span><span class="nm">${esc(x.name.toLocaleUpperCase('es-CL'))}</span></div>`).join('') : '<div class="hg-empty">Sin cuerpo técnico cargado</div>'}</div>`
+    };
+    $('hgRows').innerHTML = holoRows(S).filter(r => r.on).map(r => {
+      const h = `<div class="hg-sec hg-rev" data-row="${r.k}" style="animation-delay:${d.toFixed(2)}s">${SEC[r.k]()}</div>`;
+      d += r.k === 'path' ? .3 + rows.length * .15 : .35; return h;
+    }).join('');
   }
   // ---------- jugador 3D junto al holograma (módulo aparte, se carga solo al usarlo) ----------
   let p3dW = { team: 0 }, p3dLoad = null;
@@ -1166,8 +1179,17 @@ function fanSVG(f, k, crest) {
   const room = roomFromUrl();
   paintLogos();
   if (!room) $('nosala').classList.remove('hidden');
+  // Pre-visualización del panel (?pvw): muestra el estado en vivo + el cambio que se está por enviar (llega por postMessage)
+  const PVW = new URLSearchParams(location.search).has('pvw');
+  let PVW_OV = null, LIVE_S = null;
+  const pvwMerge = s => !PVW_OV ? s : Object.assign({}, s, { show: Object.assign({}, s.show, PVW_OV) });
+  if (PVW) addEventListener('message', e => {
+    if (!e.data || e.data.type !== 'pvw') return;
+    PVW_OV = e.data.show && Object.keys(e.data.show).length ? e.data.show : null;
+    if (LIVE_S) { S = pvwMerge(LIVE_S); render(true); }
+  });
   const conn = room ? connectRoom(room, {
-    onState: (s, retained) => { S = s; render(!retained); musApply(); },
+    onState: (s, retained) => { LIVE_S = s; S = PVW ? pvwMerge(s) : s; render(!retained); musApply(); },
     onLogos: l => { L = l; paintLogos(); if (S && S.show.lineup) paintLineup(S.show.lineup); if (S && S.show.holo && hgTeam) fillHolo(hgTeam); if (S) { try { syncPlayer(); } catch (e) { console.warn(e); } } },
     onTanda: t => { try { tandaSet(t); } catch (e) { console.error('tanda:', e); } },
     onStatus: (t, ok) => { if (new URLSearchParams(location.search).has('debug')) console.log('MQTT:', t); if (ok) musReport(true); },

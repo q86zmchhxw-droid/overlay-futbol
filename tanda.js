@@ -18,13 +18,13 @@ const TND_TYPES = {
   fulltime: { name: 'Final del partido', sync: 'Resultado, escudos y penales desde el marcador.', f: [['title', 'Título', 'text'], ['sub', 'Texto inferior', 'text']] },
   mvp:   { name: 'Figura del partido', f: [['title', 'Título', 'text'], ['team', 'Equipo', 'sel', [['1', 'Equipo 1'], ['2', 'Equipo 2']]], ['num', 'Número', 'text'], ['player', 'Jugador', 'text'], ['note', 'Detalle (opcional)', 'text'], ['photo', 'Foto (opcional)', 'img']] },
   champ: { name: 'Campeón', sync: 'Muestra el banner de campeón (cinta, hinchas y fuegos artificiales) con los colores del equipo. En automático, el campeón sale del marcador y, si hay empate, de los penales.', f: [['team', 'Equipo campeón', 'sel', [['auto', 'Automático: el ganador según el marcador y los penales'], ['1', 'Equipo 1'], ['2', 'Equipo 2']]], ['info', 'Bajo la cinta', 'sel', [['full', 'Nombre del campeón y resultado'], ['name', 'Solo el nombre del campeón'], ['none', 'Nada (solo la cinta)']]]] },
-  credits: { name: 'Créditos de la transmisión', f: [['title', 'Título', 'text'], ['lines', 'Créditos · una por línea: cargo | nombre', 'area'], ['logo', 'Logo', 'img']] },
+  credits: { name: 'Créditos de la transmisión', sync: 'La velocidad define cuánto dura el desplazamiento: el bloque dura lo necesario para que pasen todos los créditos.', f: [['title', 'Título', 'text'], ['lines', 'Créditos · una por línea: cargo | nombre', 'area'], ['speed', 'Velocidad del texto', 'sel', [['mlenta', '🐢 Muy lenta'], ['lenta', 'Lenta'], ['normal', 'Normal'], ['rapida', '🐇 Rápida']]], ['logo', 'Logo', 'img']] },
   bye:   { name: 'Cortina de despedida', f: [['title', 'Título', 'text'], ['sub', 'Texto inferior', 'text'], ['logo', 'Logo', 'img'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text']] },
   res:   { name: 'Resumen del partido', sync: 'Nombres, escudos, marcador, goles y tarjetas se toman del marcador global.', f: [['head', 'Encabezado', 'text'], ['gl', 'Título de goles', 'text'], ['cl', 'Título de tarjetas', 'text']] },
-  pres:  { name: 'Presentado por', f: [['lead', 'Texto superior', 'text'], ['logo', 'Logo del auspiciador', 'img'], ['icon', 'Ícono si no hay logo (emoji)', 'text'], ['name', 'Nombre (Enter = 2ª línea)', 'area'], ['slogan', 'Lema', 'text'], ['info', 'Dirección / info', 'text'], ['col', 'Color del nombre', 'color'], ['icol', 'Color del círculo del ícono', 'color'], ['card', 'Color de la tarjeta', 'color']] },
-  avA:   { name: 'Aviso pantalla completa', f: [['brand', 'Negocio', 'text'], ['img', 'Foto del producto', 'img'], ['icon', 'Ícono si no hay foto (emoji)', 'text'], ['head', 'Título (Enter = 2ª línea)', 'area'], ['desc', 'Descripción', 'text'], ['pTop', 'Texto sobre el precio', 'text'], ['price', 'Precio u oferta', 'text'], ['pBot', 'Texto bajo el precio', 'text'], ['phone', 'Teléfono', 'text'], ['addr', 'Dirección', 'text'], ['circ', 'Color del círculo', 'color'], ['tag', 'Color del sello', 'color'], ['bar', 'Color de la barra inferior', 'color']] },
-  avB:   { name: 'Aviso marco en L', f: [['logo', 'Logo', 'img'], ['icon', 'Ícono si no hay logo (emoji)', 'text'], ['name', 'Nombre (Enter = 2ª línea)', 'area'], ['slogan', 'Lema', 'text'], ['offers', 'Ofertas que rotan · una por línea: texto | destacado | texto chico', 'area'], ['ticker', 'Cinta inferior (separa con ·)', 'text'], ['contact', 'Contacto', 'text'], ['col', 'Color del marco', 'color'], ['col2', 'Color del marco (degradado)', 'color']] },
-  avC:   { name: 'Muro de auspiciadores', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['items', 'Auspiciadores (hasta 9)', 'list', [['img', 'Logo', 'img'], ['icon', 'Ícono (emoji)', 'text'], ['name', 'Nombre', 'text'], ['cat', 'Rubro', 'text']], 9]] },
+  pres:  { name: 'Presentado por', f: [['lead', 'Texto superior', 'text'], ['logo', 'Logo del auspiciador', 'img'], ['icon', 'Ícono si no hay logo (emoji)', 'text'], ['name', 'Nombre (Enter = 2ª línea)', 'area'], ['slogan', 'Lema', 'text'], ['info', 'Dirección / info', 'text'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text'], ['col', 'Color del nombre', 'color'], ['icol', 'Color del círculo del ícono', 'color'], ['card', 'Color de la tarjeta', 'color']] },
+  avA:   { name: 'Aviso pantalla completa', f: [['brand', 'Negocio', 'text'], ['img', 'Foto del producto', 'img'], ['icon', 'Ícono si no hay foto (emoji)', 'text'], ['head', 'Título (Enter = 2ª línea)', 'area'], ['desc', 'Descripción', 'text'], ['pTop', 'Texto sobre el precio', 'text'], ['price', 'Precio u oferta', 'text'], ['pBot', 'Texto bajo el precio', 'text'], ['phone', 'Teléfono', 'text'], ['addr', 'Dirección', 'text'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text'], ['circ', 'Color del círculo', 'color'], ['tag', 'Color del sello', 'color'], ['bar', 'Color de la barra inferior', 'color']] },
+  avB:   { name: 'Aviso marco en L', f: [['logo', 'Logo', 'img'], ['icon', 'Ícono si no hay logo (emoji)', 'text'], ['name', 'Nombre (Enter = 2ª línea)', 'area'], ['slogan', 'Lema', 'text'], ['offers', 'Ofertas que rotan · una por línea: texto | destacado | texto chico', 'area'], ['ticker', 'Cinta inferior (separa con ·)', 'text'], ['contact', 'Contacto', 'text'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text'], ['col', 'Color del marco', 'color'], ['col2', 'Color del marco (degradado)', 'color']] },
+  avC:   { name: 'Muro de auspiciadores', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['items', 'Auspiciadores (hasta 9)', 'list', [['img', 'Logo', 'img'], ['icon', 'Ícono (emoji)', 'text'], ['name', 'Nombre', 'text'], ['cat', 'Rubro', 'text'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text']], 9]] },
   promo: { name: 'Autopromoción', f: [['q1', 'Pregunta', 'text'], ['q2', 'Pregunta (destacado)', 'text'], ['items', 'Lista (una por línea)', 'area'], ['media', 'Pantalla inclinada', 'sel', [['draw', '🏟️ Dibujo: cancha con el marcador'], ['video', '🎬 Video: 2 repeticiones en secuencia y bucle'], ['photo', '🖼️ Foto: la que subas abajo']]], ['img', 'Foto (para la opción Foto)', 'img'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text']] },
   tor:   { name: 'Próximos partidos', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['items', 'Partidos (hasta 4)', 'list', [['date', 'Fecha', 'text'], ['time', 'Hora', 'text'], ['home', 'Local', 'text'], ['away', 'Visita', 'text']], 4], ['msg', 'Mensaje final', 'text']] },
   vArfa: { name: 'Video ARFA SUB 17', sync: 'Video a pantalla completa, sin sonido. Dura lo que dura el video.', f: [['clip', 'Versión', 'sel', [['arfa-verde', '🟢 Verde'], ['arfa-azul', '🔵 Azul']]]] },
@@ -42,14 +42,14 @@ const TND_BASE = {
   fulltime: { dur: 8, title: 'FINAL DEL PARTIDO', sub: 'FINAL REGIONAL DE SELECCIONES · SUB 17' },
   mvp:   { dur: 10, title: 'FIGURA DEL PARTIDO', team: '1', num: '10', player: 'NOMBRE DEL JUGADOR', note: '', photo: '' },
   champ: { dur: 12, team: 'auto', info: 'full' },
-  credits: { dur: 14, title: 'EQUIPO DE TRANSMISIÓN', lines: 'PRODUCCIÓN | PVA SPORT\nRELATO | NOMBRE APELLIDO\nCOMENTARIOS | NOMBRE APELLIDO\nCÁMARAS | NOMBRE APELLIDO\nREPETICIONES | NOMBRE APELLIDO\nGRÁFICOS | PVA SPORT', logo: 'logos/pva.png' },
+  credits: { dur: 14, speed: 'lenta', title: 'EQUIPO DE TRANSMISIÓN', lines: 'PRODUCCIÓN | PVA SPORT\nRELATO | NOMBRE APELLIDO\nCOMENTARIOS | NOMBRE APELLIDO\nCÁMARAS | NOMBRE APELLIDO\nREPETICIONES | NOMBRE APELLIDO\nGRÁFICOS | PVA SPORT', logo: 'logos/pva.png' },
   bye:   { dur: 10, title: '¡GRACIAS POR ACOMPAÑARNOS!', sub: 'NOS VEMOS EN LA PRÓXIMA TRANSMISIÓN', logo: 'logos/pva.png', ig: '@pvasport', wa: '+56 9 3872 1239' },
   res:   { dur: 10, head: 'RESUMEN · PRIMER TIEMPO', gl: 'GOLES', cl: 'TARJETAS' },
-  pres:  { dur: 8, lead: 'ESTE PARTIDO ES PRESENTADO POR', logo: '', icon: '⚽', name: 'DEPORTES\nEL GOLAZO', slogan: 'TODO PARA TU EQUIPO', info: '📍 Av. Ejemplo 123, Viña del Mar · Camisetas, balones y calzado', col: '#C62828', icol: '#E53935', card: '#FFFFFF' },
-  avA:   { dur: 12, brand: 'SANGUCHERÍA LA ESQUINA', img: '', icon: '🥪', head: 'COMBO\nENTRETIEMPO', desc: 'Churrasco italiano + bebida 500 cc', pTop: 'SOLO', price: '$3.990', pBot: 'HOY', phone: '📲 +56 9 1234 5678', addr: '📍 Calle Ejemplo 456', circ: '#F0A23A', tag: '#E53935', bar: '#F9DF19' },
-  avB:   { dur: 14, logo: '', icon: '🔧', name: 'FERRETERÍA\nEL TORNILLO', slogan: 'DESDE 1998', offers: 'TALADROS | -20%\nPINTURAS | 2x1\nDESPACHO | GRATIS | en tu comuna', ticker: 'HERRAMIENTAS · PINTURAS · GASFITERÍA · ELECTRICIDAD · MATERIALES DE CONSTRUCCIÓN · ABIERTO DOMINGO', contact: '📲 +56 9 8765 4321 · 📍 Calle Ejemplo 789', col: '#123F8A', col2: '#0B2557' },
+  pres:  { dur: 8, lead: 'ESTE PARTIDO ES PRESENTADO POR', logo: '', icon: '⚽', name: 'DEPORTES\nEL GOLAZO', slogan: 'TODO PARA TU EQUIPO', info: '📍 Av. Ejemplo 123, Viña del Mar · Camisetas, balones y calzado', ig: '@deporteselgolazo', wa: '+56 9 1111 2222', col: '#C62828', icol: '#E53935', card: '#FFFFFF' },
+  avA:   { dur: 12, brand: 'SANGUCHERÍA LA ESQUINA', img: '', icon: '🥪', head: 'COMBO\nENTRETIEMPO', desc: 'Churrasco italiano + bebida 500 cc', pTop: 'SOLO', price: '$3.990', pBot: 'HOY', phone: '📲 +56 9 1234 5678', addr: '📍 Calle Ejemplo 456', ig: '@laesquina', wa: '', circ: '#F0A23A', tag: '#E53935', bar: '#F9DF19' },
+  avB:   { dur: 14, logo: '', icon: '🔧', name: 'FERRETERÍA\nEL TORNILLO', slogan: 'DESDE 1998', offers: 'TALADROS | -20%\nPINTURAS | 2x1\nDESPACHO | GRATIS | en tu comuna', ticker: 'HERRAMIENTAS · PINTURAS · GASFITERÍA · ELECTRICIDAD · MATERIALES DE CONSTRUCCIÓN · ABIERTO DOMINGO', contact: '📍 Calle Ejemplo 789', ig: '@eltornillo', wa: '+56 9 8765 4321', col: '#123F8A', col2: '#0B2557' },
   avC:   { dur: 10, small: 'GRACIAS A', title: 'AUSPICIAN ESTA TRANSMISIÓN', items: [
-    { img: '', icon: '⚽', name: 'DEPORTES EL GOLAZO', cat: 'ARTÍCULOS DEPORTIVOS' }, { img: '', icon: '🥪', name: 'SANGUCHERÍA LA ESQUINA', cat: 'COMIDA RÁPIDA' }, { img: '', icon: '🔧', name: 'FERRETERÍA EL TORNILLO', cat: 'HERRAMIENTAS' },
+    { img: '', icon: '⚽', name: 'DEPORTES EL GOLAZO', cat: 'ARTÍCULOS DEPORTIVOS', ig: '@elgolazo' }, { img: '', icon: '🥪', name: 'SANGUCHERÍA LA ESQUINA', cat: 'COMIDA RÁPIDA', wa: '+56 9 1234 5678' }, { img: '', icon: '🔧', name: 'FERRETERÍA EL TORNILLO', cat: 'HERRAMIENTAS' },
     { img: '', icon: '🚗', name: 'TALLER DON LUCHO', cat: 'MECÁNICA' }, { img: '', icon: '🥖', name: 'PANADERÍA TRIGO DE ORO', cat: 'PAN AMASADO' }, { img: '', icon: '💊', name: 'FARMACIA DEL BARRIO', cat: 'SALUD' }] },
   promo: { dur: 12, media: 'video', q1: '¿QUIERES TU PARTIDO', q2: 'TRANSMITIDO ASÍ?', items: 'Marcador y estadísticas en vivo\nRepeticiones de goles\nGráficos 3D, hologramas y celebraciones\nEn vivo por Instagram, YouTube o Facebook', img: '', ig: '@tu_cuenta', wa: '+56 9 XXXX XXXX' },
   tor:   { dur: 10, small: 'NO TE LO PIERDAS', title: 'PRÓXIMOS PARTIDOS', items: [
@@ -159,6 +159,21 @@ function TND_sig(b, S, L) {
 }
 
 // ── Dibujo de cada bloque ──
+// Colores de la tanda: además de principal/oscuro/acento se derivan las transparencias y los tonos del fondo,
+// así una paleta nueva cambia toda la tanda (no quedan restos del verde/amarillo original)
+function TND_hex(h) { h = String(h || '').replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return isNaN(n) ? [0, 0, 0] : [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function TND_vars(g) {
+  const A = TND_hex(g.acc), M = TND_hex(g.main), D = TND_hex(g.dark);
+  const mix = (c, k, t = [0, 0, 0]) => c.map((v, i) => Math.round(v * (1 - k) + t[i] * k));
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`, hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+  const deep = mix(D, .5), lite = mix(M, .25, [255, 255, 255]);
+  const out = [['--main', g.main], ['--dark', g.dark], ['--acc', g.acc], ['--tb1', hex(mix(M, .3))], ['--tb2', hex(mix(D, .35))], ['--mA45', rgba(lite, .45)], ['--dd92', rgba(D, .92)]];
+  for (const a of ['16', '25', '3', '35', '4', '5', '8', '9']) out.push(['--a' + a, rgba(A, '.' + a)]);
+  for (const a of ['75', '85', '88', '95']) out.push(['--dp' + a, rgba(deep, '.' + a)]);
+  return out;
+}
+// Instagram y WhatsApp con su ícono real (auspiciadores)
+const TND_soc = (b, cls = 'soc') => (b.ig || b.wa) ? `<div class="${cls}">${b.ig ? `<span><img class="ic" src="icons/instagram.png" alt="Instagram">${TND_esc(b.ig)}</span>` : ''}${b.wa ? `<span><img class="ic" src="icons/whatsapp.png" alt="WhatsApp">${TND_esc(b.wa)}</span>` : ''}</div>` : '';
 const TND_img = (src, cls = '') => src ? `<img class="${cls}" src="${TND_esc(src)}" alt="">` : '';
 const TND_kf = new Set();
 function TND_rotKF(n) {   // animación de rotación para n ofertas
@@ -213,7 +228,8 @@ function TND_render(b, S, L) {
     case 'champ': return '';   // el overlay muestra su banner de campeón mientras este bloque está al aire
     case 'credits': {
       const ls = TND_lines(b.lines).map(l => l.split('|').map(x => x.trim()));
-      return `${img(b.logo, 'clogo')}<div class="roll" style="animation-duration:${Math.max(6, TND_secs(b) - 1)}s"><div class="ct2">${e(b.title)}</div>${ls.map(l => `<div class="cr"><small>${e(l[0] || '')}</small><b>${e(l[1] || '')}</b></div>`).join('')}</div>`;
+      const R = TND_roll(b);
+      return `${img(b.logo, 'clogo')}<div class="roll" style="--rd:-${R.dist}px;animation-duration:${R.secs}s"><div class="ct2">${e(b.title)}</div>${ls.map(l => `<div class="cr"><small>${e(l[0] || '')}</small><b>${e(l[1] || '')}</b></div>`).join('')}</div>`;
     }
     case 'bye': return `${img(b.logo, 'blogo')}<div class="ttl2">${e(b.title)}</div><div class="sub">${e(b.sub)}</div>
       <div class="ct">${b.ig ? `<div><img class="ic" src="icons/instagram.png" alt="Instagram">${e(b.ig)}</div>` : ''}${b.wa ? `<div><img class="ic" src="icons/whatsapp.png" alt="WhatsApp">${e(b.wa)}</div>` : ''}</div>`;
@@ -229,23 +245,23 @@ function TND_render(b, S, L) {
     }
     case 'pres': return `<div class="lead">${e(b.lead)}</div>
       <div class="spn" style="background:${b.card}"><div class="ico${b.logo ? ' img' : ''}" style="${b.logo ? '' : `background:linear-gradient(135deg,${b.icol},#00000088)`}">${b.logo ? img(b.logo) : e(b.icon)}</div><div class="nm" style="color:${b.col}">${br(b.name)}<small>${e(b.slogan)}</small></div></div>
-      <div class="info">${e(b.info)}</div>`;
+      <div class="info">${e(b.info)}</div>${TND_soc(b)}`;
     case 'avA': return `<div class="pic" style="background:radial-gradient(circle at 40% 35%,#ffffff55,${b.circ} 70%)">${b.img ? img(b.img) : `<span>${e(b.icon)}</span>`}</div>
       <div class="brand">${e(b.brand)}</div><div class="h">${br(b.head)}</div><div class="d">${e(b.desc)}</div>
       ${b.price ? `<div class="tag" style="background:${b.tag}"><small>${e(b.pTop)}</small><b>${e(b.price)}</b><small>${e(b.pBot)}</small></div>` : ''}
-      <div class="bot" style="background:${b.bar}"><span>${e(b.phone)}</span><span>${e(b.addr)}</span></div>`;
+      <div class="bot" style="background:${b.bar}">${b.phone ? `<span>${e(b.phone)}</span>` : ''}${b.addr ? `<span>${e(b.addr)}</span>` : ''}${b.ig ? `<span><img class="ic" src="icons/instagram.png" alt="Instagram">${e(b.ig)}</span>` : ''}${b.wa ? `<span><img class="ic" src="icons/whatsapp.png" alt="WhatsApp">${e(b.wa)}</span>` : ''}</div>`;
     case 'avB': {
       const of = TND_lines(b.offers).map(l => l.split('|').map(x => x.trim())), n = Math.max(1, of.length), k = TND_rotKF(n);
       const parts = (b.ticker || '').split('·').map(x => x.trim()).filter(Boolean);
       return `<div class="lft" style="background:linear-gradient(180deg,${b.col},${b.col2})"><div class="ico">${b.logo ? img(b.logo) : e(b.icon)}</div><div class="nm">${br(b.name)}<small>${e(b.slogan)}</small></div>
         <div class="rot">${of.map((o, i) => `<div style="animation:${k} ${n * 3}s ${i * 3}s infinite">${e(o[0] || '')}<b>${e(o[1] || '')}</b>${e(o[2] || '')}</div>`).join('')}</div></div>
-        <div class="btm" style="background:linear-gradient(180deg,${b.col2},#00000099)"><div class="tk" style="animation-duration:${Math.max(12, (b.ticker || '').length * .22)}s">${parts.map(e).join(' <span>★</span> ')}</div><div class="ph">${e(b.contact)}</div></div>
+        <div class="btm" style="background:linear-gradient(180deg,${b.col2},#00000099)"><div class="tk" style="animation-duration:${Math.max(12, (b.ticker || '').length * .22)}s">${parts.map(e).join(' <span>★</span> ')}</div><div class="ph">${b.contact ? `<span>${e(b.contact)}</span>` : ''}${b.ig ? `<span><img class="ic" src="icons/instagram.png" alt="Instagram">${e(b.ig)}</span>` : ''}${b.wa ? `<span><img class="ic" src="icons/whatsapp.png" alt="WhatsApp">${e(b.wa)}</span>` : ''}</div></div>
         <div class="live">● EN VIVO</div>`;
     }
     case 'avC': {
       const it = (b.items || []).slice(0, 9);
       return `<div class="lead"><small>${e(b.small)}</small>${e(b.title)}</div>
-        <div class="grid${it.length > 6 ? ' small' : ''}" style="grid-template-columns:repeat(${Math.min(3, Math.max(1, it.length))},1fr)">${it.map((w, i) => `<div class="lg" style="animation-delay:${.3 + i * .15}s, ${1.2 + i * .2}s">${w.img ? img(w.img) : `<span>${e(w.icon)}</span>`}<b>${e(w.name)}</b><small>${e(w.cat)}</small></div>`).join('')}</div>`;
+        <div class="grid${it.length > 6 ? ' small' : ''}" style="grid-template-columns:repeat(${Math.min(3, Math.max(1, it.length))},1fr)">${it.map((w, i) => `<div class="lg" style="animation-delay:${.3 + i * .15}s, ${1.2 + i * .2}s">${w.img ? img(w.img) : `<span>${e(w.icon)}</span>`}<b>${e(w.name)}</b><small>${e(w.cat)}</small>${TND_soc(w, 'soc2')}</div>`).join('')}</div>`;
     }
     case 'vArfa': case 'vPva': return `<video class="clipv" muted playsinline preload="auto" src="${TND_clipSrc(b)}"></video>`;
     case 'promo': return `<div class="q">${e(b.q1)} <em>${e(b.q2)}</em></div>
@@ -270,9 +286,9 @@ function TND_strip(T, S, L) {
 }
 
 // Textos largos: se achican solos hasta caber (mide el texto real, sin afectar las animaciones)
-const TND_FIT = { open: [['.ttl', 1780], ['.sub', 1780]], res: [['.hd', 1260], ['.num', 470], ['.tm b', 400], ['.gl', 560], ['.crd', 560]], pres: [['.lead', 1800], ['.spn .nm', 560], ['.spn .nm small', 560], ['.info', 1800]],
-  avA: [['.brand', 900], ['.h', 920], ['.d', 900], ['.tag b', 280], ['.bot span', 820]], avB: [['.lft .nm', 390], ['.lft .nm small', 390], ['.rot div', 360], ['.btm .ph', 1400]],
-  avC: [['.lead', 1700], ['.lg b', 400], ['.lg small', 400]], promo: [['.q', 1000, 330], ['li', 960], ['.ct div', 560]], tor: [['.lead', 1700], ['.fx .t', 500], ['.fx .dt', 220], ['.msg', 1800]], close: [['.ttl', 1800]], strip: [['.s .tmc > span', 420]],
+const TND_FIT = { open: [['.ttl', 1780], ['.sub', 1780]], res: [['.hd', 1260], ['.num', 470], ['.tm b', 400], ['.gl', 560], ['.crd', 560]], pres: [['.lead', 1800], ['.spn .nm', 560], ['.spn .nm small', 560], ['.info', 1800], ['.soc', 1700]],
+  avA: [['.brand', 900], ['.h', 920], ['.d', 900], ['.tag b', 280], ['.bot', 1840]], avB: [['.lft .nm', 390], ['.lft .nm small', 390], ['.rot div', 360], ['.btm .ph', 1440]],
+  avC: [['.lead', 1700], ['.lg b', 400], ['.lg small', 400], ['.lg .soc2', 400]], promo: [['.q', 1000, 330], ['li', 960], ['.ct div', 560]], tor: [['.lead', 1700], ['.fx .t', 500], ['.fx .dt', 220], ['.msg', 1800]], close: [['.ttl', 1800]], strip: [['.s .tmc > span', 420]],
   match: [['.comp', 1700], ['.ph', 1700], ['.tm b', 600], ['.info', 1700]], path: [['.lead', 1700], ['.ph2 b', 620], ['.pr .rv', 300]], xi: [['.side b', 520], ['.dt', 520], ['.lst .lead', 1000]],
   refs: [['.lead', 1700], ['.rf b', 360], ['.dtc b', 600], ['.dtc small', 600]], count: [['.ttl2', 1700], ['.vsm .tmc span', 640], ['.sub', 1700]], kickoff: [['.ttl2', 1780], ['.sub', 1700]],
   fulltime: [['.ttl2', 1700], ['.tm b', 520], ['.num', 520], ['.sub', 1700]], mvp: [['.ttl2', 1700], ['.who b', 760], ['.who small', 760], ['.who em', 760]], bye: [['.ttl2', 1760], ['.sub', 1700], ['.ct div', 560]] };
@@ -294,7 +310,14 @@ function TND_fit(e, ty) {
 // ── Secuencia: qué bloque corresponde en un instante (igual en todos los equipos conectados) ──
 // ctl = S.tanda = { on, mode:'manual'|'auto', cur:<id de bloque>, at:<ms inicio> }
 // la cortina de salida dura exactamente sus segundos de cuenta regresiva; el resto, su duración
-const TND_secs = b => TND_VTYPES.includes(b.type) ? (TND_CLIPS[b.clip] || TND_CLIPS[TND_BASE[b.type].clip] || 5) : b.type === 'close' ? Math.max(1, Math.round(+b.secs || 10)) : b.type === 'count' ? Math.max(1, Math.round(+b.mins || 5)) * 60 : Math.max(2, Math.round(+b.dur || 8));
+// Créditos: el texto sube a velocidad fija (px/s) y el bloque dura lo necesario para que pasen todos
+const TND_RSPD = { mlenta: 55, lenta: 75, normal: 100, rapida: 140 };
+function TND_roll(b) {
+  const n = TND_lines(b.lines).length, dist = 1080 + 150 + n * 132;   // desde abajo hasta que sale el último crédito por arriba
+  const secs = Math.round(dist / (TND_RSPD[b.speed] || TND_RSPD.lenta) * 10) / 10;
+  return { dist, secs, need: Math.ceil(secs) + 1 };
+}
+const TND_secs = b => b.type === 'credits' ? Math.max(Math.round(+b.dur || 8), TND_roll(b).need) : TND_VTYPES.includes(b.type) ? (TND_CLIPS[b.clip] || TND_CLIPS[TND_BASE[b.type].clip] || 5) : b.type === 'close' ? Math.max(1, Math.round(+b.secs || 10)) : b.type === 'count' ? Math.max(1, Math.round(+b.mins || 5)) * 60 : Math.max(2, Math.round(+b.dur || 8));
 const TND_segDur = b => TND_secs(b) * 1000;
 function TND_plan(T, c, now) {
   const P = T && c && T.profiles && T.profiles[c.prof || 'ent'];
@@ -333,6 +356,7 @@ function TND_total(T) {
 const TND_PRIO = { promo: 1.6, pres: 1.6, avC: 1.6 };
 // Mínimo por tipo para que la animación de cada bloque alcance a verse completa
 const TND_MIN = { open: 5, res: 6, pres: 6, avA: 7, avB: 9, avC: 7, promo: 7, tor: 6, match: 6, path: 7, xi: 8, refs: 6, kickoff: 4, fulltime: 5, mvp: 6, champ: 8, credits: 8, bye: 5 };
+const TND_minOf = b => b.type === 'credits' ? Math.max(TND_MIN.credits, TND_roll(b).need) : (TND_MIN[b.type] || 5);
 const TND_weight = b => TND_BASE[b.type].dur * (TND_PRIO[b.type] || 1);
 // Reparte "total" segundos entre los bloques incluidos (sin la cortina de salida y sin los que tienen candado 🔒).
 // Proporcional a un peso fijo por tipo (no se acumula al repetir), respeta mínimos y suma exacto.
@@ -343,7 +367,7 @@ function TND_distribute(T, total) {
   const fixedT = b => b.lock || TND_VTYPES.includes(b.type);   // los videos duran lo que dura el video
   const locked = inc.filter(fixedT), free = inc.filter(b => !fixedT(b));
   const fixed = locked.reduce((a, b) => a + TND_secs(b), 0);
-  const minFree = free.reduce((a, b) => a + (TND_MIN[b.type] || 5), 0);
+  const minFree = free.reduce((a, b) => a + TND_minOf(b), 0);
   if (!free.length) return { ok: false, msg: 'No hay bloques para repartir: todos los incluidos tienen candado 🔒 o no hay bloques marcados ☑.' };
   if (!(total > 0)) return { ok: false, msg: 'Escribe un tiempo válido (por ejemplo 2:00).' };
   if (fixed + minFree > total) return { ok: false, min: fixed + minFree, msg: `El tiempo no alcanza: con estos bloques el mínimo es ${TND_fmt(fixed + minFree)} (para que cada animación se vea completa).` };
@@ -351,9 +375,9 @@ function TND_distribute(T, total) {
   // mínimos: el bloque que quedaría bajo su mínimo se fija en el mínimo y se vuelve a repartir el resto
   for (let guard = 0; guard < 50; guard++) {
     const W = pool.reduce((a, b) => a + TND_weight(b), 0);
-    const low = pool.filter(b => avail * TND_weight(b) / W < (TND_MIN[b.type] || 5));
+    const low = pool.filter(b => avail * TND_weight(b) / W < TND_minOf(b));
     if (!low.length) { pool.forEach(b => out[b.id] = avail * TND_weight(b) / W); break; }
-    low.forEach(b => { out[b.id] = TND_MIN[b.type] || 5; avail -= out[b.id]; }); pool = pool.filter(b => !low.includes(b));
+    low.forEach(b => { out[b.id] = TND_minOf(b); avail -= out[b.id]; }); pool = pool.filter(b => !low.includes(b));
     if (!pool.length) break;
   }
   // segundos enteros con suma exacta: la diferencia va a los de mayor fracción (prioridad a los destacados)
