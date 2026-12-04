@@ -474,7 +474,7 @@
       <button id="tChM1" class="grow">🏆 Campeón</button>
       <button id="tChM2" class="grow">🏆 Campeón</button>
     </div>
-    <div class="hint">Verde = al aire. <b>1er toque:</b> el cambio se ve solo en la <b>Pre-visualización</b> y el botón queda amarillo. <b>2º toque antes de 10 s:</b> sale al aire (mostrar u ocultar). Si no lo vuelves a tocar, se cancela solo.</div>
+    <div class="hint">Verde = al aire. <b>1er toque:</b> el cambio se ve solo en la <b>Pre-visualización</b> y el botón queda amarillo. <b>2º toque antes de 10 s:</b> sale al aire. Si no lo vuelves a tocar, se cancela solo. <b>Ocultar</b> algo que está al aire es inmediato: un solo toque.</div>
   </div>
   </section>
   <section data-sec="marcador">
@@ -726,7 +726,7 @@
       <div class="pvhead"><b><i class="pvdot pre"></i>Pre-visualización</b><button id="pvTg2">Ocultar</button></div>
       <div class="preview" id="pv2"><iframe id="pvf2" title="pre-visualización"></iframe><div class="pvwtag" id="pvwTag"></div></div>
       <div class="pvoff hint" id="pvOff2">Pre-visualización oculta.</div>
-      <div class="hint pvwhelp">Botones de <b>Mostrar en pantalla</b>: 1er toque = se ve aquí (botón amarillo). 2º toque antes de 10 s = sale al aire.</div>
+      <div class="hint pvwhelp">Botones de <b>Mostrar en pantalla</b>: 1er toque = se ve aquí (botón amarillo). 2º toque antes de 10 s = sale al aire. Ocultar: un toque.</div>
       <div class="pvgrip" data-grip="2" title="Arrastra para cambiar el tamaño">⋮</div>
     </div>
   </aside>
@@ -735,9 +735,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261204-22"></script>
-<script src="tanda.js?v=20261204-22"></script>
-<script src="musica.js?v=20261204-22"></script>
+<script src="state.js?v=20261204-23"></script>
+<script src="tanda.js?v=20261204-23"></script>
+<script src="musica.js?v=20261204-23"></script>
 <script>
 {
   const PRESETS = [
@@ -746,7 +746,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261204-22') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261204-23') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -1420,8 +1420,17 @@
     return (on ? 'Mostrar ' : 'Ocultar ') + PV_NAME[k] + (n ? ' · ' + S['team' + n].name : '');
   }
   function pvClear() { if (!PV) return; clearTimeout(PV.t); PV = null; pvSend(null); paint(); }
+  let PV_HID = null;
+  const pvIsOn = id => { const d = PV_BTN[id]; return Array.isArray(d) ? S.show[d[0]] === d[1] : !!S.show[d]; };
   function pvPress(id) {
     const t = Date.now();
+    if (PV_HID && PV_HID.id === id && t - PV_HID.t < 400) return;   // doble clic al ocultar: el 2º clic no lo vuelve a preparar
+    if (pvIsOn(id)) {   // ya está al aire: un solo toque lo oculta de inmediato (sin pre-visualización)
+      PV_HID = { id, t };
+      if (PV && PV.id === id) { clearTimeout(PV.t); PV = null; }
+      S.show = pvNext(id, S.show); commit();
+      pvSend(PV ? pvNext(PV.id, S.show) : null); return;
+    }
     if (PV && PV.id === id) {
       if (/^tChM/.test(id) && t - PV.at < 500) return;   // campeón: un doble clic muy rápido no lo saca al aire
       clearTimeout(PV.t); PV = null; S.show = pvNext(id, S.show); CH_ARM = null; pvSend(null); commit(); return;
