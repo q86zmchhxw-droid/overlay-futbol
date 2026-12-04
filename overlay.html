@@ -5,11 +5,12 @@
 <title>Overlay – Marcador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,700;0,800;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tanda.css?v=20261203-16">
+<link rel="stylesheet" href="tanda.css?v=20261203-17">
 <style>
   :root { --main:#0E4F22; --dark:#082812; --accent:#F9DF19; --ink:#0f0f0f; }
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { width:1920px; height:1080px; overflow:hidden; background:transparent; font-family:'Poppins', Arial, sans-serif; color:#fff; }
+  body { position:relative; margin:0; }   /* todo se ubica dentro del lienzo 1920×1080 (en celular, lo oculto no asoma por el borde) */
   body.preview { background:#3a7d3e url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="320" height="10"><rect width="160" height="10" fill="%23388e3c"/><rect x="160" width="160" height="10" fill="%232e7d32"/></svg>'); }
   .hidden { display:none !important; }
   img { display:block; object-fit:contain; }
@@ -513,9 +514,9 @@
 <div id="np"><div class="disc">♪</div><div class="tx"><small>AHORA SUENA</small><b id="npName"></b></div><div class="eq" id="npEq"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-16"></script>
-<script src="tanda.js?v=20261203-16"></script>
-<script src="musica.js?v=20261203-16"></script>
+<script src="state.js?v=20261203-17"></script>
+<script src="tanda.js?v=20261203-17"></script>
+<script src="musica.js?v=20261203-17"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');

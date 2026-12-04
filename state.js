@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261203-16';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261203-17';   // debe coincidir con ?v= en control.html y overlay.html
 // Dos servidores públicos a la vez: cada mensaje sale por ambos y se usa la primera copia que llega.
 // Si uno se cae, el otro sigue. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos.
 const BROKERS = (() => {

@@ -145,6 +145,13 @@
   #tdList .bl button, #tdk .mini { padding:5px 9px; font-size:13px; }
   #tdList .ask { display:flex; gap:4px; align-items:center; font-size:12px; color:#ffb3b3; font-weight:700; }
   #tdList .ask .yes { background:#c62828; }
+  /* celular: los botones de cada bloque bajan a una fila propia, grandes y fáciles de tocar */
+  @media (max-width:600px) {
+    #tdList .bl { flex-wrap:wrap; padding:8px; }
+    #tdList .bl .nm { flex:1 1 calc(100% - 40px); }
+    #tdList .bl > button { flex:1 1 0; min-height:42px; font-size:17px; }
+    #tdList .ask { flex:1 1 100%; justify-content:flex-end; } #tdList .ask button { min-height:42px; min-width:64px; font-size:15px; }
+  }
   #tdNew { width:100%; margin-top:8px; border:1px dashed var(--line); background:#1f3d2a; }
   #tdTpl { display:none; margin-top:8px; border:1px solid var(--line); border-radius:10px; padding:8px; background:#121a1f; } #tdTpl.open { display:block; }
   #tdTpl .tg { color:#f5d90a; font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin:8px 2px 6px; }
@@ -635,9 +642,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-16"></script>
-<script src="tanda.js?v=20261203-16"></script>
-<script src="musica.js?v=20261203-16"></script>
+<script src="state.js?v=20261203-17"></script>
+<script src="tanda.js?v=20261203-17"></script>
+<script src="musica.js?v=20261203-17"></script>
 <script>
 {
   const PRESETS = [
@@ -646,7 +653,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-16') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-17') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
