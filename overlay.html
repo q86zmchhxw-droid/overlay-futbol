@@ -5,7 +5,7 @@
 <title>Overlay – Marcador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,700;0,800;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tanda.css?v=20261203-14">
+<link rel="stylesheet" href="tanda.css?v=20261203-15">
 <style>
   :root { --main:#0E4F22; --dark:#082812; --accent:#F9DF19; --ink:#0f0f0f; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -513,9 +513,9 @@
 <div id="np"><div class="disc">♪</div><div class="tx"><small>AHORA SUENA</small><b id="npName"></b></div><div class="eq" id="npEq"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-14"></script>
-<script src="tanda.js?v=20261203-14"></script>
-<script src="musica.js?v=20261203-14"></script>
+<script src="state.js?v=20261203-15"></script>
+<script src="tanda.js?v=20261203-15"></script>
+<script src="musica.js?v=20261203-15"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -1150,8 +1150,22 @@ function fanSVG(f, k, crest) {
     onState: (s, retained) => { S = s; render(!retained); musApply(); },
     onLogos: l => { L = l; paintLogos(); if (S && S.show.lineup) paintLineup(S.show.lineup); if (S && S.show.holo && hgTeam) fillHolo(hgTeam); if (S) { try { syncPlayer(); } catch (e) { console.warn(e); } } },
     onTanda: t => { try { tandaSet(t); } catch (e) { console.error('tanda:', e); } },
-    onStatus: (t, ok) => { if (new URLSearchParams(location.search).has('debug')) console.log('MQTT:', t); if (ok) musReport(true); }
+    onStatus: (t, ok) => { if (new URLSearchParams(location.search).has('debug')) console.log('MQTT:', t); if (ok) musReport(true); },
+    onApplied: (k, sentAt) => ackLater(k, sentAt)
   }) : null;
+  // ===== Confirmación al panel: "OBS aplicó este cambio" (solo el overlay de OBS, no la vista previa) =====
+  const ACKQ = {}; let ackT = 0;
+  function ackLater(k, sentAt) {
+    if (!conn || new URLSearchParams(location.search).has('preview')) return;
+    ACKQ[k] = Math.max(ACKQ[k] || 0, sentAt || 0);
+    clearTimeout(ackT); ackT = setTimeout(() => { const a = Object.assign({}, ACKQ); for (const x in ACKQ) delete ACKQ[x]; conn.publishAck(a); }, 120);
+  }
+  // ===== Resincronización de seguridad: cada 3 minutos (y al volver la red) se piden de nuevo los datos guardados =====
+  if (conn) {
+    setInterval(() => conn.resync(), 180000);
+    addEventListener('online', () => setTimeout(() => conn.resync(), 1500));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) conn.resync(); });
+  }
   // ===== Música de fondo: el overlay de OBS es el que suena; la vista previa del panel queda en silencio =====
   const PREVIEW = new URLSearchParams(location.search).has('preview');
   // la vista previa del panel no descarga ni reproduce audio (el panel tiene su propio monitor y medidor)
@@ -1164,10 +1178,10 @@ function fanSVG(f, k, crest) {
   function musReport(force) {   // informa al panel si el audio está sonando de verdad (solo el overlay de OBS, no la vista previa)
     if (!conn || PREVIEW) return;
     const st = { state: MUS.status.state, ctx: MUS.ctxState, track: MUS.trackId, err: MUS.status.err, pos: +MUS.position().toFixed(1), ready: MUS.ready, total: MUS_TRACKS.length,
-      seq: MUS.seq, shift: MUS.shift, loadMs: MUS.status.loadMs, rtt: conn.rtt() };
+      seq: MUS.seq, shift: MUS.shift, loadMs: MUS.status.loadMs, rtt: conn.rtt(), br: conn.brokers().map(b => b.connected ? 1 : 0) };
     if (st.state === 'playing' && st.ctx !== 'running') st.state = 'blocked';
     if (st.state === 'blocked' && st.ctx === 'running') st.state = 'playing';
-    const key = st.state + st.ctx + st.track + st.err + st.ready + st.seq + JSON.stringify(st.shift);
+    const key = st.state + st.ctx + st.track + st.err + st.ready + st.seq + JSON.stringify(st.shift) + st.br.join('');
     if (force || key !== musLast || Date.now() - musLastAt > 3000) { musLast = key; musLastAt = Date.now(); conn.publishMusicSt(st); }
   }
   function musTick() {

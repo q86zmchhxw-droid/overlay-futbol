@@ -2,8 +2,17 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261203-14';   // debe coincidir con ?v= en control.html y overlay.html
-const BROKER_URL = new URLSearchParams(location.search).get('broker') || 'wss://broker.emqx.io:8084/mqtt';
+const STATE_VERSION = '20261203-15';   // debe coincidir con ?v= en control.html y overlay.html
+// Dos servidores públicos a la vez: cada mensaje sale por ambos y se usa la primera copia que llega.
+// Si uno se cae, el otro sigue. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos.
+const BROKERS = (() => {
+  const q = new URLSearchParams(location.search);
+  if (q.get('brokers')) return q.get('brokers').split(',').map(x => x.trim()).filter(Boolean);
+  if (q.get('broker')) return [q.get('broker')];
+  return ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+})();
+const BROKER_URL = BROKERS[0];
+const BROKER_NAMES = BROKERS.map(u => { try { return new URL(u).hostname.replace(/^broker\./, '').replace(/\.(io|com|org)$/, ''); } catch (e) { return u; } });
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
 const DEFAULT_STATE = {
@@ -207,55 +216,126 @@ function connectRoom(room, cb) {
   const status = (t, ok) => cb.onStatus && cb.onStatus(t, ok);
   if (typeof mqtt === 'undefined') { status('No se pudo cargar la librería MQTT', false); return null; }
   const me = 'ofb_' + Math.random().toString(16).slice(2, 10);
-  const client = mqtt.connect(BROKER_URL, {
-    clientId: me,
-    keepalive: 10, reconnectPeriod: 1000, connectTimeout: 6000, clean: true   // detecta cortes en ~10 s y reintenta cada 1 s
-  });
-  // Vigilancia propia: cada 4 s se manda un "ping" a sí mismo por el servidor. Si no vuelve en 12 s,
-  // la conexión quedó colgada (pasa con servidores públicos) y se fuerza una reconexión.
-  const pingT = base + '/ping/' + me; let lastPong = Date.now(), rtt = -1;
-  setInterval(() => {
-    if (!client.connected) { lastPong = Date.now(); return; }
-    if (Date.now() - lastPong > 12000) {
-      lastPong = Date.now(); status('Reconectando…', false);
-      try { client.end(true, () => { try { client.reconnect(); } catch (e) {} }); } catch (e) {}
+  const TOPICS = ['/state', '/logos', '/tick', '/rosters', '/tanda', '/musicst', '/ack'];
+  const RET = ['/state', '/logos', '/rosters', '/tanda'];   // temas que el servidor guarda (retenidos)
+  let n = 0;
+  const seen = new Map();           // mensajes ya procesados (id → hora): la segunda copia se descarta
+  const newest = {};                // por tema retenido: { sentAt, raw } del más nuevo conocido
+  const onCon = [];   // funciones a llamar cada vez que se conecta (o reconecta) algún servidor
+  const B = BROKERS.map((url, i) => ({ i, url, name: BROKER_NAMES[i], client: null, connected: false, lastPong: Date.now(), rtt: -1, got: {} }));
+  const any = () => B.some(b => b.connected);
+  let lastSt = '';
+  const report = () => {
+    const ok = any();
+    const t = ok ? (B.length > 1 && !B.every(b => b.connected) ? 'Conectado (' + B.filter(b => b.connected).length + ' de ' + B.length + ' servidores)' : 'Conectado') : (B.some(b => b.client && b.client.reconnecting) ? 'Reconectando…' : 'Sin conexión');
+    if (t !== lastSt) { lastSt = t; status(t, ok); }   // solo avisa cuando cambia
+    cb.onBrokers && cb.onBrokers(B.map(b => ({ name: b.name, url: b.url, connected: b.connected, rtt: b.rtt })));
+  };
+  function remember(id) {
+    seen.set(id, Date.now());
+    if (seen.size > 600) { const cut = Date.now() - 120000; for (const [k, t] of seen) { if (t < cut || seen.size > 600) seen.delete(k); else break; } }
+  }
+  const held = new Map();   // copias del servidor de respaldo esperando a la del principal (id → temporizador)
+  function handle(b, topic, payload, packet) {
+    let data, raw = payload.toString();
+    try { data = JSON.parse(raw); } catch (e) { return; }
+    const sub = topic.slice(base.length);
+    if (sub === '/ping/' + me) { b.lastPong = Date.now(); b.rtt = Math.max(0, Date.now() - (data.t || Date.now())); cb.onRtt && cb.onRtt(b.rtt, b.i); cb.onBrokers && report(); return; }
+    const retained = !!(packet && packet.retain);
+    if (RET.includes(sub)) b.got[sub] = Math.max(b.got[sub] || 0, data.sentAt || 0);   // lo más nuevo que tiene este servidor
+    const id = data.mid || (data.from + ':' + data.sentAt + ':' + sub);
+    if (seen.has(id)) return;          // misma orden llegando por el otro servidor
+    // Orden único para todos: los datos guardados (marcador, logos, planteles, tanda) siguen el orden del servidor
+    // principal. La copia del respaldo solo se usa si el principal está caído o no la entrega en 1,5 s.
+    if (RET.includes(sub) && b.i > 0 && B[0].connected) {
+      if (!held.has(id)) held.set(id, setTimeout(() => { held.delete(id); if (!seen.has(id)) process(b, sub, data, raw, retained, id); }, 1500));
       return;
     }
-    try { client.publish(pingT, JSON.stringify({ t: Date.now() }), { qos: 0 }); } catch (e) {}
+    if (held.has(id)) { clearTimeout(held.get(id)); held.delete(id); }
+    process(b, sub, data, raw, retained, id);
+  }
+  function process(b, sub, data, raw, retained, id) {
+    if (RET.includes(sub)) {
+      // lo guardado en un servidor que estuvo caído puede ser antiguo: si es más viejo que lo ya conocido, se ignora
+      if (retained && newest[sub] && (data.sentAt || 0) < newest[sub].sentAt) return;
+      newest[sub] = { sentAt: data.sentAt || 0, raw };
+    }
+    remember(id);
+    if (data.from && data.from === me) return;   // eco de un mensaje propio: lo local ya está más nuevo
+    if (!retained) noteSkew(data.sentAt);
+    if (sub === '/state') cb.onState && cb.onState(withDefaults(data.state), retained, data.sentAt || 0);
+    else if (sub === '/logos') cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos), data.sentAt || 0);
+    else if (sub === '/rosters') cb.onRosters && cb.onRosters(data.rosters || {}, data.sentAt || 0);
+    else if (sub === '/tanda') cb.onTanda && cb.onTanda(data.tanda || null, data.sentAt || 0);
+    else if (sub === '/musicst') cb.onMusicSt && cb.onMusicSt(data.st || null, data.from || '', data.sentAt || 0);
+    else if (sub === '/ack') cb.onAck && cb.onAck(data.ack || null, data.from || '', data.sentAt || 0);
+    if (RET.includes(sub)) cb.onApplied && cb.onApplied(sub.slice(1), data.sentAt || 0, retained);
+  }
+  // Un servidor que vuelve puede tener datos viejos guardados: se le reenvía la versión más nueva conocida.
+  function catchUp(b) {
+    setTimeout(() => {
+      if (!b.connected) return;
+      for (const sub of RET) {
+        const nw = newest[sub];
+        if (nw && (b.got[sub] || 0) < nw.sentAt) { try { b.client.publish(base + sub, nw.raw, { qos: 1, retain: true }); } catch (e) {} }
+      }
+    }, 2500);
+  }
+  function subscribeAll(b) { b.got = {}; b.client.subscribe(TOPICS.map(t => base + t).concat(base + '/ping/' + me), { qos: 1 }); }
+  B.forEach(b => {
+    const c = b.client = mqtt.connect(b.url, {
+      clientId: me + '_' + b.i,
+      keepalive: 10, reconnectPeriod: 1000, connectTimeout: 6000, clean: true   // detecta cortes en ~10 s y reintenta cada 1 s
+    });
+    c.on('connect', () => { b.connected = true; b.lastPong = Date.now(); subscribeAll(b); report(); catchUp(b); onCon.forEach(f => { try { f(b.i); } catch (e) { console.error(e); } }); });
+    c.on('reconnect', () => { b.connected = false; report(); });
+    c.on('offline', () => { b.connected = false; report(); });
+    c.on('close', () => { b.connected = false; report(); });
+    c.on('error', () => { if (!any()) status('Error de conexión', false); });
+    c.on('message', (topic, payload, packet) => handle(b, topic, payload, packet));
+  });
+  // Vigilancia propia: cada 4 s un "ping" a sí mismo por cada servidor. Si no vuelve en 12 s,
+  // esa conexión quedó colgada (pasa con servidores públicos) y se fuerza su reconexión.
+  setInterval(() => {
+    B.forEach(b => {
+      const c = b.client;
+      if (!c.connected) { b.lastPong = Date.now(); return; }
+      if (Date.now() - b.lastPong > 12000) {
+        b.lastPong = Date.now(); b.connected = false; b.rtt = -1; report();
+        try { c.end(true, () => { try { c.reconnect(); } catch (e) {} }); } catch (e) {}
+        return;
+      }
+      try { c.publish(base + '/ping/' + me, JSON.stringify({ t: Date.now() }), { qos: 0 }); } catch (e) {}
+    });
   }, 4000);
   status('Conectando…', false);
-  client.on('connect', () => {
-    status('Conectado', true);
-    lastPong = Date.now();
-    client.subscribe([base + '/state', base + '/logos', base + '/tick', base + '/rosters', base + '/tanda', base + '/musicst', pingT], { qos: 1 });
-  });
-  client.on('reconnect', () => status('Reconectando…', false));
-  client.on('offline', () => status('Sin conexión', false));
-  client.on('error', () => status('Error de conexión', false));
-  client.on('message', (topic, payload, packet) => {
-    let data;
-    try { data = JSON.parse(payload.toString()); } catch (e) { return; }
-    if (topic === pingT) { lastPong = Date.now(); rtt = Math.max(0, Date.now() - (data.t || Date.now())); cb.onRtt && cb.onRtt(rtt); return; }
-    if (data.from && data.from === me) return;   // eco de un mensaje propio: lo local ya está más nuevo
-    const retained = !!(packet && packet.retain);
-    if (!retained) noteSkew(data.sentAt);
-    if (topic.endsWith('/state')) cb.onState && cb.onState(withDefaults(data.state), retained, data.sentAt || 0);
-    else if (topic.endsWith('/logos')) cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos), data.sentAt || 0);
-    else if (topic.endsWith('/rosters')) cb.onRosters && cb.onRosters(data.rosters || {}, data.sentAt || 0);
-    else if (topic.endsWith('/tanda')) cb.onTanda && cb.onTanda(data.tanda || null, data.sentAt || 0);
-    else if (topic.endsWith('/musicst')) cb.onMusicSt && cb.onMusicSt(data.st || null, data.from || '', data.sentAt || 0);
-  });
-  // done(err) se llama cuando el servidor confirma que recibió el mensaje (o si falla)
-  const pub = (sub, obj, retain, done) =>
-    client.publish(base + sub, JSON.stringify(Object.assign({ sentAt: Date.now(), from: me }, obj)), { qos: 1, retain }, done);
+  // Publica por todos los servidores. done(err) se llama con la primera confirmación (o si todos fallan).
+  const pub = (sub, obj, retain, done) => {
+    const raw = JSON.stringify(Object.assign({ sentAt: Date.now(), from: me, mid: me + ':' + (++n) }, obj));
+    if (retain) { const d = JSON.parse(raw); newest[sub] = { sentAt: d.sentAt, raw }; }
+    let fin = false, errs = 0;
+    B.forEach(b => {
+      try {
+        b.client.publish(base + sub, raw, { qos: 1, retain }, err => {
+          if (fin) return;
+          if (!err) { fin = true; done && done(); } else if (++errs === B.length) { fin = true; done && done(err); }
+        });
+      } catch (e) { if (++errs === B.length && !fin) { fin = true; done && done(e); } }
+    });
+  };
   return {
-    client, me,
-    rtt: () => rtt,   // tiempo de ida y vuelta al servidor (ms), -1 si aún no se mide
+    client: B[0].client, me,
+    onConnect: f => onCon.push(f),
+    brokers: () => B.map(b => ({ name: b.name, url: b.url, connected: b.connected, rtt: b.rtt })),
+    rtt: () => { const r = B.filter(b => b.connected && b.rtt >= 0).map(b => b.rtt); return r.length ? Math.min(...r) : -1; },   // el servidor más rápido (ms), -1 si aún no se mide
+    // vuelve a pedir a los servidores todo lo guardado (corrige cualquier cambio que se haya perdido)
+    resync: () => B.forEach(b => { if (b.connected) { try { b.client.subscribe(RET.map(t => base + t), { qos: 1 }); } catch (e) {} } }),
     publishState: (s, done) => pub('/state', { state: s }, true, done),
     publishLogos: (l, done) => pub('/logos', { logos: l }, true, done),
     publishRosters: (r, done) => pub('/rosters', { rosters: r }, true, done),
     publishTanda: (t, done) => pub('/tanda', { tanda: t }, true, done),
     publishMusicSt: st => pub('/musicst', { st }, false),   // el overlay de OBS informa si está sonando (no se guarda)
+    publishAck: ack => pub('/ack', { ack }, false),          // el overlay de OBS confirma que aplicó un cambio
     tick: () => pub('/tick', {}, false)
   };
 }
