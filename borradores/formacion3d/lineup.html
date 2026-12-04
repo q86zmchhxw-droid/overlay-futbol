@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Borrador formación 3D</title>
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000;font-family:Poppins,Arial,sans-serif;color:#fff}
+  canvas{position:absolute;inset:0}
+  #ui{position:absolute;inset:0;pointer-events:none}
+  .tag{position:absolute;transform:translate(-50%,0);display:flex;align-items:stretch;white-space:nowrap;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+  .tag .n{background:#F2DA45;color:#0b2557;font-weight:800;display:flex;align-items:center;justify-content:center;border-radius:8px 0 0 8px}
+  .tag .t{background:linear-gradient(180deg,#2F62D0,#1B3F93);border-radius:0 8px 8px 0;display:flex;flex-direction:column;justify-content:center;border-left:3px solid #F2DA45}
+  .tag .t b{font-weight:800;letter-spacing:1px;line-height:1.05}
+  .tag .t small{color:#F2DA45;font-weight:700;letter-spacing:2px;line-height:1.1}
+  .tag.s .n{width:42px;font-size:24px}.tag.s .t{padding:4px 12px}.tag.s .t b{font-size:19px}.tag.s .t small{font-size:11px}
+  .tag.m .n{width:58px;font-size:34px}.tag.m .t{padding:6px 16px}.tag.m .t b{font-size:26px}.tag.m .t small{font-size:14px}
+  .tag.dim{opacity:.55}
+  .tag.v{flex-direction:column;align-items:center}.tag.v .n{border-radius:8px 8px 0 0;width:auto;padding:0 12px;font-size:20px}.tag.v .t{border-radius:6px;border-left:0;border-top:3px solid #F2DA45;padding:3px 8px}.tag.v .t b{font-size:15px}.tag.v .t small{display:none}
+  .num{position:absolute;transform:translate(-50%,-100%);background:#F2DA45;color:#0b2557;font-weight:800;font-size:22px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.5);border:3px solid #0b2557}
+  .bar{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(8,22,58,.85),rgba(8,22,58,.97));border-top:4px solid #F2DA45;display:flex;justify-content:center;gap:34px;padding:16px 30px 20px}
+  .bar div{display:flex;flex-direction:column;gap:4px}.bar h4{margin:0;color:#F2DA45;font-size:14px;letter-spacing:4px}.bar span{font-size:20px;font-weight:700}.bar span i{font-style:normal;display:inline-block;width:34px;color:#F2DA45;font-weight:800}
+  .tag.up{transform:translate(-50%,-100%)}
+  .head{position:absolute;left:70px;top:60px;display:flex;align-items:center;gap:22px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+  .head img{height:120px}.head .tx b{display:block;font-size:54px;font-weight:800;letter-spacing:2px;line-height:1}
+  .head .tx small{display:block;font-size:22px;font-weight:700;letter-spacing:5px;color:#F2DA45;margin-top:8px}
+  .head .fm{background:#F2DA45;color:#0b2557;font-weight:800;font-size:30px;padding:6px 18px;border-radius:10px;margin-left:10px}
+  .lt{position:absolute;left:90px;bottom:90px;display:flex;align-items:stretch;filter:drop-shadow(0 10px 20px rgba(0,0,0,.6))}
+  .lt .n{background:#F2DA45;color:#0b2557;font-weight:800;font-size:96px;width:150px;display:flex;align-items:center;justify-content:center;border-radius:16px 0 0 16px}
+  .lt .t{background:linear-gradient(180deg,#2F62D0,#1B3F93);padding:16px 40px;border-radius:0 16px 16px 0;border-left:6px solid #F2DA45;display:flex;flex-direction:column;justify-content:center}
+  .lt .t small{font-size:24px;letter-spacing:6px;color:#F2DA45;font-weight:700}.lt .t b{font-size:64px;font-weight:800;letter-spacing:2px;line-height:1.05}
+  .dt{position:absolute;right:80px;bottom:70px;background:rgba(8,22,58,.85);border:3px solid #F2DA45;border-radius:14px;padding:12px 26px;text-align:right}
+  .dt small{display:block;color:#F2DA45;font-size:16px;letter-spacing:4px;font-weight:700}.dt b{font-size:30px;font-weight:800}
+  .list{position:absolute;right:70px;top:120px;width:560px;background:rgba(8,22,58,.82);border:3px solid #F2DA45;border-radius:18px;padding:18px 0;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  .list h3{margin:0 0 10px;padding:0 26px;font-size:22px;letter-spacing:5px;color:#F2DA45}
+  .list .r{display:flex;align-items:center;gap:16px;padding:7px 26px;font-size:24px;font-weight:700}
+  .list .r i{font-style:normal;width:44px;text-align:center;background:#1B3F93;border-radius:8px;font-weight:800}
+  .list .r small{margin-left:auto;font-size:14px;letter-spacing:2px;color:#9fb6ff}
+  .list .r.on{background:linear-gradient(90deg,#F2DA45,#e8c92a);color:#0b2557}.list .r.on i{background:#0b2557;color:#F2DA45}.list .r.on small{color:#0b2557}
+  .list .sep{height:1px;background:rgba(255,255,255,.15);margin:6px 26px}
+  .badge{position:absolute;right:70px;top:60px;background:#c62828;color:#fff;font-weight:800;font-size:20px;letter-spacing:3px;padding:6px 16px;border-radius:8px}
+</style></head><body>
+<div id="ui"></div>
+<script type="importmap">{"imports":{"three":"../../lib3d/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from '../../lib3d/three.module.min.js';
+import { GLTFLoader } from '../../lib3d/GLTFLoader.js';
+const OPT = new URLSearchParams(location.search).get('opt') || 'inicio';
+const W = 1920, H = 1080;
+const XI = [   // 4-3-3 · nombres de ejemplo
+  { n: 1, name: 'M. ARAYA', pos: 'ARQUERO', l: 'gk' },
+  { n: 2, name: 'F. MUÑOZ', pos: 'LATERAL DERECHO', l: 'df' }, { n: 4, name: 'D. CORTÉS', pos: 'DEFENSA CENTRAL', l: 'df' },
+  { n: 3, name: 'B. TAPIA', pos: 'DEFENSA CENTRAL', l: 'df' }, { n: 6, name: 'N. FUENTES', pos: 'LATERAL IZQUIERDO', l: 'df' },
+  { n: 8, name: 'S. VERGARA', pos: 'VOLANTE', l: 'mf' }, { n: 5, name: 'T. ROJAS', pos: 'VOLANTE DE CONTENCIÓN', l: 'mf' }, { n: 10, name: 'A. SILVA', pos: 'VOLANTE CREATIVO', l: 'mf' },
+  { n: 7, name: 'J. PÉREZ', pos: 'EXTREMO DERECHO', l: 'fw' }, { n: 9, name: 'M. SOTO', pos: 'CENTRODELANTERO', l: 'fw' }, { n: 11, name: 'C. DÍAZ', pos: 'EXTREMO IZQUIERDO', l: 'fw' }
+];
+// posiciones en la cancha (el equipo mira hacia la cámara, +z)
+const FORM = { 0: [0, -20], 1: [-7.5, -12.5], 2: [-2.6, -13.5], 3: [2.6, -13.5], 4: [7.5, -12.5], 5: [-4.2, -6.5], 6: [0, -7.5], 7: [4.2, -6.5], 8: [-4.3, -.8], 9: [0, 0], 10: [4.3, -.8] };
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1); document.body.prepend(renderer.domElement);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+// cielo de estadio de noche
+const sky = document.createElement('canvas'); sky.width = 16; sky.height = 512; { const g = sky.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#02060f'); gr.addColorStop(.55, '#0b1a33'); gr.addColorStop(.8, '#1d3a5c'); gr.addColorStop(1, '#0c1d14'); g.fillStyle = gr; g.fillRect(0, 0, 16, 512); }
+const skyT = new THREE.CanvasTexture(sky); skyT.colorSpace = THREE.SRGBColorSpace; scene.background = skyT;
+scene.fog = new THREE.Fog(0x0b1a33, 38, 95);
+// pasto con franjas y líneas
+const gc = document.createElement('canvas'); gc.width = 1024; gc.height = 1024; { const g = gc.getContext('2d');
+  for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#2f7d33' : '#378c3a'; g.fillRect(0, i * 64, 1024, 64); }
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * .05})`; g.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 3); } }
+const grassT = new THREE.CanvasTexture(gc); grassT.colorSpace = THREE.SRGBColorSpace; grassT.wrapS = grassT.wrapT = THREE.RepeatWrapping; grassT.repeat.set(4, 4); grassT.anisotropy = 8;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshStandardMaterial({ map: grassT, roughness: .95 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const lineM = new THREE.MeshBasicMaterial({ color: 0xe8f0e8, transparent: true, opacity: .8 });
+const line = (x, z, w, d) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lineM); m.rotation.x = -Math.PI / 2; m.position.set(x, .01, z); scene.add(m); };
+// área grande y chica + línea de fondo + arco (detrás del arquero)
+line(0, -24, 60, .12); line(-20, -15.75, .12, 16.5); line(20, -15.75, .12, 16.5); line(0, -7.5, 40.24, .12);
+line(-9.16, -21.25, .12, 5.5); line(9.16, -21.25, .12, 5.5); line(0, -18.5, 18.32, .12);
+{ const pm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .4 });
+  const post = (x) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.44, 16), pm); p.position.set(x, 1.22, -24); p.castShadow = true; scene.add(p); };
+  post(-3.66); post(3.66); const bar = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 7.44, 16), pm); bar.rotation.z = Math.PI / 2; bar.position.set(0, 2.44, -24); scene.add(bar);
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(7.3, 2.4), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .12, side: THREE.DoubleSide })); net.position.set(0, 1.2, -25.5); scene.add(net); }
+// luces: torres de estadio (brillos lejanos) + luz principal
+scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x2a4a2c, 1.25));
+const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(8, 16, 14); key.castShadow = true; key.shadow.mapSize.set(4096, 4096);
+Object.assign(key.shadow.camera, { left: -16, right: 16, top: 16, bottom: -26, near: 1, far: 60 }); key.shadow.bias = -.0004; key.shadow.radius = 3; scene.add(key);
+const rim = new THREE.DirectionalLight(0x9ecbff, 2.2); rim.position.set(-8, 7, -20); scene.add(rim);
+const glowC = document.createElement('canvas'); glowC.width = glowC.height = 128; { const g = glowC.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,240,1)'); r.addColorStop(.25, 'rgba(255,250,220,.55)'); r.addColorStop(1, 'rgba(255,250,220,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }
+const glowT = new THREE.CanvasTexture(glowC);
+for (const [x, y, z] of [[-38, 22, -55], [38, 22, -55], [-55, 20, -15], [55, 20, -15], [-20, 24, -70], [20, 24, -70]]) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.scale.set(16, 16, 1); s.position.set(x, y, z); scene.add(s);
+  for (let i = 0; i < 6; i++) { const b = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); b.scale.set(3.2, 3.2, 1); b.position.set(x + (i % 3 - 1) * 2.2, y + (i < 3 ? .9 : -.9), z + .5); scene.add(b); }
+}
+// tribunas oscuras
+const stand = new THREE.Mesh(new THREE.BoxGeometry(160, 14, 4), new THREE.MeshStandardMaterial({ color: 0x0d1626, roughness: 1 })); stand.position.set(0, 5, -60); stand.rotation.x = -.35; scene.add(stand);
+
+// ── jugadores ──
+const buf = await (await fetch('../../lib3d/jugador.glb')).arrayBuffer();
+const crestT = await new THREE.TextureLoader().loadAsync('./../../logos/quillota.png'); crestT.colorSpace = THREE.SRGBColorSpace;
+const KIT = { shirt: 0x2f62d0, trim: 0xf2da45, shorts: 0x1b3f93, socks: 0xf2da45 }, GK = { shirt: 0xf2701d, trim: 0x111111, shorts: 0x111111, socks: 0xf2701d };
+async function makePlayer(kit, cross, t0, yaw) {
+  const g = await new Promise((r, j) => new GLTFLoader().parse(buf.slice(0), '../../lib3d/', r, j));
+  const m = g.scene; m.scale.setScalar(.01); const U = { uTrim: { value: new THREE.Color(kit.trim) }, uCross: { value: cross } };
+  m.traverse(o => {
+    if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; const mt = o.material.clone();
+    if (/Hair|Eyelash/.test(o.name)) { mt.transparent = false; mt.alphaTest = .5; mt.side = THREE.DoubleSide; }
+    o.material = mt;
+    if (/Shirt/.test(o.name)) { mt.color.setHex(kit.shirt); mt.onBeforeCompile = sh => {
+      sh.uniforms.uTrim = U.uTrim; sh.uniforms.uCross = U.uCross;
+      sh.vertexShader = 'varying vec3 vBind;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position;');
+      sh.fragmentShader = 'varying vec3 vBind;\nuniform vec3 uTrim;\nuniform float uCross;\n' + sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );',
+        `float tor = 1.0 - smoothstep(18.0, 20.0, abs(vBind.x)); float v = (1.0 - smoothstep(4.2, 5.2, abs(vBind.x))) * step(96.0, vBind.y);
+         float h = 1.0 - smoothstep(3.6, 4.6, abs(vBind.y - 128.0)); float k = uCross * max(v, h * tor); vec4 diffuseColor = vec4( mix(diffuse, uTrim, k), opacity );`); }; }
+    if (/Shorts/.test(o.name)) mt.color.setHex(kit.shorts);
+    if (/Socks/.test(o.name)) mt.color.setHex(kit.socks);
+  });
+  m.updateMatrixWorld(true);
+  let spine; m.traverse(o => { if (!spine && o.isBone && /Spine2$/.test(o.name)) spine = o; });
+  if (spine) { const c = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshStandardMaterial({ map: crestT, transparent: true, alphaTest: .3, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2 }));
+    spine.add(c); c.position.copy(spine.worldToLocal(new THREE.Vector3(.118, 1.405, .146))); c.quaternion.copy(spine.getWorldQuaternion(new THREE.Quaternion()).invert()); c.scale.setScalar(1 / spine.getWorldScale(new THREE.Vector3()).x * .01); }
+  const mixer = new THREE.AnimationMixer(m), idle = g.animations.find(a => a.name === 'idle');
+  mixer.clipAction(idle).play(); mixer.update(t0 % idle.duration);
+  const grp = new THREE.Group(); grp.add(m); grp.rotation.y = yaw; return grp;
+}
+const P = [];
+for (let i = 0; i < 11; i++) P.push(await makePlayer(i === 0 ? GK : KIT, i === 0 ? 0 : 1, i * 0.83 + .3, (Math.sin(i * 2.1) * .12)));
+P.forEach(p => scene.add(p));
+
+// ── disposición y cámara según la opción ──
+const cam = new THREE.PerspectiveCamera(40, W / H, .1, 300);
+const setF = () => P.forEach((p, i) => p.position.set(FORM[i][0], 0, FORM[i][1]));
+const ui = document.getElementById('ui');
+const tags = []; // [indice, tamaño, offY, extra]
+let html = '';
+const head = (sub) => `<div class="head"><img src="../../logos/quillota.png"><div class="tx"><b>ANFA QUILLOTA</b><small>${sub}</small></div><div class="fm">4-3-3</div></div>`;
+if (OPT === 'inicio') {        // 1 · cancha: arranca en los delanteros
+  setF(); cam.fov = 34; cam.position.set(.4, 1.75, 8.6); cam.lookAt(0, 1.25, -4);
+  tags.push([8, 'm', .05], [9, 'm', .05], [10, 'm', .05]);
+  html = head('FORMACIÓN TITULAR') + `<div class="badge">DELANTEROS</div>`;
+} else if (OPT === 'volantes') {   // 2 · la cámara ya pasó a los delanteros
+  setF(); cam.fov = 50; cam.position.set(.3, 2.0, -.2); cam.lookAt(0, 1.05, -9);
+  P[9].visible = false; P[8].visible = false; P[10].visible = false;   // la cámara ya pasó por los delanteros
+  tags.push([5, 'm', .05], [6, 'm', .05], [7, 'm', .05]);
+  html = head('FORMACIÓN TITULAR') + `<div class="badge">MEDIOCAMPO</div>`;
+} else if (OPT === 'arquero') {    // 3 · final: el arquero en primer plano y la defensa detrás
+  setF(); cam.fov = 34; cam.position.set(.8, 1.75, -14.6); cam.lookAt(0, 1.2, -20);
+  html = head('FORMACIÓN TITULAR') + `<div class="lt"><div class="n">1</div><div class="t"><small>ARQUERO</small><b>M. ARAYA</b></div></div>`;
+} else if (OPT === 'general') {    // 4 · cierre: todo el equipo desde arriba
+  setF(); cam.fov = 36; cam.position.set(0, 11, 15); cam.lookAt(0, 0, -9);
+  for (let i = 0; i < 11; i++) tags.push([i, 's', .15]);
+  html = head('FORMACIÓN TITULAR') + `<div class="dt"><small>DIRECTOR TÉCNICO</small><b>R. GONZÁLEZ</b></div>`;
+} else if (OPT === 'fila') {       // 5 · fila tipo Champions
+  const order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  order.forEach((k, j) => { P[k].position.set(-9.5 + j * 1.9, 0, -2); P[k].rotation.y = 0; });
+  cam.fov = 42; cam.position.set(0, 1.9, 15.5); cam.lookAt(0, 1.05, -2);
+  for (let i = 0; i < 11; i++) tags.push([i, 'v', -.1, 'below']);
+  html = head('FORMACIÓN TITULAR');
+} else if (OPT === 'diagonal') {   // 6 · fila en diagonal, la cámara la recorre
+  const order = [9, 8, 10, 7, 6, 5, 4, 3, 2, 1, 0];
+  order.forEach((k, j) => { P[k].position.set(-3.5 + j * 2.3, 0, 1 - j * 1.35); P[k].rotation.y = -.35; });
+  cam.fov = 40; cam.position.set(-6.5, 2.0, 7.5); cam.lookAt(5, 1.0, -5);
+  order.forEach((k, j) => j && tags.push([k, 'num', .1]));
+  html += `<div class="lt"><div class="n">9</div><div class="t"><small>CENTRODELANTERO</small><b>M. SOTO</b></div></div>`;
+  html = head('FORMACIÓN TITULAR') + html;
+} else if (OPT === 'escalones') {  // 7 · foto oficial en tres escalones
+  const rows = [[8, 9, 10, 5], [6, 7, 1, 4], [2, 0, 3]];
+  const rm = new THREE.MeshStandardMaterial({ color: 0x14213a, roughness: .8 });
+  rows.forEach((r, ri) => {
+    const y = ri * .6, z = -ri * 1.8;
+    if (ri) { const b = new THREE.Mesh(new THREE.BoxGeometry(12, y, 1.5), rm); b.position.set(0, y / 2, z); b.receiveShadow = true; b.castShadow = true; scene.add(b); }
+    r.forEach((k, j) => { P[k].position.set((j - (r.length - 1) / 2) * 2.1 + (ri === 1 ? .3 : 0), y, z); P[k].rotation.y = 0; });
+  });
+  cam.fov = 32; cam.position.set(0, 3.1, 10.5); cam.lookAt(0, 1.45, -1.8);
+  for (let i = 0; i < 11; i++) tags.push([i, 'num', .12]);
+  const ln = (t, ids) => `<div><h4>${t}</h4>${ids.map(k => `<span><i>${XI[k].n}</i>${XI[k].name}</span>`).join('')}</div>`;
+  html = head('FORMACIÓN TITULAR') + `<div class="bar">${ln('ARQUERO', [0])}${ln('DEFENSAS', [1, 2, 3, 4])}${ln('VOLANTES', [5, 6, 7])}${ln('DELANTEROS', [8, 9, 10])}</div>`;
+} else if (OPT === 'unoauno') {    // 8 · uno a uno con la lista al costado
+  setF(); cam.fov = 30; cam.position.set(1.7, 1.45, 4.4); cam.lookAt(1.0, 1.1, 0);
+  html = head('FORMACIÓN TITULAR') + `<div class="list"><h3>TITULARES</h3>${XI.map((p, i) => (i === 1 || i === 5 || i === 8 ? '<div class="sep"></div>' : '') + `<div class="r${i === 9 ? ' on' : ''}"><i>${p.n}</i>${p.name}<small>${p.pos.split(' ')[0]}</small></div>`).join('')}</div>`
+    + `<div class="lt" style="bottom:70px"><div class="n">9</div><div class="t"><small>CENTRODELANTERO</small><b>M. SOTO</b></div></div>`;
+}
+cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+renderer.render(scene, cam); await new Promise(r => setTimeout(r, 400)); renderer.render(scene, cam);
+// etiquetas: proyectadas sobre los pies (debajo) o sobre la cabeza
+let out = html;
+for (const [i, sz, off, extra = ''] of tags) {
+  const below = /below/.test(extra), p = P[i].position.clone(); p.y += below ? off : 1.9 + off;
+  const v = p.project(cam), x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H;
+  if (sz === 'num') { out += `<div class="num" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px">${XI[i].n}</div>`; continue; }
+  out += `<div class="tag ${sz} ${below ? '' : 'up'} ${extra.replace('below', '')}" style="left:${x.toFixed(0)}px;top:${(below ? y + 14 : y).toFixed(0)}px"><div class="n">${XI[i].n}</div><div class="t"><b>${XI[i].name}</b><small>${XI[i].pos}</small></div></div>`;
+}
+ui.innerHTML = out;
+await document.fonts.ready;
+window.READY = true;
+</script></body></html>
