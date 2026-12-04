@@ -205,6 +205,10 @@
   #tdDistSum { margin:10px 0 6px; font-size:15px; font-weight:700; } #tdDistSum.err { color:#ff9c9c; } #tdDistSum.okk { color:#9be7b0; }
   #tdDist .tdchk { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13px; } #tdDist .tdchk input { width:18px; height:18px; accent-color:#2f9c52; }
   #tdList .bl .lk.on { background:#6b5a10; }
+  #tdList .bl.rev { border-color:#f5d90a !important; background:#2a2a12 !important; box-shadow:inset 4px 0 0 #f5d90a; }
+  #tdList .bl.rev .nm::after { content:"👁 en revisión (solo Pre-visualización)"; display:block; font-size:11px; font-weight:700; color:#ffe066; }
+  .pvwtag button { margin-left:6px; padding:2px 8px; font-size:11px; background:#3a3312; color:#ffe066; }
+  .pvwtag { pointer-events:auto; }
   #tdk .tdprofs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px; }
   #tdk .tdprofs button { position:relative; padding:12px 8px; font-size:15px; background:#1b252b; border:2px solid transparent; }
   #tdk .tdprofs button.on { border-color:#f5d90a; background:#2a2f14; }
@@ -612,7 +616,7 @@
           <div class="row"><button id="tdDistOk" class="go">✔ Aplicar reparto</button><button id="tdDistNo">Cancelar</button></div>
         </div>
         </div>
-        <div class="tdl tdsep">Bloques · clic en el nombre para ponerlo al aire · ☑ = incluido en el modo automático</div>
+        <div class="tdl tdsep">Bloques · clic en el nombre: con la tanda apagada se revisa solo en la Pre-visualización; encendida, sale al aire · ☑ = incluido en el modo automático</div>
         <div id="tdList"></div>
         <button id="tdNew">＋ Nuevo bloque desde plantilla</button>
         <div id="tdTpl"></div>
@@ -735,9 +739,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261204-23"></script>
-<script src="tanda.js?v=20261204-23"></script>
-<script src="musica.js?v=20261204-23"></script>
+<script src="state.js?v=20261204-24"></script>
+<script src="tanda.js?v=20261204-24"></script>
+<script src="musica.js?v=20261204-24"></script>
 <script>
 {
   const PRESETS = [
@@ -746,7 +750,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261204-23') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261204-24') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -1006,7 +1010,7 @@
     if (box.innerHTML !== html) box.innerHTML = html;
   }
   function tdSetProf(k) {
-    tdProf = k; TND_useProf(TT, k); tdEd = 0; tdAsk = -1;
+    tdProf = k; TND_useProf(TT, k); tdEd = 0; tdAsk = -1; try { tdReviewEnd(); } catch (e) {}
     tdq('tdTpl').classList.remove('open'); tdq('tdDist').classList.remove('open');
     try { UI.tdProf = k; saveUI(); } catch (e) {}
     tdPaintAll();
@@ -1036,13 +1040,29 @@
     t.classList.add('show'); clearTimeout(tdToastT); tdToastT = setTimeout(() => t.classList.remove('show'), 7000);
   }
   // ── control ──
+  // Con la tanda APAGADA (o al aire otro perfil), tocar un bloque es solo para revisarlo: se ve en la Pre-visualización
+  // y NO sale al aire. Recién al encender la tanda se emite en el overlay.
+  let TD_REV = null;   // { i, id }
+  const TD_LEGACY = new URLSearchParams(location.search).has('tdlegacy');   // solo para pruebas antiguas: tocar un bloque lo pone al aire
+  const tdLiveHere = () => { const c = tdC(); return !!c.on && !tdPlanAny().ended && (c.prof || 'ent') === tdProf; };
+  function tdReview(i) {
+    const b = TT.blocks[i]; if (!b) return;
+    TD_REV = { i, id: b.id };
+    const t = now(); PVW_TANDA = { on: true, mode: 'manual', cur: b.id, at: t, run: t, prof: tdProf };
+    pvwPush(); tdPaintCtl();
+  }
+  function tdReviewEnd() { if (!TD_REV && !PVW_TANDA) return; TD_REV = null; PVW_TANDA = null; pvwPush(); if (TT) tdPaintCtl(); }
+  document.addEventListener('click', e => { if (e.target.id === 'tdRevX') tdReviewEnd(); });
   function tdShow(i) {   // al cambiar de bloque con la tanda al aire sigue la misma tanda (c.run): la música no se corta
     const c = tdC(), b = TT.blocks[i]; if (!b) return;
-    const same = c.on && !tdPlanAny().ended && (c.prof || 'ent') === tdProf;
+    if (!tdLiveHere() && !TD_LEGACY) return tdReview(i);
+    tdReviewEnd();
+    const same = tdLiveHere();
     if (same && !c.run) c.run = c.at; c.prof = tdProf; c.cur = b.id; c.at = now(); if (!same) c.run = c.at; c.on = true; commit();
   }
   function tdPower() {
     const c = tdC(), p = tdPlanAny();
+    tdReviewEnd();
     if (c.on && !p.ended) c.on = false;
     else {
       const en = tdEnabled(); c.prof = tdProf; c.cur = TT.blocks[en.length ? en[0] : 0].id; c.at = c.run = now(); c.on = true;
@@ -1058,7 +1078,8 @@
     commit();
   }
   function tdStep(dir) {
-    const p = tdPlan(), en = tdEnabled(); if (!en.length) return;
+    const en = tdEnabled(); if (!en.length) return;
+    const p = tdLiveHere() ? tdPlan() : { idx: TD_REV ? TD_REV.i : -1 };   // apagada: Anterior/Siguiente recorren la revisión
     if (p.idx < 0) { tdShow(en[dir > 0 ? 0 : en.length - 1]); return; }
     let k = en.indexOf(p.idx);
     if (k < 0) { k = dir > 0 ? en.findIndex(i => i > p.idx) : en.length - 1 - [...en].reverse().findIndex(i => i < p.idx); if (k < 0 || k >= en.length) k = dir > 0 ? 0 : en.length - 1; tdShow(en[k]); return; }
@@ -1085,7 +1106,9 @@
     const pw = tdq('tdPw'); pw.classList.toggle('on', on);
     const tx = here ? `⏻ ${TND_PNAME[tdProf].toUpperCase()} AL AIRE — apagar` : on ? `⏻ AL AIRE: ${TND_PNAME[tdOnProf()].toUpperCase()} — apagar` : `⏻ TANDA APAGADA — encender ${TND_PNAME[tdProf].toUpperCase()}`; if (pw.textContent !== tx) pw.textContent = tx;
     document.querySelectorAll('[data-tdmode]').forEach(b => b.classList.toggle('on', (c.mode || 'manual') === b.dataset.tdmode));
-    document.querySelectorAll('#tdList .bl').forEach((r, i) => r.classList.toggle('cur', here && i === p.idx));
+    if (TD_REV && (here || !TT.blocks[TD_REV.i] || TT.blocks[TD_REV.i].id !== TD_REV.id)) { const k = TD_REV && TT.blocks.findIndex(x => x.id === TD_REV.id); if (here || k < 0) tdReviewEnd(); else TD_REV.i = k; }
+    document.querySelectorAll('#tdList .bl').forEach((r, i) => { r.classList.toggle('cur', here && i === p.idx); r.classList.toggle('rev', !here && !!TD_REV && i === TD_REV.i); });
+    const vw = tdq('tdView'), vt = here ? '👁 Poner al aire' : '👁 Revisar en Pre-visualización'; if (vw && vw.textContent !== vt) vw.textContent = vt;
     tdq('tdProg').firstElementChild.style.width = here && c.mode === 'auto' && p.prog != null ? Math.min(100, p.prog * 100) + '%' : '0';
     const tt = TND_total(TT), tot = tdq('tdTotal'), txt = tdq('tdTotTxt'); let a, b2, w = 0;
     tdPaintProfs();
@@ -1408,12 +1431,17 @@
     if (sh[d] && d === 'result') sh.half = false;
     return sh;
   }
+  let PVW_SHOW = null, PVW_TANDA = null;   // lo que la pre-visualización muestra además de lo que está al aire
   function pvSend(show) {
-    const w = $('pvf2').contentWindow; if (!w) return;
-    let diff = null;
-    if (show) { diff = {}; for (const k in show) if (show[k] !== S.show[k]) diff[k] = show[k]; }
-    try { w.postMessage({ type: 'pvw', show: diff }, '*'); } catch (e) {}
+    PVW_SHOW = null;
+    if (show) { PVW_SHOW = {}; for (const k in show) if (show[k] !== S.show[k]) PVW_SHOW[k] = show[k]; }
+    pvwPush();
   }
+  function pvwPush() {
+    const w = $('pvf2').contentWindow; if (!w) return;
+    try { w.postMessage({ type: 'pvw', show: PVW_SHOW, tanda: PVW_TANDA }, '*'); } catch (e) {}
+  }
+  $('pvf2').addEventListener('load', () => setTimeout(pvwPush, 1500));   // si la pre-visualización se recarga, recupera lo que estaba mostrando
   function pvLabel(id) {
     const d = PV_BTN[id], k = Array.isArray(d) ? d[0] : d, n = Array.isArray(d) ? d[1] : 0, nx = pvNext(id, S.show);
     const on = Array.isArray(d) ? nx[k] === n : nx[k];
@@ -1442,8 +1470,10 @@
   Object.keys(PV_BTN).forEach(id => $(id).onclick = () => pvPress(id));
   setInterval(() => {   // cuenta regresiva en la pre-visualización
     const tg = $('pvwTag'); if (!tg) return;
-    const v = PV ? `👁 ${pvLabel(PV.id)} · toca el botón otra vez para enviarlo (${Math.max(0, Math.ceil((PV.at + PV_MS - Date.now()) / 1000))} s)` : '';
-    if (tg.textContent !== v) tg.textContent = v; tg.classList.toggle('on', !!PV);
+    let v = PV ? `👁 ${pvLabel(PV.id)} · toca el botón otra vez para enviarlo (${Math.max(0, Math.ceil((PV.at + PV_MS - Date.now()) / 1000))} s)` : '';
+    if (!v && TD_REV && TT) { const b = TT.blocks.find(x => x.id === TD_REV.id); v = b ? `👁 Revisión de tanda: ${TD_REV.i + 1} · ${tdName(b)} — no sale al aire. Para emitir, enciende la tanda.` : ''; }
+    if (tg.dataset.v !== v) { tg.dataset.v = v; tg.innerHTML = TND_esc(v) + (v && !PV && TD_REV ? ' <button id="tdRevX">✕ Cerrar revisión</button>' : ''); }
+    tg.classList.toggle('on', !!v);
   }, 250);
   document.querySelectorAll('[data-card]').forEach(b => b.onclick = () => {
     const [n, c, d] = b.dataset.card.split(','); const t = S['team' + n];

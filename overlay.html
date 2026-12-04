@@ -5,7 +5,7 @@
 <title>Overlay – Marcador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,700;0,800;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tanda.css?v=20261204-23">
+<link rel="stylesheet" href="tanda.css?v=20261204-24">
 <style>
   :root { --main:#0E4F22; --dark:#082812; --accent:#F9DF19; --ink:#0f0f0f; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -523,9 +523,9 @@
 <div id="np"><div class="disc">♪</div><div class="tx"><small>AHORA SUENA</small><b id="npName"></b></div><div class="eq" id="npEq"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261204-23"></script>
-<script src="tanda.js?v=20261204-23"></script>
-<script src="musica.js?v=20261204-23"></script>
+<script src="state.js?v=20261204-24"></script>
+<script src="tanda.js?v=20261204-24"></script>
+<script src="musica.js?v=20261204-24"></script>
 <script>
 {
   if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
@@ -1182,10 +1182,12 @@ function fanSVG(f, k, crest) {
   // Pre-visualización del panel (?pvw): muestra el estado en vivo + el cambio que se está por enviar (llega por postMessage)
   const PVW = new URLSearchParams(location.search).has('pvw');
   let PVW_OV = null, LIVE_S = null;
-  const pvwMerge = s => !PVW_OV ? s : Object.assign({}, s, { show: Object.assign({}, s.show, PVW_OV) });
+  let PVW_TD = null;   // revisión de un bloque de tanda (solo en la pre-visualización)
+  const pvwMerge = s => (!PVW_OV && !PVW_TD) ? s : Object.assign({}, s, PVW_OV ? { show: Object.assign({}, s.show, PVW_OV) } : {}, PVW_TD ? { tanda: PVW_TD } : {});
   if (PVW) addEventListener('message', e => {
     if (!e.data || e.data.type !== 'pvw') return;
     PVW_OV = e.data.show && Object.keys(e.data.show).length ? e.data.show : null;
+    PVW_TD = e.data.tanda || null;
     if (LIVE_S) { S = pvwMerge(LIVE_S); render(true); }
   });
   const conn = room ? connectRoom(room, {
