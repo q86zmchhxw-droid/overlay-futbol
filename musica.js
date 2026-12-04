@@ -30,13 +30,14 @@ function musPos(m, now) {
 }
 
 // Nivel de la música según la tanda (0 a 1). Solo aplica si la música la lanzó la tanda que está corriendo
-// (m.byTanda = instante en que se encendió esa tanda). Se desvanece en los últimos "fade" segundos:
+// (m.byTanda = instante en que se encendió esa tanda = S.tanda.run; avanzar o retroceder bloques no la cambia). Se desvanece en los últimos "fade" segundos:
 // · modo automático: según el tiempo que le queda a toda la tanda;
 // · modo manual: durante la cortina de salida;
 // · y si se apaga la tanda, baja a 0.
 // Es una cuenta a partir de la hora, así el overlay de OBS y el medidor del panel bajan exactamente igual.
 function musTandaLevel(m, c, T, now) {
-  if (!m || !m.on || !m.byTanda || !c || c.at !== m.byTanda) return m && m.byTanda && c && c.at !== m.byTanda ? 0 : 1;
+  const run = c && (c.run || c.at);   // c.run = la tanda encendida (no cambia al pasar de un bloque a otro)
+  if (!m || !m.on || !m.byTanda || !c || run !== m.byTanda) return m && m.byTanda && c && run !== m.byTanda ? 0 : 1;
   if (!c.on) return 0;
   const F = Math.max(1, +m.fade || 4), Tp = T && T.profiles ? T : null;
   const p = TND_plan(Tp, c, now);

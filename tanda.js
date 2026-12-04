@@ -17,7 +17,7 @@ const TND_TYPES = {
   kickoff: { name: 'Cortina de inicio', sync: 'Escudos desde el marcador.', f: [['title', 'Título', 'text'], ['sub', 'Texto inferior', 'text']] },
   fulltime: { name: 'Final del partido', sync: 'Resultado, escudos y penales desde el marcador.', f: [['title', 'Título', 'text'], ['sub', 'Texto inferior', 'text']] },
   mvp:   { name: 'Figura del partido', f: [['title', 'Título', 'text'], ['team', 'Equipo', 'sel', [['1', 'Equipo 1'], ['2', 'Equipo 2']]], ['num', 'Número', 'text'], ['player', 'Jugador', 'text'], ['note', 'Detalle (opcional)', 'text'], ['photo', 'Foto (opcional)', 'img']] },
-  champ: { name: 'Campeón', sync: 'Muestra el banner de campeón (cinta, hinchas y fuegos artificiales) con los colores del equipo.', f: [['team', 'Equipo campeón', 'sel', [['auto', 'Automático: el ganador según el marcador'], ['1', 'Equipo 1'], ['2', 'Equipo 2']]]] },
+  champ: { name: 'Campeón', sync: 'Muestra el banner de campeón (cinta, hinchas y fuegos artificiales) con los colores del equipo. En automático, el campeón sale del marcador y, si hay empate, de los penales.', f: [['team', 'Equipo campeón', 'sel', [['auto', 'Automático: el ganador según el marcador y los penales'], ['1', 'Equipo 1'], ['2', 'Equipo 2']]], ['info', 'Bajo la cinta', 'sel', [['full', 'Nombre del campeón y resultado'], ['name', 'Solo el nombre del campeón'], ['none', 'Nada (solo la cinta)']]]] },
   credits: { name: 'Créditos de la transmisión', f: [['title', 'Título', 'text'], ['lines', 'Créditos · una por línea: cargo | nombre', 'area'], ['logo', 'Logo', 'img']] },
   bye:   { name: 'Cortina de despedida', f: [['title', 'Título', 'text'], ['sub', 'Texto inferior', 'text'], ['logo', 'Logo', 'img'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text']] },
   res:   { name: 'Resumen del partido', sync: 'Nombres, escudos, marcador, goles y tarjetas se toman del marcador global.', f: [['head', 'Encabezado', 'text'], ['gl', 'Título de goles', 'text'], ['cl', 'Título de tarjetas', 'text']] },
@@ -41,7 +41,7 @@ const TND_BASE = {
   kickoff: { dur: 6, title: '¡COMIENZA LA FINAL!', sub: 'SUB 17 · 2026' },
   fulltime: { dur: 8, title: 'FINAL DEL PARTIDO', sub: 'FINAL REGIONAL DE SELECCIONES · SUB 17' },
   mvp:   { dur: 10, title: 'FIGURA DEL PARTIDO', team: '1', num: '10', player: 'NOMBRE DEL JUGADOR', note: '', photo: '' },
-  champ: { dur: 12, team: 'auto' },
+  champ: { dur: 12, team: 'auto', info: 'full' },
   credits: { dur: 14, title: 'EQUIPO DE TRANSMISIÓN', lines: 'PRODUCCIÓN | PVA SPORT\nRELATO | NOMBRE APELLIDO\nCOMENTARIOS | NOMBRE APELLIDO\nCÁMARAS | NOMBRE APELLIDO\nREPETICIONES | NOMBRE APELLIDO\nGRÁFICOS | PVA SPORT', logo: 'logos/pva.png' },
   bye:   { dur: 10, title: '¡GRACIAS POR ACOMPAÑARNOS!', sub: 'NOS VEMOS EN LA PRÓXIMA TRANSMISIÓN', logo: 'logos/pva.png', ig: '@pvasport', wa: '+56 9 3872 1239' },
   res:   { dur: 10, head: 'RESUMEN · PRIMER TIEMPO', gl: 'GOLES', cl: 'TARJETAS' },
@@ -130,8 +130,17 @@ function TND_match(S, L) {
   return [1, 2].map(n => ({ name: t(n).name || '', abbr: t(n).abbr || '', logo: logo(n), score: t(n).score ?? 0, yellow: t(n).yellow || 0, red: t(n).red || 0, goals: goals(n),
     kit: t(n).kit || (n === 1 ? 'qui' : 'aflp'), pens: pens(n), hasPens }));
 }
-// Ganador según el marcador (si hay empate, por penales; si sigue igual, el equipo 1)
-function TND_winner(S) { const m = TND_match(S, {}); if (m[0].score !== m[1].score) return m[0].score > m[1].score ? 1 : 2; if (m[0].pens !== m[1].pens) return m[0].pens > m[1].pens ? 1 : 2; return 1; }
+// Resultado final según el marcador: los penales solo cuentan si el partido terminó empatado.
+// w = ganador (1 o 2; 0 = todavía sin ganador: empate sin penales o penales igualados)
+function TND_final(S, L) {
+  const m = TND_match(S, L || {}), tie = m[0].score === m[1].score, pen = tie && m[0].hasPens;
+  const w = !tie ? (m[0].score > m[1].score ? 1 : 2) : pen && m[0].pens !== m[1].pens ? (m[0].pens > m[1].pens ? 1 : 2) : 0;
+  const txt = `${m[0].abbr || m[0].name} ${m[0].score} - ${m[1].score} ${m[1].abbr || m[1].name}` + (pen ? ` · PENALES ${m[0].pens} - ${m[1].pens}` : '');
+  return { w, tie, pen, m, txt };
+}
+function TND_winner(S) { return TND_final(S).w; }
+// Equipo campeón de un bloque "Campeón" (automático = el ganador del marcador; 0 = aún no hay ganador)
+const TND_champN = (b, S) => b.team === 'auto' || !b.team ? TND_winner(S) : (+b.team === 2 ? 2 : 1);
 const TND_KIT = { qui: ['#2F62D0', '#F2DA45', '#1B3F93'], aflp: ['#FFD21F', '#1E8E3E', '#C9A400'] };
 const TND_dt = t => { const st = ((t.holo || {}).staff || []); const d = st.find(x => /DIRECTOR/.test(x.role || '')) || st.find(x => /TÉCNICO|ENTRENADOR/.test(x.role || '')); return d ? d.name : ''; };
 // Firma de lo que cada bloque toma del marcador (para redibujar solo si cambia)
@@ -190,10 +199,10 @@ function TND_render(b, S, L) {
       <div class="vsm"><div class="tmc">${img(m[0].logo)}<span>${e(m[0].name)}</span></div><i>VS</i><div class="tmc">${img(m[1].logo)}<span>${e(m[1].name)}</span></div></div><div class="sub">${e(b.sub)}</div>`;
     case 'kickoff': return `<div class="flash"></div>${img(m[0].logo, 'k1')}${img(m[1].logo, 'k2')}<div class="ttl2">${e(b.title)}</div><div class="sub">${e(b.sub)}</div>`;
     case 'fulltime': {
-      const w = m[0].score !== m[1].score ? (m[0].score > m[1].score ? 0 : 1) : (m[0].hasPens && m[0].pens !== m[1].pens ? (m[0].pens > m[1].pens ? 0 : 1) : -1);
+      const F = TND_final(S1, L), w = F.w - 1;
       return `<div class="ttl2">${e(b.title)}</div>
         <div class="row3"><div class="tm${w === 0 ? ' win' : ''}">${img(m[0].logo)}<b>${e(m[0].name)}</b></div><div class="num">${e(m[0].score)}<span>-</span>${e(m[1].score)}</div><div class="tm${w === 1 ? ' win' : ''}">${img(m[1].logo)}<b>${e(m[1].name)}</b></div></div>
-        ${m[0].hasPens ? `<div class="pens">Penales: ${m[0].pens} - ${m[1].pens}</div>` : ''}<div class="sub">${e(b.sub)}</div>`;
+        ${F.pen ? `<div class="pens">Penales: ${m[0].pens} - ${m[1].pens}</div>` : ''}<div class="sub">${e(b.sub)}</div>`;
     }
     case 'mvp': {
       const n = b.team === '2' ? 2 : 1, K = TND_KIT[m[n - 1].kit] || TND_KIT.qui;
@@ -215,7 +224,7 @@ function TND_render(b, S, L) {
       const col = (x, k) => `<div class="col"><small>${e(b.gl)}</small>${x.goals.length ? x.goals.slice(0, 5).map(g => `<div class="gl">⚽ ${e(g)}</div>`).join('') + (x.goals.length > 5 ? `<div class="gl">+${x.goals.length - 5} más</div>` : '') : '<div class="gl none">Sin goles</div>'}
         <small>${e(b.cl)}</small><div class="crd"><span><i class="y"></i><b>${x.yellow}</b> ${x.yellow === 1 ? 'amarilla' : 'amarillas'}</span><span><i class="r"></i><b>${x.red}</b> ${x.red === 1 ? 'roja' : 'rojas'}</span></div></div>`;
       return `<div class="card"><div class="hd">${e(b.head)}</div>
-        <div class="sc"><div class="tm">${img(m[0].logo)}<b>${e(m[0].name)}</b></div><div class="num"><i>${e(m[0].score)}</i><span> - </span><i>${e(m[1].score)}</i>${m[0].hasPens ? `<div class="pn">Penales ${m[0].pens} - ${m[1].pens}</div>` : ''}</div><div class="tm">${img(m[1].logo)}<b>${e(m[1].name)}</b></div></div>
+        <div class="sc"><div class="tm">${img(m[0].logo)}<b>${e(m[0].name)}</b></div><div class="num"><i>${e(m[0].score)}</i><span> - </span><i>${e(m[1].score)}</i>${S && TND_final(S, L).pen ? `<div class="pn">Penales ${m[0].pens} - ${m[1].pens}</div>` : ''}</div><div class="tm">${img(m[1].logo)}<b>${e(m[1].name)}</b></div></div>
         <div class="det">${col(m[0])}${col(m[1])}</div></div>`;
     }
     case 'pres': return `<div class="lead">${e(b.lead)}</div>

@@ -141,6 +141,10 @@
   #tdList .bl.cur { border-color:#f5d90a; box-shadow:inset 3px 0 0 #f5d90a; background:#22381f; }
   #tdList .bl.dis { opacity:.5; } #tdList .bl.asking { border-color:#c62828; background:#2a1616; }
   #tdList .bl .nm { flex:1; cursor:pointer; font-size:14px; line-height:1.2; font-weight:700; } #tdList .bl .nm small { display:block; color:var(--muted); font-size:11px; font-weight:500; }
+  #tdList .bl .nm { min-width:0; } #tdList .bl .nm em.sum { display:block; font-style:normal; font-size:11.5px; font-weight:600; color:#bfe3b4; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #tdList .bl.cur .nm em.sum { color:#f5e27a; }
+  #tdChampHint { margin-top:6px; padding:8px 10px; border-radius:8px; background:#1d2f22; border:1px solid #2f9c52; font-weight:700; font-size:13px; }
+  #tdChampHint.warn { background:#3a2a12; border-color:#e0a030; color:#ffd58a; }
   #tdList .bl input[type=checkbox] { width:20px; height:20px; accent-color:#2f9c52; flex:none; }
   #tdList .bl button, #tdk .mini { padding:5px 9px; font-size:13px; }
   #tdList .ask { display:flex; gap:4px; align-items:center; font-size:12px; color:#ffb3b3; font-weight:700; }
@@ -653,9 +657,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261203-20"></script>
-<script src="tanda.js?v=20261203-20"></script>
-<script src="musica.js?v=20261203-20"></script>
+<script src="state.js?v=20261204-21"></script>
+<script src="tanda.js?v=20261204-21"></script>
+<script src="musica.js?v=20261204-21"></script>
 <script>
 {
   const PRESETS = [
@@ -664,7 +668,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261203-20') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261204-21') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -857,6 +861,43 @@
   const tdPlanAny = () => TT ? TND_plan(TT, S.tanda, now()) : { idx: -1 };   // lo que está al aire (cualquier perfil)
   const tdPlan = () => TT && tdOnProf() === tdProf ? TND_plan(TT, S.tanda, now()) : { idx: -1 };   // al aire en el perfil que estás viendo
   const tdName = b => b.label || TND_TYPES[b.type].name;
+  // Resumen de la configuración de cada bloque (se ve en la lista, bajo el nombre)
+  const tdOneLine = v => String(v || '').replace(/\s*\n\s*/g, ' ').trim();
+  const tdSelTxt = (b, k) => { const f = TND_TYPES[b.type].f.find(x => x[0] === k), o = f && f[3].find(x => x[0] === (b[k] || f[3][0][0])); return o ? o[1] : ''; };
+  function tdChampTxt(b) {
+    if (!S) return '';
+    const F = TND_final(S), n = TND_champN(b, S), auto = b.team === 'auto' || !b.team;
+    if (!n) return auto ? `⚠ Automático: aún sin ganador (${F.txt}${F.tie && !F.pen ? ' · empate, faltan penales' : ''}) → no se mostrará campeón` : '';
+    return `🏆 ${S['team' + n].name}${auto ? ` (automático · ${F.txt})` : ' (elegido a mano)'}`;
+  }
+  function tdSum(b) {
+    const j = (...a) => a.map(tdOneLine).filter(Boolean).join(' · '), F = S ? TND_final(S) : null;
+    const tn = n => S ? S['team' + n].name : 'Equipo ' + n, cnt = (n, w) => n + ' ' + w + (n === 1 ? '' : /[aeiou]$/.test(w) ? 's' : 'es');
+    switch (b.type) {
+      case 'open': return j(b.title, b.sub);
+      case 'match': return j(b.phase, b.venue, b.date, b.time);
+      case 'path': case 'kickoff': return j(b.title, b.sub);
+      case 'xi': return j(tn(b.team === '2' ? 2 : 1), b.title);
+      case 'refs': return j('Árbitro: ' + (b.ref || '—'), b.a1 && 'Asist.: ' + b.a1, b.a2);
+      case 'count': return j(`${Math.max(1, +b.mins || 5)} min`, b.title);
+      case 'fulltime': return j(b.title, F && F.txt);
+      case 'res': return j(b.head, F && F.txt);
+      case 'mvp': return j((b.num ? '#' + b.num + ' ' : '') + (b.player || ''), tn(b.team === '2' ? 2 : 1));
+      case 'champ': return j(tdChampTxt(b), (b.info || 'full') === 'full' ? '' : tdSelTxt(b, 'info'));
+      case 'credits': return j(b.title, cnt(TND_lines(b.lines).length, 'crédito'));
+      case 'bye': return j(b.title, b.ig, b.wa);
+      case 'pres': return j(b.name, b.slogan);
+      case 'avA': return j(b.brand, b.price && (b.pTop + ' ' + b.price), b.phone);
+      case 'avB': return j(b.name, cnt(TND_lines(b.offers).length, 'oferta'), b.contact);
+      case 'avC': { const it = b.items || []; return j(cnt(it.length, 'auspiciador') + (it.length ? ': ' + it.map(x => x.name).filter(Boolean).join(', ') : '')); }
+      case 'promo': return j(tdSelTxt(b, 'media'), b.ig, b.wa);
+      case 'tor': { const it = b.items || []; return j(cnt(it.length, 'partido'), it[0] && `${it[0].date} ${it[0].home} vs ${it[0].away}`); }
+      case 'vArfa': case 'vPva': return j('Versión: ' + tdSelTxt(b, 'clip'), 'pantalla completa, sin sonido');
+      case 'close': return j(b.title, `cuenta ${Math.max(1, Math.round(+b.secs || 10))} s`);
+    }
+    return '';
+  }
+  const tdNm = (b, i) => { const sm = tdSum(b); return `${i + 1} · ${TND_esc(tdName(b))}<small>${TND_esc(TND_TYPES[b.type].name)} · ${TND_secs(b)} s${b.lock ? ' · fijo' : ''}</small>${sm ? `<em class="sum" title="${TND_esc(sm)}">${TND_esc(sm)}</em>` : ''}`; };
   // ── perfiles: Comienzo · Entretiempo · Final ──
   let tdProf = (UI && ['ini', 'ent', 'fin'].includes(UI.tdProf)) ? UI.tdProf : 'ent';
   const tdOnProf = () => (S.tanda && S.tanda.prof) || 'ent';
@@ -896,7 +937,7 @@
     };
     if (now_) go(); else { if (TT) { markDirty('tanda'); saveLocal(); } tdPubT = setTimeout(go, 350); }
   }
-  function tdChanged(full) { tdPublish(); tdPaintListSoft(); if (full) tdPaintEditor(); }
+  function tdChanged(full) { tdPublish(); tdPaintListSoft(); tdPaintChampHint(); if (full) tdPaintEditor(); }
   let tdToastT = 0;
   function tdToast(msg, btn, fn) {
     const t = tdq('tdToast'), b = t.querySelector('button'); t.querySelector('span').textContent = msg;
@@ -904,19 +945,23 @@
     t.classList.add('show'); clearTimeout(tdToastT); tdToastT = setTimeout(() => t.classList.remove('show'), 7000);
   }
   // ── control ──
-  function tdShow(i) { const c = tdC(), b = TT.blocks[i]; if (!b) return; c.prof = tdProf; c.cur = b.id; c.at = now(); c.on = true; commit(); }
+  function tdShow(i) {   // al cambiar de bloque con la tanda al aire sigue la misma tanda (c.run): la música no se corta
+    const c = tdC(), b = TT.blocks[i]; if (!b) return;
+    const same = c.on && !tdPlanAny().ended && (c.prof || 'ent') === tdProf;
+    if (same && !c.run) c.run = c.at; c.prof = tdProf; c.cur = b.id; c.at = now(); if (!same) c.run = c.at; c.on = true; commit();
+  }
   function tdPower() {
     const c = tdC(), p = tdPlanAny();
     if (c.on && !p.ended) c.on = false;
     else {
-      const en = tdEnabled(); c.prof = tdProf; c.cur = TT.blocks[en.length ? en[0] : 0].id; c.at = now(); c.on = true;
+      const en = tdEnabled(); c.prof = tdProf; c.cur = TT.blocks[en.length ? en[0] : 0].id; c.at = c.run = now(); c.on = true;
       // música automática: entra el tema elegido para este perfil (si ya sonaba ese mismo, sigue sin reiniciar)
       const m = S.music || (S.music = MUS_DEF());
       if (m.auto !== false) {
         const tr = (m.ptrack && m.ptrack[c.prof]) || MUS_TRACKS.find(t => t.prof === c.prof).id;
         const playing = m.on && !musPos(m, now()).ended;
         if (!(playing && m.track === tr)) { m.track = tr; m.seq = (m.seq || 0) + 1; m.at = now(); m.pos = 0; m.mode = 'loop'; MUP[m.seq] = performance.now(); }
-        m.on = true; m.byTanda = c.at;
+        m.on = true; m.byTanda = c.run;
       }
     }
     commit();
@@ -928,19 +973,19 @@
     if (k < 0) { k = dir > 0 ? en.findIndex(i => i > p.idx) : en.length - 1 - [...en].reverse().findIndex(i => i < p.idx); if (k < 0 || k >= en.length) k = dir > 0 ? 0 : en.length - 1; tdShow(en[k]); return; }
     tdShow(en[(k + dir + en.length) % en.length]);
   }
-  function tdMode(m) { const c = tdC(), p = tdPlan(); c.mode = m; if (c.on && p.idx >= 0) { c.cur = TT.blocks[p.idx].id; c.at = now(); } commit(); }   // (el modo es común a los tres perfiles)
+  function tdMode(m) { const c = tdC(), p = tdPlan(); c.mode = m; if (c.on && p.idx >= 0) { if (!c.run) c.run = c.at; c.cur = TT.blocks[p.idx].id; c.at = now(); } commit(); }   // (el modo es común a los tres perfiles)
   // ── lista ──
   function tdPaintList() {
     if (!TT) return;
     const p = tdPlan();
     tdq('tdList').innerHTML = TT.blocks.map((b, i) => `<div class="bl${i === p.idx ? ' cur' : ''}${b.on ? '' : ' dis'}${tdAsk === i ? ' asking' : ''}" data-i="${i}">
-      <input type="checkbox" ${b.on ? 'checked' : ''} title="Incluir en el modo automático"><div class="nm">${i + 1} · ${TND_esc(tdName(b))}<small>${TND_esc(TND_TYPES[b.type].name)} · ${TND_secs(b)} s${b.lock ? ' · fijo' : ''}</small></div>
+      <input type="checkbox" ${b.on ? 'checked' : ''} title="Incluir en el modo automático"><div class="nm">${tdNm(b, i)}</div>
       ${tdAsk === i ? `<span class="ask">¿Eliminar? <button class="yes">Sí</button><button class="no">No</button></span>`
         : `<button class="lk${b.lock ? ' on' : ''}" title="${b.lock ? 'Duración fija (no se reparte)' : 'Fijar duración'}">${b.lock ? '🔒' : '🔓'}</button><button class="up" title="Subir">↑</button><button class="dn" title="Bajar">↓</button><button class="ed" title="Editar">✎</button><button class="del" title="Eliminar">🗑</button>`}</div>`).join('');
     tdPaintCtl();
   }
   function tdPaintListSoft() {
-    document.querySelectorAll('#tdList .bl').forEach((r, i) => { const b = TT.blocks[i]; if (!b) return; r.querySelector('.nm').innerHTML = `${i + 1} · ${TND_esc(tdName(b))}<small>${TND_esc(TND_TYPES[b.type].name)} · ${TND_secs(b)} s${b.lock ? ' · fijo' : ''}</small>`; });
+    document.querySelectorAll('#tdList .bl').forEach((r, i) => { const b = TT.blocks[i]; if (!b) return; const nm = r.querySelector('.nm'), h = tdNm(b, i); if (nm._h !== h) { nm._h = h; nm.innerHTML = h; } });
     const sel = tdq('tdSel'); if (sel && sel.options[tdEd]) sel.options[tdEd].textContent = `${tdEd + 1} · ${tdName(TT.blocks[tdEd])}`;
   }
   function tdPaintCtl() {
@@ -1036,7 +1081,13 @@
     tdq('tdDur').disabled = TND_VTYPES.includes(b.type); tdq('tdDur').title = TND_VTYPES.includes(b.type) ? 'Dura lo que dura el video' : '';
     tdq('tdSync').textContent = TND_TYPES[b.type].sync ? '🔗 ' + TND_TYPES[b.type].sync : '';
     tdq('tdCopyTo').innerHTML = '<option value="">📋 Copiar a otro perfil…</option>' + TND_PROFS.filter(([k]) => k !== tdProf).map(([k, n, ic]) => `<option value="${k}">${ic} ${n}</option>`).join('');
-    tdq('tdFields').innerHTML = TND_TYPES[b.type].f.map(f => tdField(f, b[f[0]], '')).join('');
+    tdq('tdFields').innerHTML = TND_TYPES[b.type].f.map(f => tdField(f, b[f[0]], '')).join('') + (b.type === 'champ' ? '<div id="tdChampHint"></div>' : '');
+    tdPaintChampHint();
+  }
+  function tdPaintChampHint() {   // campeón que saldrá al aire (se actualiza con el marcador y los penales)
+    const h = tdq('tdChampHint'), b = TT && TT.blocks[tdEd]; if (!h || !b || b.type !== 'champ') return;
+    const n = S ? TND_champN(b, S) : 0, t = 'Saldrá como campeón: ' + (tdChampTxt(b) || '—');
+    if (h.textContent !== t) h.textContent = t; h.classList.toggle('warn', !n);
   }
   const tdGet = (o, p) => p.split('.').reduce((a, k) => a[k], o);
   const tdSet = (o, p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
@@ -1143,7 +1194,7 @@
     tdPaintCtl();
   }, 300);
   function paint() {
-    try { if (TT) { tdPaintCtl(); const e = tdq('tdScore'); if (e) e.textContent = `${S.team1.name} ${S.team1.score} – ${S.team2.score} ${S.team2.name}`; } } catch (e) { console.error(e); }
+    try { if (TT) { tdPaintCtl(); tdPaintListSoft(); tdPaintChampHint(); const e = tdq('tdScore'); if (e) e.textContent = `${S.team1.name} ${S.team1.score} – ${S.team2.score} ${S.team2.name}`; } } catch (e) { console.error(e); }
     try { paintPanel(); }
     catch (e) {
       console.error('panel:', e);

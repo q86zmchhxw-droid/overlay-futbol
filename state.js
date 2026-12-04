@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261203-20';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261204-21';   // debe coincidir con ?v= en control.html y overlay.html
 // Tres servidores públicos a la vez: cada mensaje sale por todos y se usa la primera copia que llega.
 // Si uno se cae, los otros siguen. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos.
 const BROKERS = (() => {
@@ -42,7 +42,7 @@ const DEFAULT_STATE = {
   bugSize: 'm',         // tamaño del marcador: 's' chico · 'm' mediano · 'l' grande
   bugShape: 'classic',  // forma: 'classic' redondeado · 'pill' cápsula · 'angular' cortes diagonales
   music: { on: false, track: 'ini1', mode: 'loop', seq: 0, at: 0, pos: 0, duck: false, vol: 0.8, np: true, auto: true, fade: 4, ptrack: { ini: 'ini1', ent: 'ent1', fin: 'fin1' }, byTanda: 0 },   // música de fondo: tema, modo (loop/full), desde cuándo (at/pos), bajar para hablar, volumen, aviso "Ahora suena"
-  tanda: { on: false, mode: 'manual', cur: '', at: 0, prof: 'ent' },   // prof: perfil al aire (ini = Comienzo, ent = Entretiempo, fin = Final)   // tanda comercial: encendida, modo, bloque (id) y hora de inicio
+  tanda: { on: false, mode: 'manual', cur: '', at: 0, run: 0, prof: 'ent' },   // prof: perfil al aire (ini = Comienzo, ent = Entretiempo, fin = Final)   // tanda comercial: encendida, modo, bloque (id) y hora de inicio
   pensStyle: 'duel',     // diseño del cuadro de penales: 'duel' (duelo central) | 'bar' (barra inferior TV)
   pens: { t1: [], t2: [], slots: 5 }
 };
