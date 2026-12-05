@@ -281,6 +281,8 @@
   .cats .cat.off { opacity:.45; } .cats .cat.off .cath::after { content:"  · oculta en pantalla"; color:var(--muted); font-weight:600; letter-spacing:0; text-transform:none; }
   .addb { align-self:flex-start; padding:7px 12px; font-size:13px; }
   .libr { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:6px; align-items:center; margin-top:auto; } .libr button { padding:8px 12px; font-size:13px; }
+  .libr.xilib { margin:0 0 10px; padding:8px; background:#141c21; border:1px solid var(--line); border-radius:10px; }
+  .xi, .plist { overflow-anchor:none; }
   @media (max-width:760px) { .cats .cat { grid-template-columns:1fr; } .cats .cat.head { display:none; } .cats .ctn { display:block; } .cats .cc + .cc { border-top:1px dashed var(--line); padding-top:10px; } }
   .hgord { margin:12px 0 2px; }
   #hgRowsCfg { display:flex; flex-wrap:wrap; gap:8px; }
@@ -394,17 +396,13 @@
         <div class="cc"><span class="ctn" data-n="1"></span><select data-kit="1"><option value="qui">ANFA Quillota (azul y amarillo)</option><option value="aflp">Los Placeres (amarillo y verde)</option></select></div>
         <div class="cc"><span class="ctn" data-n="2"></span><select data-kit="2"><option value="qui">ANFA Quillota (azul y amarillo)</option><option value="aflp">Los Placeres (amarillo y verde)</option></select></div>
       </div>
-      <div class="cat"><div class="cath">2 · Once titular</div>
-        <div class="cc"><span class="ctn" data-n="1"></span><div class="seg sm"><span class="ol">Esquema</span><button data-form="1,4-3-3">4-3-3</button><button data-form="1,4-4-2">4-4-2</button></div><div class="xi" id="xi1"></div></div>
-        <div class="cc"><span class="ctn" data-n="2"></span><div class="seg sm"><span class="ol">Esquema</span><button data-form="2,4-3-3">4-3-3</button><button data-form="2,4-4-2">4-4-2</button></div><div class="xi" id="xi2"></div></div>
+      <div class="cat"><div class="cath">2 · Once titular <small style="font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)">· 💾 Guardar / Cargar: plantel, once y suplentes del equipo</small></div>
+        <div class="cc"><span class="ctn" data-n="1"></span><div class="libr xilib" title="Guarda o carga el plantel, el once y los suplentes de este equipo"><button data-lsave="1">💾 Guardar</button><select data-llib="1"></select><button data-lload="1">Cargar</button></div><div class="seg sm"><span class="ol">Esquema</span><button data-form="1,4-3-3">4-3-3</button><button data-form="1,4-4-2">4-4-2</button></div><div class="xi" id="xi1"></div></div>
+        <div class="cc"><span class="ctn" data-n="2"></span><div class="libr xilib" title="Guarda o carga el plantel, el once y los suplentes de este equipo"><button data-lsave="2">💾 Guardar</button><select data-llib="2"></select><button data-lload="2">Cargar</button></div><div class="seg sm"><span class="ol">Esquema</span><button data-form="2,4-3-3">4-3-3</button><button data-form="2,4-4-2">4-4-2</button></div><div class="xi" id="xi2"></div></div>
       </div>
       <div class="cat"><div class="cath">3 · Suplentes</div>
         <div class="cc"><span class="ctn" data-n="1"></span><div class="xi" id="sb1"></div><button data-sbadd="1" class="addb">+ Agregar suplente</button></div>
         <div class="cc"><span class="ctn" data-n="2"></span><div class="xi" id="sb2"></div><button data-sbadd="2" class="addb">+ Agregar suplente</button></div>
-      </div>
-      <div class="cat"><div class="cath">Biblioteca</div>
-        <div class="cc"><span class="ctn" data-n="1"></span><div class="libr"><button data-lsave="1">💾 Guardar</button><select data-llib="1"></select><button data-lload="1">Cargar</button></div></div>
-        <div class="cc"><span class="ctn" data-n="2"></span><div class="libr"><button data-lsave="2">💾 Guardar</button><select data-llib="2"></select><button data-lload="2">Cargar</button></div></div>
       </div>
     </div>
     <div class="hint"><b>1 · Plantel:</b> pega la nómina, un jugador por línea con número, nombre y (opcional) posición, por ejemplo "10 Juan Pérez - Delantero" (sirve copiar desde WhatsApp o Excel). Esta lista es solo para cargar los datos: no decide quién juega. <b>2 · Once titular:</b> elige el esquema y llena cada puesto eligiendo al jugador del plantel; el número y el nombre se completan solos y los puedes corregir. La posición la da el puesto. <b>Hinchas:</b> con "🙌 Hinchas animados" activo, al mostrar la formación aparecen 6 hinchas del equipo a los costados, con la camiseta elegida. <b>3 · Suplentes:</b> agrégalos a mano desde el plantel. "Guardar" deja el plantel, el once y los suplentes en la biblioteca con el nombre del equipo para reutilizarlos en otro partido o dispositivo.</div>
@@ -755,9 +753,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
-<script src="state.js?v=20261204-25"></script>
-<script src="tanda.js?v=20261204-25"></script>
-<script src="musica.js?v=20261204-25"></script>
+<script src="state.js?v=20261205-26"></script>
+<script src="tanda.js?v=20261205-26"></script>
+<script src="musica.js?v=20261205-26"></script>
 <script>
 {
   const PRESETS = [
@@ -766,7 +764,7 @@
     ['ARFA V Región', 'logos/arfa.png']
   ];
   const $ = id => document.getElementById(id);
-  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261204-25') {
+  if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261205-26') {
     const w = document.createElement('div');
     w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
     w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -1560,9 +1558,9 @@
   function paintPlayers(n, force) {
     const box = $('plst' + n);
     if (!force && box.contains(document.activeElement)) return;   // no redibujar mientras se escribe
-    const list = plantel(n); box.innerHTML = '';
-    if (!list.length) return;
-    const h = document.createElement('div'); h.className = 'ph'; h.textContent = 'Plantel · N°, nombre y posición'; box.appendChild(h);
+    const list = plantel(n), out = document.createDocumentFragment();
+    if (!list.length) { box.replaceChildren(); return; }
+    const h = document.createElement('div'); h.className = 'ph'; h.textContent = 'Plantel · N°, nombre y posición'; out.appendChild(h);
     list.forEach((p, i) => {
       const row = document.createElement('div'); row.className = 'pr';
       const a = document.createElement('input'); a.className = 'num'; a.type = 'text'; a.inputMode = 'numeric'; a.maxLength = 3; a.placeholder = 'N°'; a.value = p.num;
@@ -1578,8 +1576,9 @@
       a.oninput = () => { const v = a.value.replace(/[^0-9]/g, '').slice(0, 3); if (v !== a.value) a.value = v; save(); };
       b.onchange = () => { save(); b.value = b.value.trim().toLocaleUpperCase('es-CL'); };
       c.onchange = save;
-      row.append(a, b, c); box.appendChild(row);
+      row.append(a, b, c); out.appendChild(row);
     });
+    box.replaceChildren(out);
   }
 
   // ---- once titular y suplentes ----
@@ -1588,9 +1587,17 @@
     const u = new Set(); XI_KEYS.forEach(k => xiLines(t)[k].forEach(x => { if (x !== except && x.name) u.add(x.name); }));
     t.subs.forEach(x => { if (x !== except && x.name) u.add(x.name); }); return u;
   }
-  function slotRow(n, getSlot, pref, onClear) {
+  // Al elegir un jugador la página NO debe moverse: se guarda la posición y el foco vuelve al mismo puesto
+  function keepPlace(n, slot, fn) {
+    const y = window.scrollY, x = window.scrollX;
+    fn();
+    const back = () => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo(x, y); };
+    if (slot) { const el = document.querySelector(`#xi${n} [data-slot="${slot}"] select, #sb${n} [data-slot="${slot}"] select`); if (el) try { el.focus({ preventScroll: true }); } catch (e) {} }
+    back(); requestAnimationFrame(back); setTimeout(back, 150);
+  }
+  function slotRow(n, getSlot, pref, onClear, slot) {
     const t = S['team' + n], x = getSlot(), used = usedNames(t, x), pl = plantel(n);
-    const row = document.createElement('div'); row.className = 'xr' + (x.name ? '' : ' empty');
+    const row = document.createElement('div'); row.className = 'xr' + (x.name ? '' : ' empty'); if (slot) row.dataset.slot = slot;
     const sel = document.createElement('select');
     const add = (v, txt, dis) => { const o = document.createElement('option'); o.value = v; o.textContent = txt; if (dis) o.disabled = true; sel.appendChild(o); };
     add('', pl.length ? '— Elegir jugador —' : '(carga el plantel)');
@@ -1608,24 +1615,26 @@
     const a = document.createElement('input'); a.className = 'num'; a.type = 'text'; a.inputMode = 'numeric'; a.maxLength = 3; a.placeholder = 'N°'; a.value = x.num;
     const b = document.createElement('input'); b.className = 'nm'; b.type = 'text'; b.placeholder = 'Nombre'; b.value = x.name;
     const d = document.createElement('button'); d.className = 'warn'; d.textContent = '✕'; d.style.padding = '6px 10px'; d.title = 'Vaciar';
-    sel.onchange = () => { const p = plantel(n)[+sel.value]; const y = getSlot(); if (p) { y.num = p.num; y.name = p.name; } else if (sel.value === '') { y.num = ''; y.name = ''; } commit(); paintXI(n, true); };
+    sel.onchange = () => keepPlace(n, slot, () => { const p = plantel(n)[+sel.value]; const y = getSlot(); if (p) { y.num = p.num; y.name = p.name; } else if (sel.value === '') { y.num = ''; y.name = ''; } commit(); paintXI(n, true); });
     a.oninput = () => { const v = a.value.replace(/[^0-9]/g, '').slice(0, 3); a.value = v; getSlot().num = v; publish(); };
     b.oninput = () => { getSlot().name = b.value; publish(); };
-    b.onchange = () => { const y = getSlot(); y.name = b.value.trim().toLocaleUpperCase('es-CL'); b.value = y.name; publish(); paintXI(n, true); };
-    d.onclick = () => { onClear(); commit(); paintXI(n, true); };
+    b.onchange = () => keepPlace(n, null, () => { const y = getSlot(); y.name = b.value.trim().toLocaleUpperCase('es-CL'); b.value = y.name; publish(); paintXI(n, true); });
+    d.onclick = () => keepPlace(n, null, () => { onClear(); commit(); paintXI(n, true); });
     row.append(sel, a, b, d); return row;
   }
   function paintXI(n, force) {
     const t = S['team' + n], box = $('xi' + n), sb = $('sb' + n);
     if (!force && (box.contains(document.activeElement) || sb.contains(document.activeElement))) return;
     ensureXI(t); const L4 = xiLines(t);
-    box.innerHTML = '';
+    const fx = document.createDocumentFragment();   // se arma aparte y se reemplaza de una vez: la lista nunca queda vacía (la página no salta)
     XI_KEYS.forEach(k => {
-      const h = document.createElement('div'); h.className = 'xh'; h.textContent = XI_TITLE[k] + ' (' + L4[k].length + ')'; box.appendChild(h);
-      L4[k].forEach((_, i) => box.appendChild(slotRow(n, () => S['team' + n].xi[k][i], XI_POS[k], () => { S['team' + n].xi[k][i] = emptySlot(); })));
+      const h = document.createElement('div'); h.className = 'xh'; h.textContent = XI_TITLE[k] + ' (' + L4[k].length + ')'; fx.appendChild(h);
+      L4[k].forEach((_, i) => fx.appendChild(slotRow(n, () => S['team' + n].xi[k][i], XI_POS[k], () => { S['team' + n].xi[k][i] = emptySlot(); }, k + i)));
     });
-    sb.innerHTML = '';
-    t.subs.forEach((_, i) => sb.appendChild(slotRow(n, () => S['team' + n].subs[i] || emptySlot(), '', () => { S['team' + n].subs.splice(i, 1); })));
+    box.replaceChildren(fx);
+    const fs = document.createDocumentFragment();
+    t.subs.forEach((_, i) => fs.appendChild(slotRow(n, () => S['team' + n].subs[i] || emptySlot(), '', () => { S['team' + n].subs.splice(i, 1); }, 'sb' + i)));
+    sb.replaceChildren(fs);
   }
   document.querySelectorAll('[data-sbadd]').forEach(b => b.onclick = () => { const n = +b.dataset.sbadd; ensureXI(S['team' + n]).subs.push(emptySlot()); commit(); paintXI(n, true); });
 
