@@ -98,7 +98,12 @@ function MusicEngine(opts) {
       .then(b => {
         bufs.set(t.id, b); loading.delete(t.id);
         // se guardan como máximo 3 temas decodificados (cada uno ocupa bastante memoria)
-        while (bufs.size > 3) { const k = [...bufs.keys()].find(k => !live || k !== live.t.id); bufs.delete(k); loopBufs.delete(k); }
+        // nunca se descarta el que suena ni el elegido en el panel
+        while (bufs.size > 3) {
+          const keep = new Set([live && live.t.id, cfg.track]);
+          const k = [...bufs.keys()].find(k => !keep.has(k)); if (!k) break;
+          bufs.delete(k); loopBufs.delete(k);
+        }
         return b;
       })
       .catch(e => { loading.delete(t.id); throw e; });
@@ -162,9 +167,9 @@ function MusicEngine(opts) {
       if (prev.duck !== cfg.duck) { duckG.gain.cancelScheduledValues(n); duckG.gain.setValueAtTime(duckG.gain.value, n); duckG.gain.linearRampToValueAtTime(cfg.duck ? MUS_DUCK : 1, n + 0.6); }
     }
     const t = musTrack(cfg.track);
-    if (!cfg.on) {   // apagada: deja listo el tema elegido, unos segundos después (sin competir con la carga de la página)
+    if (!cfg.on) {   // apagada: deja listo el tema elegido, de inmediato (0,3 s)
       if (ctx) stopAll(MUS_FADE); want = null; status.state = 'idle';
-      clearTimeout(preT); preT = setTimeout(() => { if (!cfg.on && cfg.track === t.id) load(t).catch(() => {}); }, 6000);
+      clearTimeout(preT); preT = setTimeout(() => { if (!cfg.on && cfg.track === t.id) load(t).catch(() => {}); }, 300);   // listo para sonar casi al instante
       return;
     }
     const P = musPos(cfg, now);
@@ -208,7 +213,9 @@ function MusicEngine(opts) {
     if (preAll || o.visual) return; preAll = true;
     setTimeout(async () => {
       const order = [musTrack(cfg.track), ...MUS_TRACKS.filter(t => t.id !== cfg.track)];
-      for (const t of order) { for (let k = 0; k < 3; k++) { try { await fetchRaw(t); break; } catch (e) { await new Promise(r => setTimeout(r, 3000)); } } }
+      for (const t of order) {   // reintenta sin rendirse (esperas de 3 a 15 s): con 4G inestable igual termina bajando
+        for (let k = 0; ; k++) { try { await fetchRaw(t); break; } catch (e) { await new Promise(r => setTimeout(r, Math.min(3000 * (k + 1), 15000))); } }
+      }
     }, delay || 0);
   }
   // 2 · audio siempre despierto: el motor se enciende al abrir el overlay y se reactiva si se suspende
@@ -222,6 +229,8 @@ function MusicEngine(opts) {
     get shift() { return shift; },
     get seq() { return live ? live.seq : null; },
     get ready() { return raw.size; },
+    get rawIds() { return [...raw.keys()]; },     // temas descargados
+    get decIds() { return [...bufs.keys()]; },    // temas listos para sonar
     // nivel que impone la tanda (desvanecer al final); se llama seguido con el valor calculado por musTandaLevel
     setTandaLevel(v, slow) {
       v = Math.max(0, Math.min(1, v)); if (Math.abs(v - tLvl) < 0.002 && !slow) return; tLvl = v;

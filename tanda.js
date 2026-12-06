@@ -117,6 +117,36 @@ const TND_clipSrc = b => 'videos/clips/' + (TND_CLIPS[b.clip] ? b.clip : TND_BAS
 const TND_OTHER = ['open', 'match', 'path', 'xi', 'refs', 'count', 'kickoff', 'res', 'promo', 'tor', 'close', 'fulltime', 'mvp', 'champ', 'credits', 'bye'];
 // Videos de la autopromoción (720p, sin audio): se reproducen uno tras otro, en bucle
 const TND_VIDEOS = ['videos/promo1.mp4', 'videos/promo2.mp4'];
+
+// ===== Videos guardados en memoria (solo el overlay de OBS; lo inicia overlay.html con TND_preload) =====
+// Al salir al aire ya no se descarga nada: se usa la copia en memoria. Si aún no está, se usa internet como antes.
+const TND_MEDIA = { url: {}, st: {}, ms: {}, last: null };   // url → copia en memoria · estado (baja/ok/error) · ms que tardó en bajar
+const TND_mediaAll = () => [...Object.keys(TND_CLIPS).map(c => 'videos/clips/' + c + '.mp4'), ...TND_VIDEOS];
+const TND_src = u => TND_MEDIA.url[u] || u;
+const TND_vidMiss = () => TND_mediaAll().filter(u => TND_MEDIA.st[u] !== 'ok').map(u => u.split('/').pop().replace('.mp4', ''));
+async function TND_preload(onChange) {   // baja los videos uno tras otro, en segundo plano, reintentando sin rendirse
+  if (TND_MEDIA.started) return; TND_MEDIA.started = true;
+  for (const u of TND_mediaAll()) {
+    for (let k = 0; TND_MEDIA.st[u] !== 'ok'; k++) {
+      TND_MEDIA.st[u] = 'baja'; onChange && onChange();
+      try {
+        const t0 = performance.now(), r = await fetch(u);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const bl = await r.blob();
+        TND_MEDIA.url[u] = URL.createObjectURL(bl); TND_MEDIA.st[u] = 'ok'; TND_MEDIA.ms[u] = Math.round(performance.now() - t0);
+        TND_swapSrc(u);
+      } catch (e) {
+        TND_MEDIA.st[u] = 'error'; onChange && onChange();
+        await new Promise(r => setTimeout(r, Math.min(3000 * (k + 1), 15000)));
+      }
+    }
+    onChange && onChange();
+  }
+}
+const TND_setV = (v, u) => { v.dataset.src = u; v.src = TND_src(u); };   // data-src guarda el nombre original del video
+function TND_swapSrc(u) {   // los videos ya dibujados que no están al aire pasan a usar la copia en memoria
+  document.querySelectorAll('#tanda video[data-src="' + u + '"]').forEach(v => { if (v.paused) { v.src = TND_MEDIA.url[u]; v.load(); } });
+}
 const TND_media = b => b.media || (b.img ? 'photo' : 'draw');
 const TND_OIC = { vArfa: '🎞️', vPva: '🎞️', open: '🎬', res: '📊', promo: '📣', tor: '📅', close: '⏱️', match: '🆚', path: '🛤️', xi: '📋', refs: '🧑‍⚖️', count: '⏳', kickoff: '💥', fulltime: '🏁', mvp: '⭐', champ: '🏆', credits: '🎞️', bye: '👋' };
 const TND_NOSTRIP = ['vArfa', 'vPva', 'open', 'close', 'avA', 'avB', 'res', 'count', 'kickoff', 'fulltime', 'champ', 'bye', 'mvp'];
@@ -263,7 +293,7 @@ function TND_render(b, S, L) {
       return `<div class="lead"><small>${e(b.small)}</small>${e(b.title)}</div>
         <div class="grid${it.length > 6 ? ' small' : ''}" style="grid-template-columns:repeat(${Math.min(3, Math.max(1, it.length))},1fr)">${it.map((w, i) => `<div class="lg" style="animation-delay:${.3 + i * .15}s, ${1.2 + i * .2}s">${w.img ? img(w.img) : `<span>${e(w.icon)}</span>`}<b>${e(w.name)}</b><small>${e(w.cat)}</small>${TND_soc(w, 'soc2')}</div>`).join('')}</div>`;
     }
-    case 'vArfa': case 'vPva': return `<video class="clipv" muted playsinline preload="auto" src="${TND_clipSrc(b)}"></video>`;
+    case 'vArfa': case 'vPva': { const u = TND_clipSrc(b); return `<video class="clipv" muted playsinline preload="auto" data-src="${u}" src="${TND_src(u)}"></video>`; }
     case 'promo': return `<div class="q">${e(b.q1)} <em>${e(b.q2)}</em></div>
       <ul>${TND_lines(b.items).map((l, i) => `<li style="animation-delay:${.8 + i * .2}s">${e(l)}</li>`).join('')}</ul>
       ${TND_media(b) === 'video' ? `<div class="mock vid"><video muted playsinline preload="auto"></video><video muted playsinline preload="auto"></video><div class="rec">● EN VIVO</div></div>`
@@ -394,20 +424,28 @@ function TND_distribute(T, total) {
 function TND_vid(e, play) {
   const cv = e && e.querySelector('video.clipv');
   if (cv) {   // video a pantalla completa: parte desde el inicio cada vez que sale al aire
-    if (!play) { cv.pause(); return; }
-    try { cv.currentTime = 0; } catch (x) {}
-    cv.play().catch(() => {}); return;
+    if (!play) { cv.pause(); cv._go = 0; return; }
+    const t0 = performance.now(), my = cv._go = (cv._go || 0) + 1;
+    const go = () => {
+      if (cv._go !== my || cv._went === my) return; cv._went = my;
+      try { cv.currentTime = 0; } catch (x) {}
+      cv.play().catch(() => {});
+      TND_MEDIA.last = { clip: (cv.dataset.src || '').split('/').pop().replace('.mp4', ''), ms: Math.round(performance.now() - t0) };
+    };
+    if (cv.readyState >= 2) go();   // primer cuadro listo: parte en 0 ms (sin pantallazo negro)
+    else { cv.addEventListener('loadeddata', go, { once: true }); setTimeout(go, 1500); }   // espera como máximo 1,5 s
+    return;
   }
   const box = e && e.querySelector('.mock.vid'); if (!box) return;
   const vs = box.querySelectorAll('video'), list = TND_VIDEOS;
   if (!play) { vs.forEach(v => v.pause()); return; }
   if (!box._init) {
     box._init = true; box._k = 0;
-    vs[0].src = list[0]; vs[1].src = list[1 % list.length]; vs[0].classList.add('show');
+    TND_setV(vs[0], list[0]); TND_setV(vs[1], list[1 % list.length]); vs[0].classList.add('show');
     vs.forEach((v, j) => v.addEventListener('ended', () => {
       const nxt = vs[1 - j]; box._k = (box._k + 1) % list.length;
       nxt.currentTime = 0; nxt.play().catch(() => {}); nxt.classList.add('show'); v.classList.remove('show');
-      setTimeout(() => { v.src = list[(box._k + 1) % list.length]; v.load(); }, 400);   // deja listo el siguiente
+      setTimeout(() => { TND_setV(v, list[(box._k + 1) % list.length]); v.load(); }, 400);   // deja listo el siguiente
     }));
   }
   const cur = box.querySelector('video.show') || vs[0]; cur.play().catch(() => {});

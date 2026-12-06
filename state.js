@@ -2,7 +2,7 @@
 // a través de un servidor MQTT público. Funciona entre navegadores y dispositivos distintos:
 // todos los que usan el mismo código de "sala" ven y controlan el mismo marcador.
 
-const STATE_VERSION = '20261205-26';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261206-01';   // debe coincidir con ?v= en control.html y overlay.html
 // Tres servidores públicos a la vez: cada mensaje sale por todos y se usa la primera copia que llega.
 // Si uno se cae, los otros siguen. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos.
 const BROKERS = (() => {
@@ -30,6 +30,7 @@ const DEFAULT_STATE = {
   period: '1T',
   colors: { main: '#0E4F22', dark: '#082812', accent: '#F9DF19' },
   palette: 'ARFA', palettes: [],   // paleta activa y paletas guardadas por el usuario ({ n, main, dark, accent })
+  sys: { purge: 0 },   // orden "borrar archivos guardados en OBS" (marca de tiempo)
   clock: { running: false, startedAt: 0, baseMs: 0 },
   show: { bug: true, intro: false, result: false, half: false, pens: false, lineup: 0, holo: 0, champ: 0 },
   lite: false,          // modo liviano: sin efectos continuos en holograma e hinchas
